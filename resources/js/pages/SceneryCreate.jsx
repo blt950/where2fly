@@ -43,7 +43,7 @@ const SceneryCreate = ({ icao, simulators, existing }) => {
                 <form onSubmit={submit}>
                     <div className="mb-3">
                         <label htmlFor="icao" className="form-label">ICAO</label>
-                        <input type="text" className="form-control" id="icao" maxLength="4" required
+                        <input type="text" className="form-control" id="icao" maxLength="10" required
                             value={data.icao} onChange={(e) => setData('icao', e.target.value.toUpperCase())} onBlur={lookUp} />
                         <FieldError message={errors.icao} />
                     </div>

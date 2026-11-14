@@ -48,7 +48,7 @@ const SceneryEdit = ({ scenery, existing, suggestedBy }) => {
 
                     <div className="mt-3 mb-3">
                         <label htmlFor="icao" className="form-label">ICAO</label>
-                        <input type="text" className="form-control" id="icao" maxLength="4" required
+                        <input type="text" className="form-control" id="icao" maxLength="10" required
                             value={data.icao} onChange={(e) => setData('icao', e.target.value.toUpperCase())} />
                         <FieldError message={errors.icao} />
                     </div>

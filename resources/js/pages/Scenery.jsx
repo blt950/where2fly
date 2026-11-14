@@ -43,7 +43,7 @@ const Scenery = ({ simulators, filteredSimulator }) => {
                     <form onSubmit={search}>
                         <label htmlFor="airport">Search for airport (ICAO)</label>
                         <div className="input-group">
-                            <input type="text" className="form-control" id="airport" name="airport" required maxLength="4"
+                            <input type="text" className="form-control" id="airport" name="airport" required maxLength="10"
                                 value={icao} onChange={(event) => setIcao(event.target.value.toUpperCase())} />
                             <button className="btn btn-primary ms-2" type="submit">Search</button>
                         </div>
