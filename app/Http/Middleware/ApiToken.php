@@ -15,16 +15,11 @@ class ApiToken
      * Handle an incoming request.
      *
      * @param  Closure(Request): (Response|RedirectResponse)  $next
-     * @param  mixed  $editRights
+     * @param  string  $args  'efbx' limits the route to client app keys
      * @return Response|RedirectResponse
      */
     public function handle(Request $request, Closure $next, $args = '')
     {
-
-        // Allow top endpoint to be accessed without token
-        if ($request->isMethod('GET') && $request->is('api/top')) {
-            return $next($request);
-        }
 
         // Authenticate by searching for the key, check if middleware requires edit rights and compare to key access
         $key = ApiKey::where('key', $request->bearerToken())->first();
@@ -41,14 +36,33 @@ class ApiToken
             ], 403);
         }
 
+        if ($args === 'efbx' && ! ApiKey::isEfbxKey($key->key)) {
+            return response()->json([
+                'message' => 'Token does not have access to this endpoint',
+            ], 403);
+        }
+
         // Update last used
         $key->update(['last_used_at' => now()]);
 
         ApiLog::create([
             'api_key_id' => $key->id,
             'endpoint' => $request->path(),
+            'client' => self::header($request, 'X-W2F-Client', 64),
+            'metadata' => self::header($request, 'X-W2F-Metadata', 255),
         ]);
 
         return $next($request);
+    }
+
+    /**
+     * An optional identification header for the log: X-W2F-Client names the app build ("efbx/1.0.0"),
+     * X-W2F-Metadata carries client-defined data such as an install id. Blank or absent is stored as null.
+     */
+    private static function header(Request $request, string $name, int $maxLength): ?string
+    {
+        $value = trim((string) $request->header($name));
+
+        return $value === '' ? null : mb_substr($value, 0, $maxLength);
     }
 }

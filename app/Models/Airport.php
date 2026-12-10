@@ -56,6 +56,11 @@ class Airport extends Model
         return $this->hasMany(Runway::class);
     }
 
+    public function usableRunways()
+    {
+        return $this->hasMany(Runway::class)->usable()->orderByDesc('length_ft');
+    }
+
     public function scores()
     {
         return $this->hasMany(AirportScore::class);
@@ -276,6 +281,16 @@ class Airport extends Model
     /**
      * Scope a query to only include airports that are considered open and have open runways
      */
+    /**
+     * ICAO or local code. A code can be one airport's ICAO and another's local_code: the ICAO match wins.
+     */
+    #[Scope]
+    protected function byCode(Builder $query, string $code): void
+    {
+        $query->where(fn ($query) => $query->where('icao', $code)->orWhere('local_code', $code))
+            ->orderByRaw('icao = ? DESC', [$code]);
+    }
+
     #[Scope]
     protected function airportOpen(Builder $query): void
     {

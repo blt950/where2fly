@@ -26,11 +26,11 @@
         <div class="d-flex flex-wrap gap-2 mb-3">
             <div class="dropdown">
                 <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    Continent: {{ $continent ? \App\Http\Controllers\TopController::CONTINENTS[$continent] : 'All' }}
+                    Continent: {{ $continent ? \App\Helpers\CountryHelper::CONTINENTS[$continent] : 'All' }}
                 </button>
                 <ul class="dropdown-menu">
                     <li><a class="dropdown-item {{ $continent === null ? 'active' : '' }}" href="{{ $topRoute(['exclude' => $exclude, 'aircraft' => $aircraftParam]) }}">All</a></li>
-                    @foreach(\App\Http\Controllers\TopController::CONTINENTS as $code => $name)
+                    @foreach(\App\Helpers\CountryHelper::CONTINENTS as $code => $name)
                         <li><a class="dropdown-item {{ $continent == $code ? 'active' : '' }}" href="{{ $topRoute(['continent' => $code, 'exclude' => $exclude, 'aircraft' => $aircraftParam]) }}">{{ $name }}</a></li>
                     @endforeach
                 </ul>

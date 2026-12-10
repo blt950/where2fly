@@ -2,9 +2,9 @@
 
 namespace App\View\Components;
 
-use App\Helpers\ScoreHelper;
 use App\Models\Airport;
 use App\Models\AirportScore;
+use App\View\ScoreIconData;
 use Illuminate\Support\Collection;
 use Illuminate\View\Component;
 use Illuminate\View\View;
@@ -29,62 +29,29 @@ class ScoreIcon extends Component
         public bool $highlighted = false,
         public string $bookingsLabel = 'Bookings',
     ) {
-        $this->scoreType = ScoreHelper::TYPES[$score->reason];
-        $this->probabilityBadge = isset($score->data['probability']) || ! empty($score->data['tempo']);
-        $this->uncertain = $score->isUncertain();
-        $this->facilityDots = $score->reason === 'VATSIM_ATC' && $airport ? $airport->atcFacilities() : collect();
-        $this->tooltipLines = $this->buildTooltipLines();
+        $data = new ScoreIconData($score, $airport, $highlighted, $bookingsLabel);
+
+        $this->scoreType = $data->scoreType;
+        $this->probabilityBadge = $data->hasProbabilityBadge();
+        $this->uncertain = $data->uncertain();
+        $this->facilityDots = $data->facilities;
+        $this->tooltipLines = self::tooltipHtml($data->sections);
     }
 
     /**
-     * Description, forecast uncertainty on its own line, then the per-source
-     * detail — for VATSIM_ATC the online stations and booked positions,
-     * otherwise the row's own text.
+     * Flattens the structured sections into the tooltip's HTML lines, a
+     * titled section opening with a bold header.
      */
-    private function buildTooltipLines(): array
-    {
-        $lines = [e($this->scoreType['desc'])];
-
-        if (isset($this->score->data['probability'])) {
-            $lines[] = e($this->score->data['probability'] . '% probability');
-        } elseif (! empty($this->score->data['tempo'])) {
-            $lines[] = 'Temporary condition';
-        }
-
-        if ($this->score->reason === 'VATSIM_ATC' && $this->airport) {
-            return array_merge($lines, $this->atcLines());
-        }
-
-        if ($text = $this->score->tooltipText()) {
-            $lines[] = e($text);
-        }
-
-        return $lines;
-    }
-
-    private function atcLines(): array
+    private static function tooltipHtml(array $sections): array
     {
         $lines = [];
-        $onlineStations = $this->airport->atcOnlineStations();
-        $bookingScores = $this->airport->atcBookingScores();
-
-        if ($onlineStations->count()) {
-            $lines[] = '<b>Online</b>';
-            foreach ($onlineStations as $station) {
-                $lines[] = e(AirportScore::onlineForText($station['facility'], $station['logon_time']));
+        foreach ($sections as $section) {
+            if ($section['title'] !== null) {
+                $lines[] = '<b>' . e($section['title']) . '</b>';
             }
-        }
-
-        if ($bookingScores->count()) {
-            $lines[] = '<b>' . e($this->bookingsLabel) . '</b>';
-            foreach ($bookingScores as $bookingScore) {
-                $lines[] = e($bookingScore->tooltipText());
+            foreach ($section['lines'] as $line) {
+                $lines[] = e($line);
             }
-        }
-
-        // Nothing renderable above (e.g. only a CTR station) — fall back to the row's own text
-        if (! $lines && ($text = $this->score->tooltipText())) {
-            $lines[] = e($text);
         }
 
         return $lines;

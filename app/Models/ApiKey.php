@@ -24,6 +24,14 @@ class ApiKey extends Model
         ];
     }
 
+    /** Keys shared by every install of the EFBX app */
+    public const EFBX_PREFIX = 'efbx-';
+
+    public static function isEfbxKey(string $key): bool
+    {
+        return str_starts_with($key, self::EFBX_PREFIX);
+    }
+
     public function logs()
     {
         return $this->hasMany(ApiLog::class);

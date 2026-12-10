@@ -10,15 +10,6 @@ use Illuminate\View\View;
 
 class TopController extends Controller
 {
-    public const CONTINENTS = [
-        'AF' => 'Africa',
-        'AS' => 'Asia',
-        'EU' => 'Europe',
-        'NA' => 'North America',
-        'OC' => 'Oceania',
-        'SA' => 'South America',
-    ];
-
     /**
      * List all top airports
      */
