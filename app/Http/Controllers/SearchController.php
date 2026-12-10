@@ -248,7 +248,7 @@ class SearchController extends Controller
             // Use the supplied departure or draw a random anchor from the pool
             $suggestedAirport = false;
             if (isset($data['icao'])) {
-                $primaryAirport = Airport::where('icao', $data['icao'])->orWhere('local_code', $data['icao'])->first();
+                $primaryAirport = Airport::byCode($data['icao'])->first();
             } else {
                 if ($scoreTargetIds !== null) {
                     // Fresh target and in-range anchor each attempt
@@ -370,8 +370,8 @@ class SearchController extends Controller
             'sort' => ['required', 'in:flight,airline,timestamp'],
         ]);
 
-        $departure = Airport::where('icao', $data['departure'])->orWhere('local_code', $data['departure'])->first();
-        $arrival = Airport::where('icao', $data['arrival'])->orWhere('local_code', $data['arrival'])->first();
+        $departure = Airport::byCode($data['departure'])->first();
+        $arrival = Airport::byCode($data['arrival'])->first();
 
         $routes = Flight::where('airport_dep_id', $departure->id)->where('airport_arr_id', $arrival->id)->whereHas('airline')->with('airline', 'aircrafts')->get();
 

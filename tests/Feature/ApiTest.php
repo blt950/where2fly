@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\TopController;
+use App\Helpers\CountryHelper;
 use App\Models\Airport;
 use App\Models\ApiKey;
 use App\Models\ApiLog;
@@ -553,7 +553,7 @@ class ApiTest extends TestCase
 
     public static function continentProvider(): array
     {
-        return array_map(fn ($code) => [$code], array_combine(array_keys(TopController::CONTINENTS), array_keys(TopController::CONTINENTS)));
+        return array_map(fn ($code) => [$code], array_combine(array_keys(CountryHelper::CONTINENTS), array_keys(CountryHelper::CONTINENTS)));
     }
 
     #[DataProvider('continentProvider')]

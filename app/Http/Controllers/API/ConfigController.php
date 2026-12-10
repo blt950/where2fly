@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\API;
 
 use App\Helpers\AircraftHelper;
+use App\Helpers\CountryHelper;
 use App\Helpers\ScoreHelper;
 use App\Helpers\SearchOptionsHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\TopController;
 use Illuminate\Http\JsonResponse;
 
 class ConfigController extends Controller
@@ -19,7 +19,7 @@ class ConfigController extends Controller
         return response()->json([
             'message' => 'Success',
             'data' => [
-                'continents' => TopController::CONTINENTS,
+                'continents' => CountryHelper::CONTINENTS,
                 'destinations' => SearchOptionsHelper::destinations(),
                 'aircraftTypes' => array_map(fn ($type) => [
                     'name' => $type['name'],

@@ -24,14 +24,7 @@ class SearchOptionsHelper
         return [
             'Anywhere' => 'Anywhere',
             'Domestic' => 'Domestic Only',
-            'Continents' => [
-                'C-AF' => 'Africa',
-                'C-AS' => 'Asia',
-                'C-EU' => 'Europe',
-                'C-NA' => 'North America',
-                'C-SA' => 'South America',
-                'C-OC' => 'Oceania',
-            ],
+            'Continents' => array_combine(array_map(fn ($key) => 'C-' . $key, array_keys(CountryHelper::CONTINENTS)), CountryHelper::CONTINENTS),
             'Countries' => CountryHelper::names(),
             'US States' => [
                 ...array_combine(array_map(fn ($key) => 'US-' . $key, array_keys(CountryHelper::US_STATES)), CountryHelper::US_STATES),

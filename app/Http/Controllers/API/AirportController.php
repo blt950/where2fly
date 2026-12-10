@@ -51,11 +51,8 @@ class AirportController extends Controller
     {
         $icao = strtoupper($icao);
 
-        // A code can be one airport's ICAO and another's local_code: the ICAO match must win
-        $airport = Airport::with(['runways' => fn ($query) => $query->usable()->orderByDesc('length_ft'), 'scores', 'metar', 'taf.forecasts', 'notableAirport', 'notableAirportTags'])
-            ->airportOpen()
-            ->where(fn ($query) => $query->where('icao', $icao)->orWhere('local_code', $icao))
-            ->orderByRaw('icao = ? DESC', [$icao])
+        $airport = Airport::with(['runways', 'usableRunways', 'scores', 'metar', 'taf.forecasts', 'notableAirport', 'notableAirportTags'])
+            ->airportOpen()->byCode($icao)
             ->first();
 
         if (! $airport) {

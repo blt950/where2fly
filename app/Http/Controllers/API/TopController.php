@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Helpers\AircraftHelper;
+use App\Helpers\CountryHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\TopController as WebTopController;
 use App\Http\Resources\AirportResource;
 use App\Models\AirportScore;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +16,7 @@ class TopController extends Controller
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'continent' => ['sometimes', Rule::in(array_keys(WebTopController::CONTINENTS))],
+            'continent' => ['sometimes', Rule::in(array_keys(CountryHelper::CONTINENTS))],
             'limit' => 'sometimes|integer|between:1,30',
             ...self::sharedRules(),
         ]);
