@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\ApiLog;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schedule;
 
@@ -40,9 +39,6 @@ Schedule::command('account:clear-unverified')->daily()->sentryMonitor();
 
 // Clear expired password reset tokens
 Schedule::command('auth:clear-resets')->everyFifteenMinutes()->sentryMonitor();
-
-// Drop API logs past their retention (ApiLog::prunable)
-Schedule::command('model:prune', ['--model' => [ApiLog::class]])->daily()->sentryMonitor();
 
 // Fetch new disposable domains
 Schedule::command('disposable:update')->daily()->sentryMonitor();

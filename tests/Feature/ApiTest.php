@@ -722,15 +722,4 @@ class ApiTest extends TestCase
             ApiLog::where('api_key_id', $key->id)->orderBy('id')->pluck('metadata')->all()
         );
     }
-
-    public function test_api_logs_are_pruned_after_retention(): void
-    {
-        $key = $this->createApiKey();
-        ApiLog::create(['api_key_id' => $key->id, 'endpoint' => 'api/old', 'time' => now()->subDays(ApiLog::RETENTION_DAYS + 1)]);
-        ApiLog::create(['api_key_id' => $key->id, 'endpoint' => 'api/new', 'time' => now()->subDay()]);
-
-        $this->artisan('model:prune', ['--model' => [ApiLog::class]])->assertSuccessful();
-
-        $this->assertSame(['api/new'], ApiLog::where('api_key_id', $key->id)->pluck('endpoint')->all());
-    }
 }

@@ -2,16 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
 class ApiLog extends Model
 {
-    use HasFactory, MassPrunable;
-
-    public const RETENTION_DAYS = 90;
+    use HasFactory;
 
     public $timestamps = false;
 
@@ -20,10 +16,5 @@ class ApiLog extends Model
     public function key()
     {
         return $this->belongsTo(ApiKey::class);
-    }
-
-    public function prunable(): Builder
-    {
-        return static::where('time', '<', now()->subDays(self::RETENTION_DAYS));
     }
 }
