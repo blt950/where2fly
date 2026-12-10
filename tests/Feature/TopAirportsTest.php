@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Airport;
 use App\Models\AirportScore;
+use App\Models\ApiKey;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
@@ -114,7 +115,9 @@ class TopAirportsTest extends TestCase
         Airport::where('icao', $icao)->first()->metar()->delete();
         Cache::flush();
 
-        $response = $this->getJson('/api/top');
+        $key = ApiKey::create(['key' => 'test-top-key', 'name' => 'Test Key', 'ip_address' => '*']);
+
+        $response = $this->withToken($key->key)->getJson('/api/top');
         $response->assertStatus(200);
 
         $entry = collect($response->json('data'))->firstWhere('icao', $icao);

@@ -10,6 +10,7 @@ use App\Models\Simulator;
 use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -534,6 +535,11 @@ class ApiTest extends TestCase
     // Top
     // -------------------------------------------------------------------------
 
+    private function getTop(string $uri): TestResponse
+    {
+        return $this->withToken($this->createApiKey()->key)->getJson($uri);
+    }
+
     public static function continentProvider(): array
     {
         return array_map(fn ($code) => [$code], array_combine(array_keys(TopController::CONTINENTS), array_keys(TopController::CONTINENTS)));
@@ -542,7 +548,7 @@ class ApiTest extends TestCase
     #[DataProvider('continentProvider')]
     public function test_api_top_accepts_every_continent(string $continent): void
     {
-        $response = $this->getJson('/api/top?aircraft=all&limit=30&continent=' . $continent);
+        $response = $this->getTop('/api/top?aircraft=all&limit=30&continent=' . $continent);
 
         $response->assertStatus(200);
         foreach ($response->json('data') as $airport) {
@@ -550,14 +556,29 @@ class ApiTest extends TestCase
         }
     }
 
+    public function test_api_top_requires_a_token(): void
+    {
+        $this->getJson('/api/top')->assertStatus(401);
+        $this->assertSame(0, ApiLog::count());
+    }
+
+    public function test_api_top_is_logged(): void
+    {
+        $key = $this->createApiKey();
+
+        $this->withToken($key->key)->getJson('/api/top')->assertStatus(200);
+
+        $this->assertSame(['api/top'], ApiLog::where('api_key_id', $key->id)->pluck('endpoint')->all());
+    }
+
     public function test_api_top_rejects_unknown_continent(): void
     {
-        $this->getJson('/api/top?continent=XX')->assertStatus(422)->assertJsonValidationErrors('continent');
+        $this->getTop('/api/top?continent=XX')->assertStatus(422)->assertJsonValidationErrors('continent');
     }
 
     public function test_api_top_returns_ranked_app_fields(): void
     {
-        $response = $this->getJson('/api/top?aircraft=all&limit=30');
+        $response = $this->getTop('/api/top?aircraft=all&limit=30');
 
         $response->assertStatus(200)
             ->assertJsonStructure(['data' => ['*' => [...self::LEGACY_FIELDS, ...self::APP_FIELDS, 'rank']]]);
@@ -571,25 +592,25 @@ class ApiTest extends TestCase
     {
         Airport::where('icao', 'EDDB')->first()->runways()->update(['length_ft' => 3000]);
 
-        $default = collect($this->getJson('/api/top?limit=30')->assertStatus(200)->json('data'))->pluck('icao');
-        $all = collect($this->getJson('/api/top?limit=30&aircraft=all')->assertStatus(200)->json('data'))->pluck('icao');
-        $light = collect($this->getJson('/api/top?limit=30&aircraft=GA')->assertStatus(200)->json('data'))->pluck('icao');
+        $default = collect($this->getTop('/api/top?limit=30')->assertStatus(200)->json('data'))->pluck('icao');
+        $all = collect($this->getTop('/api/top?limit=30&aircraft=all')->assertStatus(200)->json('data'))->pluck('icao');
+        $light = collect($this->getTop('/api/top?limit=30&aircraft=GA')->assertStatus(200)->json('data'))->pluck('icao');
 
         $this->assertFalse($default->contains('EDDB'));
         $this->assertTrue($all->contains('EDDB'));
         $this->assertTrue($light->contains('EDDB'));
-        $this->getJson('/api/top?aircraft=B737')->assertStatus(422);
+        $this->getTop('/api/top?aircraft=B737')->assertStatus(422);
     }
 
     public function test_api_top_exclude_vatsim_drops_vatsim_only_airports(): void
     {
-        $included = collect($this->getJson('/api/top?limit=30&aircraft=all')->json('data'))->pluck('icao');
-        $excluded = collect($this->getJson('/api/top?limit=30&aircraft=all&exclude=vatsim')->json('data'))->pluck('icao');
+        $included = collect($this->getTop('/api/top?limit=30&aircraft=all')->json('data'))->pluck('icao');
+        $excluded = collect($this->getTop('/api/top?limit=30&aircraft=all&exclude=vatsim')->json('data'))->pluck('icao');
 
         $this->assertTrue($included->contains('LFPG'));
         $this->assertFalse($excluded->contains('LFPG'));
         $this->assertTrue($excluded->contains('ENBR'));
-        $this->getJson('/api/top?exclude=METAR_WINDY')->assertStatus(422);
+        $this->getTop('/api/top?exclude=METAR_WINDY')->assertStatus(422);
     }
 
     public function test_api_top_whitelist_accepts_the_same_options(): void

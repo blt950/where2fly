@@ -22,7 +22,7 @@ You may also send `X-W2F-Metadata: <value>` (max 255 characters), such as a rand
 
 ## Endpoints
 ### GET `/api/top`
-Returns the top airports as on the website. Requires no token.
+Returns the top airports as on the website.
 
 | Param | Required | Type | Description | Default value |
 | --- | --- | --- | --- | --- |

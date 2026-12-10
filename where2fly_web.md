@@ -18,7 +18,7 @@ Not exposed, now or later: flights, airlines and routes (data provider terms, se
 
 | Route | Auth | Returns |
 | --- | --- | --- |
-| `GET /api/top` | none (`ApiToken` skips it) | `AirportResource[]`, params `continent`, `limit` |
+| `GET /api/top` | bearer key | `AirportResource[]`, params `continent`, `limit` |
 | `POST /api/top` | bearer key | same, with `whitelist` |
 | `POST /api/search` | bearer key | `{ departure, arrivals }`: the anchor as `AirportResource`, suggestions as `SuggestedAirportResource[]` |
 | `POST /api/airport`, `/api/mapdata/icao`, `/api/scenery`, `/api/flights` | none, session/CSRF-oriented, used by the site's map | not for the app |
@@ -127,7 +127,7 @@ Autocomplete for the search form: ICAO, IATA, local code and name prefix. Return
 
 ### 8. Access for the app
 - **Key:** create one `api_keys` row for the app with `ip_address = '*'`. Each user's request comes from their own device, so IP binding can't work. The key will be readable in the client bundle. Treat it as an identifier, not a secret.
-- **Routes:** put the new GET routes (`/config`, `/airports/...`) inside the `api-token` group. `/api/top` GET stays open as today.
+- **Routes:** put the new GET routes (`/config`, `/airports/...`) inside the `api-token` group. `/api/top` GET requires a key too.
 - **Limits:** the global `throttleApi('50,1')` per IP stays. Add a per-key limiter for the app key (`RateLimiter::for('api-key', ...)`, by key id), stricter for `/api/search`, so one misbehaving client can't hurt the site. Keep a kill switch: `api_keys.disabled` already returns 403.
 - **Identification:** accept an optional `X-W2F-Client: efbx/1.0.0` header and store it in `ApiLog` (new nullable `client` column, own migration `add_client_to_api_logs_table`). That shows app versions and lets us block a broken build.
 - **`ApiLog` growth:** every app call writes a row. Add pruning, for example `Prunable` with 90 days, unless something already prunes it.
