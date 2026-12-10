@@ -15,7 +15,7 @@ class ApiToken
      * Handle an incoming request.
      *
      * @param  Closure(Request): (Response|RedirectResponse)  $next
-     * @param  mixed  $editRights
+     * @param  string  $args  'efbx' limits the route to client app keys
      * @return Response|RedirectResponse
      */
     public function handle(Request $request, Closure $next, $args = '')
@@ -33,6 +33,12 @@ class ApiToken
         if ($key->disabled == true) {
             return response()->json([
                 'message' => 'Token temporarily suspended',
+            ], 403);
+        }
+
+        if ($args === 'efbx' && ! ApiKey::isEfbxKey($key->key)) {
+            return response()->json([
+                'message' => 'Token does not have access to this endpoint',
             ], 403);
         }
 

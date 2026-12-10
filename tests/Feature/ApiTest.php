@@ -638,9 +638,9 @@ class ApiTest extends TestCase
         $bound = $this->createApiKey('bound-', '198.51.100.1');
 
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
-            ->withToken($wildcard->key)->getJson('/api/config')->assertStatus(200);
+            ->withToken($wildcard->key)->getJson('/api/top')->assertStatus(200);
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
-            ->withToken($bound->key)->getJson('/api/config')->assertStatus(401);
+            ->withToken($bound->key)->getJson('/api/top')->assertStatus(401);
     }
 
     public function test_disabled_key_gets_403_on_new_endpoints(): void
@@ -652,14 +652,28 @@ class ApiTest extends TestCase
         $this->withToken($key->key)->getJson('/api/airports/ENGM')->assertStatus(403);
     }
 
+    #[DataProvider('appEndpointProvider')]
+    public function test_app_endpoints_reject_other_keys(string $uri): void
+    {
+        $key = $this->createApiKey();
+
+        $this->withToken($key->key)->getJson($uri)->assertStatus(403);
+        $this->assertSame(0, ApiLog::count());
+    }
+
+    public static function appEndpointProvider(): array
+    {
+        return [['/api/config'], ['/api/airports?q=EN'], ['/api/airports/ENGM']];
+    }
+
     public function test_per_key_limit_returns_429(): void
     {
         config(['services.api_limits.per_key' => 2]);
         $key = $this->createApiKey();
 
-        $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
-        $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
-        $this->withToken($key->key)->getJson('/api/config')->assertStatus(429);
+        $this->withToken($key->key)->getJson('/api/top')->assertStatus(200);
+        $this->withToken($key->key)->getJson('/api/top')->assertStatus(200);
+        $this->withToken($key->key)->getJson('/api/top')->assertStatus(429);
     }
 
     public function test_search_has_its_own_stricter_per_key_limit(): void
@@ -670,7 +684,7 @@ class ApiTest extends TestCase
 
         $this->withToken($key->key)->postJson('/api/search', $payload)->assertStatus(200);
         $this->withToken($key->key)->postJson('/api/search', $payload)->assertStatus(429);
-        $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
+        $this->withToken($key->key)->getJson('/api/top')->assertStatus(200);
     }
 
     public function test_efbx_key_is_exempt_from_the_per_key_limit(): void

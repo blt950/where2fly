@@ -48,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $perKey = fn (string $limitConfig) => function (Request $request) use ($limitConfig) {
             $token = (string) $request->bearerToken();
-            if ($token === '' || ApiKey::isUnthrottledKey($token)) {
+            if ($token === '' || ApiKey::isEfbxKey($token)) {
                 return Limit::none();
             }
 
