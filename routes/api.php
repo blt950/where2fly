@@ -18,14 +18,14 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware(['api-token', 'throttle:api-key'])->group(function () {
+Route::middleware('api-token')->group(function () {
     Route::get('/top', [TopController::class, 'index'])->name('api.top.index');
     Route::post('/top', [TopController::class, 'indexWhitelist'])->name('api.top.index.whitelist');
-    Route::post('/search', [SearchController::class, 'search'])->middleware('throttle:api-key-search')->name('api.search');
+    Route::post('/search', [SearchController::class, 'search'])->name('api.search');
 });
 
 // Client app endpoints, closed to other API keys
-Route::middleware(['api-token:efbx', 'throttle:api-key'])->group(function () {
+Route::middleware('api-token:efbx')->group(function () {
     Route::get('/config', [ConfigController::class, 'index'])->name('api.config');
     Route::get('/airports', [AirportController::class, 'index'])->name('api.airports.index');
     Route::get('/airports/{icao}', [AirportController::class, 'show'])->name('api.airports.show');

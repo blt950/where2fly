@@ -24,7 +24,7 @@ class ApiKey extends Model
         ];
     }
 
-    /** Keys shared by every install of a client app: unthrottled, as one cap would hit all its users at once */
+    /** Keys shared by every install of the EFBX app */
     public const EFBX_PREFIX = 'efbx-';
 
     public static function isEfbxKey(string $key): bool

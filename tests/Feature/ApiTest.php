@@ -629,7 +629,7 @@ class ApiTest extends TestCase
     }
 
     // -------------------------------------------------------------------------
-    // Access for the app: wildcard keys, kill switch, per-key limits, client header
+    // Access for the app: wildcard keys, kill switch, client header
     // -------------------------------------------------------------------------
 
     public function test_wildcard_key_works_from_any_ip_and_bound_key_does_not(): void
@@ -664,37 +664,6 @@ class ApiTest extends TestCase
     public static function appEndpointProvider(): array
     {
         return [['/api/config'], ['/api/airports?q=EN'], ['/api/airports/ENGM']];
-    }
-
-    public function test_per_key_limit_returns_429(): void
-    {
-        config(['services.api_limits.per_key' => 2]);
-        $key = $this->createApiKey();
-
-        $this->withToken($key->key)->getJson('/api/top')->assertStatus(200);
-        $this->withToken($key->key)->getJson('/api/top')->assertStatus(200);
-        $this->withToken($key->key)->getJson('/api/top')->assertStatus(429);
-    }
-
-    public function test_search_has_its_own_stricter_per_key_limit(): void
-    {
-        config(['services.api_limits.search_per_key' => 1]);
-        $key = $this->createApiKey();
-        $payload = ['codeletter' => 'JM', 'departure' => 'ENGM'];
-
-        $this->withToken($key->key)->postJson('/api/search', $payload)->assertStatus(200);
-        $this->withToken($key->key)->postJson('/api/search', $payload)->assertStatus(429);
-        $this->withToken($key->key)->getJson('/api/top')->assertStatus(200);
-    }
-
-    public function test_efbx_key_is_exempt_from_the_per_key_limit(): void
-    {
-        config(['services.api_limits.per_key' => 2]);
-        $key = $this->createApiKey('efbx-');
-
-        for ($i = 0; $i < 4; $i++) {
-            $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
-        }
     }
 
     public function test_client_header_is_logged(): void

@@ -36,10 +36,4 @@ return [
         'secret' => env('TURNSTILE_SECRET_KEY'),
     ],
 
-    // Per API key, per minute, on top of the global per-IP limit. efbx- keys are exempt (ApiKey::isUnthrottled)
-    'api_limits' => [
-        'per_key' => (int) env('API_LIMIT_PER_KEY', 600),
-        'search_per_key' => (int) env('API_LIMIT_SEARCH_PER_KEY', 120),
-    ],
-
 ];
