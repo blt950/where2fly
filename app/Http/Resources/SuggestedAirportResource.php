@@ -14,6 +14,7 @@ class SuggestedAirportResource extends AirportResource
             'isAirforcebase' => $this->w2f_airforcebase,
             'hasAirlineService' => $this->w2f_scheduled_service,
             'forecastSource' => $this->forecast_source,
+            'scoreCount' => $this->score_count !== null ? (int) $this->score_count : null,
         ]);
     }
 }

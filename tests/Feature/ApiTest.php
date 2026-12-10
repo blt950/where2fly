@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\TopController;
 use App\Models\Airport;
 use App\Models\ApiKey;
+use App\Models\ApiLog;
 use App\Models\Simulator;
 use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ApiTest extends TestCase
@@ -21,12 +24,12 @@ class ApiTest extends TestCase
     /**
      * Create an API key that accepts requests from any IP.
      */
-    private function createApiKey(): ApiKey
+    private function createApiKey(string $prefix = 'test-api-key-', string $ip = '*'): ApiKey
     {
         return ApiKey::create([
-            'key' => 'test-api-key-' . uniqid(),
+            'key' => $prefix . uniqid(),
             'name' => 'Test Key',
-            'ip_address' => '*',
+            'ip_address' => $ip,
             'disabled' => false,
         ]);
     }
@@ -219,15 +222,60 @@ class ApiTest extends TestCase
         $response->assertStatus(400);
     }
 
-    public function test_api_search_returns_error_when_neither_arrival_nor_departure_given(): void
+    public function test_api_search_without_icao_picks_a_random_departure(): void
     {
         $key = $this->createApiKey();
 
         $response = $this->withToken($key->key)->postJson('/api/search', [
-            'codeletter' => 'JS',
+            'codeletter' => 'JM',
         ]);
 
-        $response->assertStatus(400);
+        $response->assertStatus(200)
+            ->assertJsonPath('meta.randomAnchor', true)
+            ->assertJsonPath('meta.anchorRole', 'departure');
+        $this->assertSame($response->json('meta.anchor'), $response->json('data.departure.icao'));
+        $this->assertNotEmpty($response->json('data.arrivals'));
+    }
+
+    public function test_api_search_with_blank_arrival_picks_a_random_arrival(): void
+    {
+        $key = $this->createApiKey();
+
+        $response = $this->withToken($key->key)->postJson('/api/search', [
+            'codeletter' => 'JM',
+            'arrival' => '',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('meta.randomAnchor', true)
+            ->assertJsonPath('meta.anchorRole', 'arrival');
+        $this->assertSame($response->json('meta.anchor'), $response->json('data.arrivals.icao'));
+        $this->assertNotEmpty($response->json('data.departure'));
+    }
+
+    public function test_api_search_random_anchor_is_drawn_within_range_of_the_filters(): void
+    {
+        $key = $this->createApiKey();
+
+        $response = $this->withToken($key->key)->postJson('/api/search', [
+            'codeletter' => 'JM',
+            'airtimeMax' => 2,
+            'destinations' => ['countries' => ['NO']],
+            'scores' => ['METAR_WINDY' => 1],
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertSame(['ENBR'], collect($response->json('data.arrivals'))->pluck('icao')->all());
+    }
+
+    public function test_api_search_random_anchor_returns_404_when_nothing_matches(): void
+    {
+        $key = $this->createApiKey();
+
+        $this->withToken($key->key)->postJson('/api/search', [
+            'codeletter' => 'JM',
+            'arrivalWhitelist' => ['ZZZZ'],
+        ])->assertStatus(404);
     }
 
     // -------------------------------------------------------------------------
@@ -392,5 +440,262 @@ class ApiTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors('secondaryAirport');
+    }
+
+    // -------------------------------------------------------------------------
+    // Resource fields for the app (coordinates, type, score icons)
+    // -------------------------------------------------------------------------
+
+    private const APP_FIELDS = ['lat', 'lon', 'type', 'elevationFt', 'scoreIcons'];
+
+    private const LEGACY_FIELDS = ['name', 'icao', 'iata', 'continent', 'country', 'region', 'metar', 'taf', 'longestRwyFt', 'scores'];
+
+    public function test_api_search_from_departure_returns_meta_and_app_fields(): void
+    {
+        $key = $this->createApiKey();
+
+        $response = $this->withToken($key->key)->postJson('/api/search', [
+            'codeletter' => 'JM',
+            'departure' => 'ENGM',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('meta.anchor', 'ENGM')
+            ->assertJsonPath('meta.anchorRole', 'departure')
+            ->assertJsonPath('meta.suggestionRole', 'arrival')
+            ->assertJsonPath('meta.noInterestingScores', false)
+            ->assertJsonStructure(['meta' => ['generatedAt']])
+            ->assertJsonStructure(['data' => [
+                'departure' => [...self::LEGACY_FIELDS, ...self::APP_FIELDS],
+                'arrivals' => ['*' => [...self::LEGACY_FIELDS, ...self::APP_FIELDS, 'airtime', 'distanceNm', 'isAirforcebase', 'hasAirlineService', 'forecastSource', 'rank', 'scoreCount']],
+            ]]);
+
+        $anchor = $response->json('data.departure');
+        $this->assertEqualsWithDelta(60.19, $anchor['lat'], 0.001);
+        $this->assertEqualsWithDelta(11.10, $anchor['lon'], 0.001);
+        $this->assertSame('large_airport', $anchor['type']);
+        $this->assertSame(681, $anchor['elevationFt']);
+        $this->assertArrayNotHasKey('rank', $anchor);
+
+        $arrivals = collect($response->json('data.arrivals'));
+        $this->assertTrue($arrivals->isNotEmpty());
+        $this->assertSame(range(1, $arrivals->count()), $arrivals->pluck('rank')->all());
+    }
+
+    public function test_api_search_from_arrival_keeps_legacy_data_layout(): void
+    {
+        $key = $this->createApiKey();
+
+        $response = $this->withToken($key->key)->postJson('/api/search', [
+            'codeletter' => 'JM',
+            'arrival' => 'ENGM',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('meta.anchorRole', 'arrival')
+            ->assertJsonPath('meta.suggestionRole', 'departure')
+            // Existing integrators: the anchor still sits in `arrivals`, the suggestions in `departure`
+            ->assertJsonPath('data.arrivals.icao', 'ENGM');
+
+        $suggestions = collect($response->json('data.departure'));
+        $this->assertTrue($suggestions->isNotEmpty());
+        $this->assertTrue($suggestions->every(fn ($s) => $s['forecastSource'] === 'metar'));
+    }
+
+    public function test_api_search_score_icons_carry_highlight_and_label(): void
+    {
+        $key = $this->createApiKey();
+
+        $response = $this->withToken($key->key)->postJson('/api/search', [
+            'codeletter' => 'JM',
+            'departure' => 'ENGM',
+            'scores' => ['METAR_WINDY' => 1],
+        ]);
+
+        $response->assertStatus(200);
+        $bergen = collect($response->json('data.arrivals'))->firstWhere('icao', 'ENBR');
+        $this->assertNotNull($bergen);
+
+        $icon = collect($bergen['scoreIcons'])->firstWhere('reason', 'METAR_WINDY');
+        $this->assertSame([
+            'reason' => 'METAR_WINDY',
+            'icon' => 'fa-windsock',
+            'label' => 'Windy',
+            'uncertain' => false,
+            'probability' => null,
+            'tempo' => false,
+            'facilities' => [],
+            'sections' => [['title' => null, 'lines' => ['Windy']]],
+            'highlighted' => true,
+        ], $icon);
+    }
+
+    // -------------------------------------------------------------------------
+    // Top
+    // -------------------------------------------------------------------------
+
+    public static function continentProvider(): array
+    {
+        return array_map(fn ($code) => [$code], array_combine(array_keys(TopController::CONTINENTS), array_keys(TopController::CONTINENTS)));
+    }
+
+    #[DataProvider('continentProvider')]
+    public function test_api_top_accepts_every_continent(string $continent): void
+    {
+        $response = $this->getJson('/api/top?aircraft=all&limit=30&continent=' . $continent);
+
+        $response->assertStatus(200);
+        foreach ($response->json('data') as $airport) {
+            $this->assertSame($continent, $airport['continent']);
+        }
+    }
+
+    public function test_api_top_rejects_unknown_continent(): void
+    {
+        $this->getJson('/api/top?continent=XX')->assertStatus(422)->assertJsonValidationErrors('continent');
+    }
+
+    public function test_api_top_returns_ranked_app_fields(): void
+    {
+        $response = $this->getJson('/api/top?aircraft=all&limit=30');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure(['data' => ['*' => [...self::LEGACY_FIELDS, ...self::APP_FIELDS, 'rank']]]);
+
+        $ranks = collect($response->json('data'))->pluck('rank')->all();
+        $this->assertNotEmpty($ranks);
+        $this->assertSame(range(1, count($ranks)), $ranks);
+    }
+
+    public function test_api_top_defaults_to_jm_and_all_disables_the_aircraft_filter(): void
+    {
+        Airport::where('icao', 'EDDB')->first()->runways()->update(['length_ft' => 3000]);
+
+        $default = collect($this->getJson('/api/top?limit=30')->assertStatus(200)->json('data'))->pluck('icao');
+        $all = collect($this->getJson('/api/top?limit=30&aircraft=all')->assertStatus(200)->json('data'))->pluck('icao');
+        $light = collect($this->getJson('/api/top?limit=30&aircraft=GA')->assertStatus(200)->json('data'))->pluck('icao');
+
+        $this->assertFalse($default->contains('EDDB'));
+        $this->assertTrue($all->contains('EDDB'));
+        $this->assertTrue($light->contains('EDDB'));
+        $this->getJson('/api/top?aircraft=B737')->assertStatus(422);
+    }
+
+    public function test_api_top_exclude_vatsim_drops_vatsim_only_airports(): void
+    {
+        $included = collect($this->getJson('/api/top?limit=30&aircraft=all')->json('data'))->pluck('icao');
+        $excluded = collect($this->getJson('/api/top?limit=30&aircraft=all&exclude=vatsim')->json('data'))->pluck('icao');
+
+        $this->assertTrue($included->contains('LFPG'));
+        $this->assertFalse($excluded->contains('LFPG'));
+        $this->assertTrue($excluded->contains('ENBR'));
+        $this->getJson('/api/top?exclude=METAR_WINDY')->assertStatus(422);
+    }
+
+    public function test_api_top_whitelist_accepts_the_same_options(): void
+    {
+        $key = $this->createApiKey();
+
+        $response = $this->withToken($key->key)->postJson('/api/top', [
+            'whitelist' => ['LFPG', 'ENBR'],
+            'aircraft' => 'all',
+            'exclude' => 'vatsim',
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertSame(['ENBR'], collect($response->json('data'))->pluck('icao')->all());
+        $response->assertJsonPath('data.0.rank', 1);
+    }
+
+    // -------------------------------------------------------------------------
+    // Access for the app: wildcard keys, kill switch, per-key limits, client header
+    // -------------------------------------------------------------------------
+
+    public function test_wildcard_key_works_from_any_ip_and_bound_key_does_not(): void
+    {
+        $wildcard = $this->createApiKey();
+        $bound = $this->createApiKey('bound-', '198.51.100.1');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->withToken($wildcard->key)->getJson('/api/config')->assertStatus(200);
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->withToken($bound->key)->getJson('/api/config')->assertStatus(401);
+    }
+
+    public function test_disabled_key_gets_403_on_new_endpoints(): void
+    {
+        $key = $this->createApiKey('efbx-');
+        $key->disabled = true;
+        $key->save();
+
+        $this->withToken($key->key)->getJson('/api/airports/ENGM')->assertStatus(403);
+    }
+
+    public function test_per_key_limit_returns_429(): void
+    {
+        config(['services.api_limits.per_key' => 2]);
+        $key = $this->createApiKey();
+
+        $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
+        $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
+        $this->withToken($key->key)->getJson('/api/config')->assertStatus(429);
+    }
+
+    public function test_search_has_its_own_stricter_per_key_limit(): void
+    {
+        config(['services.api_limits.search_per_key' => 1]);
+        $key = $this->createApiKey();
+        $payload = ['codeletter' => 'JM', 'departure' => 'ENGM'];
+
+        $this->withToken($key->key)->postJson('/api/search', $payload)->assertStatus(200);
+        $this->withToken($key->key)->postJson('/api/search', $payload)->assertStatus(429);
+        $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
+    }
+
+    public function test_efbx_key_is_exempt_from_the_per_key_limit(): void
+    {
+        config(['services.api_limits.per_key' => 2]);
+        $key = $this->createApiKey('efbx-');
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
+        }
+    }
+
+    public function test_client_header_is_logged(): void
+    {
+        $key = $this->createApiKey('efbx-');
+
+        $this->withToken($key->key)->getJson('/api/config', ['X-W2F-Client' => 'efbx/1.0.0'])->assertStatus(200);
+        $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
+
+        $this->assertSame(['efbx/1.0.0', null], ApiLog::where('api_key_id', $key->id)->orderBy('id')->pluck('client')->all());
+    }
+
+    public function test_metadata_header_is_logged_and_may_be_blank(): void
+    {
+        $key = $this->createApiKey('efbx-');
+        $installId = '3f6c2a1e-9b7d-4c2e-8f1a-5d4b3c2a1f0e';
+
+        $this->withToken($key->key)->getJson('/api/config', ['X-W2F-Metadata' => $installId])->assertStatus(200);
+        $this->withToken($key->key)->getJson('/api/config', ['X-W2F-Metadata' => ''])->assertStatus(200);
+        $this->withToken($key->key)->getJson('/api/config')->assertStatus(200);
+        $this->withToken($key->key)->getJson('/api/config', ['X-W2F-Metadata' => str_repeat('x', 300)])->assertStatus(200);
+
+        $this->assertSame(
+            [$installId, null, null, str_repeat('x', 255)],
+            ApiLog::where('api_key_id', $key->id)->orderBy('id')->pluck('metadata')->all()
+        );
+    }
+
+    public function test_api_logs_are_pruned_after_retention(): void
+    {
+        $key = $this->createApiKey();
+        ApiLog::create(['api_key_id' => $key->id, 'endpoint' => 'api/old', 'time' => now()->subDays(ApiLog::RETENTION_DAYS + 1)]);
+        ApiLog::create(['api_key_id' => $key->id, 'endpoint' => 'api/new', 'time' => now()->subDay()]);
+
+        $this->artisan('model:prune', ['--model' => [ApiLog::class]])->assertSuccessful();
+
+        $this->assertSame(['api/new'], ApiLog::where('api_key_id', $key->id)->pluck('endpoint')->all());
     }
 }

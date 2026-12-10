@@ -24,6 +24,14 @@ class ApiKey extends Model
         ];
     }
 
+    /** Keys shared by every install of a client app (efbx-…) — one cap would throttle all its users at once */
+    public const UNTHROTTLED_PREFIX = 'efbx-';
+
+    public static function isUnthrottledKey(string $key): bool
+    {
+        return str_starts_with($key, self::UNTHROTTLED_PREFIX);
+    }
+
     public function logs()
     {
         return $this->hasMany(ApiLog::class);

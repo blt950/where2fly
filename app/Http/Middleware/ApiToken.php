@@ -47,8 +47,21 @@ class ApiToken
         ApiLog::create([
             'api_key_id' => $key->id,
             'endpoint' => $request->path(),
+            'client' => self::header($request, 'X-W2F-Client', 64),
+            'metadata' => self::header($request, 'X-W2F-Metadata', 255),
         ]);
 
         return $next($request);
+    }
+
+    /**
+     * An optional identification header for the log: X-W2F-Client names the app build ("efbx/1.0.0"),
+     * X-W2F-Metadata carries client-defined data such as an install id. Blank or absent is stored as null.
+     */
+    private static function header(Request $request, string $name, int $maxLength): ?string
+    {
+        $value = trim((string) $request->header($name));
+
+        return $value === '' ? null : mb_substr($value, 0, $maxLength);
     }
 }

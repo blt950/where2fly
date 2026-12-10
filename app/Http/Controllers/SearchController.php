@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Helpers\AircraftHelper;
 use App\Helpers\CalculationHelper;
-use App\Helpers\CountryHelper;
 use App\Helpers\ScoreHelper;
+use App\Helpers\SearchOptionsHelper;
 use App\Models\Aircraft;
 use App\Models\Airline;
 use App\Models\Airport;
@@ -51,7 +51,7 @@ class SearchController extends Controller
         $airlines = Airline::where('has_flights', true)->orderBy('name')->get();
         $aircrafts = Aircraft::pluck('icao')->sort();
         $prefilledIcao = request()->input('icao');
-        $destinationInputs = $this->getDestinationInputs();
+        $destinationInputs = SearchOptionsHelper::destinations();
 
         $lists = UserList::where('public', true)
             ->when(Auth::check(), fn ($q) => $q->orWhere('user_id', Auth::id()))
@@ -447,29 +447,6 @@ class SearchController extends Controller
 
         return UserList::with('airports')->whereIn('id', $listIds)->get()
             ->pluck('airports')->flatten()->pluck('icao')->unique()->toArray();
-    }
-
-    /**
-     * Get destination outputs array
-     */
-    private function getDestinationInputs()
-    {
-        return [
-            'Anywhere' => 'Anywhere',
-            'Domestic' => 'Domestic Only',
-            'Continents' => [
-                'C-AF' => 'Africa',
-                'C-AS' => 'Asia',
-                'C-EU' => 'Europe',
-                'C-NA' => 'North America',
-                'C-SA' => 'South America',
-                'C-OC' => 'Oceania',
-            ],
-            'Countries' => CountryHelper::names(),
-            'US States' => [
-                ...array_combine(array_map(fn ($key) => 'US-' . $key, array_keys(CountryHelper::US_STATES)), CountryHelper::US_STATES),
-            ],
-        ];
     }
 
     /**

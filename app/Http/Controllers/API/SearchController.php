@@ -16,6 +16,8 @@ use Illuminate\Http\Request;
 
 class SearchController extends Controller
 {
+    private const RANDOM_ANCHOR_ATTEMPTS = 20;
+
     public function search(Request $request)
     {
 
@@ -77,12 +79,17 @@ class SearchController extends Controller
             $maxDistance = min($maxDistance, $data['distanceMax']);
         }
 
-        if (($arrival && $departure) || (! $arrival && ! $departure)) {
-            // Dont allow this, return error json
+        if ($arrival && $departure) {
             return response()->json([
                 'message' => 'You cannot search for both departure and arrival at the same time',
             ], 400);
         }
+
+        // A blank ICAO draws a random anchor. Sending only the `arrival` key blank makes it the arrival, otherwise it's the departure
+        $randomAnchor = ! $arrival && ! $departure;
+        $anchorIsArrival = $arrival || ($randomAnchor && $request->has('arrival') && ! $request->has('departure'));
+        $anchorRole = $anchorIsArrival ? 'arrival' : 'departure';
+        $suggestionRole = $anchorIsArrival ? 'departure' : 'arrival';
 
         // Make sure the destinations input structure is valid
         if (is_array($destinations)) {
@@ -117,65 +124,131 @@ class SearchController extends Controller
         /**
          *  Fetch the requested data
          */
-        if ($departure) {
-            $airport = Airport::where('icao', $departure)->orWhere('local_code', $departure)->first();
-        } else {
-            $airport = Airport::where('icao', $arrival)->orWhere('local_code', $arrival)->first();
+        $anchorIds = null;
+        $targetIds = null;
+        if ($randomAnchor) {
+            $basePool = fn () => Airport::airportOpen()->isAirportSize($destinationAirportSize)
+                ->filterRunwayLengths($rwyLengthMin, $rwyLengthMax, $codeletter)->filterRunwayLights($destinationRunwayLights)
+                ->filterAirbases($destinationAirbases)->has('metar');
+            $anchorIds = $basePool()->pluck('airports.id');
+
+            // A random anchor rarely lands within range of a narrow filter, so first draw a
+            // matching suggestion and then pick the anchor around it
+            $presenceScores = array_filter($filterByScores ?? [], fn ($value) => $value === 1);
+            $regions = array_filter([
+                'continents' => $destinations['continents'] ?? null,
+                'countries' => is_array($destinations['countries'] ?? null) ? $destinations['countries'] : null,
+                'states' => $destinations['states'] ?? null,
+            ]);
+
+            if ($presenceScores || $regions || $arrivalWhitelist) {
+                $regions += ['continents' => null, 'countries' => null, 'states' => null];
+                $targetIds = $basePool()->inContinent($regions)->inCountry($regions)->inState($regions)
+                    ->returnOnlyWhitelistedIcao($arrivalWhitelist)
+                    ->when($presenceScores, fn ($query) => $query->filterByScores($presenceScores))
+                    ->pluck('airports.id');
+            }
         }
 
-        // Calculate the ETA for sorting
-        $candidatesAreDepartures = (bool) $arrival;
-        $eta = $candidatesAreDepartures ? now() : CalculationHelper::forecastEtaSql($airport, $codeletter);
+        $airport = null;
+        $suggestedAirports = collect();
+        $candidatesAreDepartures = $anchorIsArrival;
 
-        // Phase 1: fetch the full candidate pool as thin id + score_count rows.
-        // Selecting only the id keeps the grouped/sorted temp table in memory
-        // (airports.* drags the GEOMETRY column in, forcing it to disk), while
-        // the whole pool is still fetched so a refresh can shuffle up a
-        // different subset among equally-scored airports.
-        $airports = Airport::airportOpen()->notIcao($airport->icao)->isAirportSize($destinationAirportSize)
-            ->inContinent($destinations)->inCountry($destinations, $airport->iso_country)->inState($destinations)
-            ->withinDistance($airport, $minDistance, $maxDistance, $airport->icao)
-            ->filterRunwayLengths($rwyLengthMin, $rwyLengthMax, $codeletter)->filterRunwayLights($destinationRunwayLights)
-            ->filterAirbases($destinationAirbases)->filterByScores($filterByScores, $eta, $candidatesAreDepartures)
-            ->returnOnlyWhitelistedIcao($arrivalWhitelist)
-            ->select('airports.id')
-            ->sortByScores(($filterByScores) ? array_keys($filterByScores) : ScoreHelper::weatherTypes(), $eta, $candidatesAreDepartures)
-            ->has('metar')
-            ->get();
+        // A fixed anchor gives the same answer every time, so only random ones are worth retrying
+        $maxAttempts = $randomAnchor ? self::RANDOM_ANCHOR_ATTEMPTS : 1;
+        for ($attempt = 1; $attempt <= $maxAttempts && $suggestedAirports->isEmpty(); $attempt++) {
 
-        // Shuffle within equal-score buckets and limit the results to 20
-        $airports = $airports->groupBy('score_count')->map(function ($group) {
-            return $group->shuffle();
-        })->flatten(1)->take(20);
+            if (! $randomAnchor) {
+                $icao = $departure ?? $arrival;
+                $airport = Airport::where('icao', $icao)->orWhere('local_code', $icao)->first();
+            } elseif ($targetIds === null) {
+                if ($anchorIds->isEmpty()) {
+                    break;
+                }
+                $airport = Airport::find($anchorIds->random());
+            } else {
+                if ($targetIds->isEmpty()) {
+                    break;
+                }
+                $target = Airport::find($targetIds->random());
+                $airport = Airport::whereIn('airports.id', $anchorIds)->notIcao($target->icao)
+                    ->withinDistance($target, $minDistance, $maxDistance, $target->icao)
+                    ->inRandomOrder()
+                    ->first();
 
-        // Phase 2: hydrate only the picked airports, preserving the shuffled order
-        $airportIds = $airports->pluck('id')->all();
-        $scoreCounts = $airports->pluck('score_count', 'id');
+                if (! $airport) {
+                    continue;
+                }
+            }
 
-        $airports = Airport::with('runways', 'scores', 'metar', 'taf.forecasts')
-            ->findMany($airportIds)
-            ->sortBy(fn ($suggested) => array_search($suggested->id, $airportIds))->values()
-            ->each(fn ($suggested) => $suggested->score_count = $scoreCounts->get($suggested->id));
+            // Calculate the ETA for sorting
+            $eta = $candidatesAreDepartures ? now() : CalculationHelper::forecastEtaSql($airport, $codeletter);
 
-        $suggestedAirports = $airports->filterWithCriteria($airport, $codeletter, $metcon, $temperatureMin, $temperatureMax, $elevationMin, $elevationMax, $candidatesAreDepartures);
+            // Phase 1: fetch the full candidate pool as thin id + score_count rows.
+            // Selecting only the id keeps the grouped/sorted temp table in memory
+            // (airports.* drags the GEOMETRY column in, forcing it to disk), while
+            // the whole pool is still fetched so a refresh can shuffle up a
+            // different subset among equally-scored airports.
+            $airports = Airport::airportOpen()->notIcao($airport->icao)->isAirportSize($destinationAirportSize)
+                ->inContinent($destinations)->inCountry($destinations, $airport->iso_country)->inState($destinations)
+                ->withinDistance($airport, $minDistance, $maxDistance, $airport->icao)
+                ->filterRunwayLengths($rwyLengthMin, $rwyLengthMax, $codeletter)->filterRunwayLights($destinationRunwayLights)
+                ->filterAirbases($destinationAirbases)->filterByScores($filterByScores, $eta, $candidatesAreDepartures)
+                ->returnOnlyWhitelistedIcao($arrivalWhitelist)
+                ->select('airports.id')
+                ->sortByScores(($filterByScores) ? array_keys($filterByScores) : ScoreHelper::weatherTypes(), $eta, $candidatesAreDepartures)
+                ->has('metar')
+                ->get();
+
+            // Shuffle within equal-score buckets and limit the results to 20
+            $airports = $airports->groupBy('score_count')->map(function ($group) {
+                return $group->shuffle();
+            })->flatten(1)->take(20);
+
+            // Phase 2: hydrate only the picked airports, preserving the shuffled order
+            $airportIds = $airports->pluck('id')->all();
+            $scoreCounts = $airports->pluck('score_count', 'id');
+
+            $airports = Airport::with('runways', 'scores', 'metar', 'taf.forecasts')
+                ->findMany($airportIds)
+                ->sortBy(fn ($suggested) => array_search($suggested->id, $airportIds))->values()
+                ->each(fn ($suggested) => $suggested->score_count = $scoreCounts->get($suggested->id));
+
+            $suggestedAirports = $airports->filterWithCriteria($airport, $codeletter, $metcon, $temperatureMin, $temperatureMax, $elevationMin, $elevationMax, $candidatesAreDepartures);
+        }
+
+        if ($randomAnchor && $suggestedAirports->isEmpty()) {
+            return response()->json([
+                'message' => 'No suitable airport combination could be found with given criteria',
+            ], 404);
+        }
+
+        $suggestedAirports = $suggestedAirports->values()->each(fn ($suggested, $i) => $suggested->rank = $i + 1);
 
         /**
          *  Prepare the data for the response
          */
+        $highlighted = array_keys(array_filter($filterByScores ?? [], fn ($value) => $value === 1));
 
-        // Then in your main function
-        if ($departure) {
-            [$airportData, $arrivalData] = $this->prepareAirportData($airport, $suggestedAirports, true);
-        } else {
-            [$airportData, $departureData] = $this->prepareAirportData($airport, $suggestedAirports, false);
-        }
+        [$airportData, $suggestionData] = $this->prepareAirportData($airport, $suggestedAirports, ! $anchorIsArrival);
+        $airportData->withBookingsLabel('Bookings on ' . $anchorRole);
+        $suggestionData->collection->each(fn ($resource) => $resource->withBookingsLabel('Bookings on ' . $suggestionRole)->withHighlighted($highlighted));
 
         // Send the response
         return response()->json([
             'message' => 'Success',
             'data' => [
-                'departure' => $departure ? $airportData : $departureData,
-                'arrivals' => $departure ? $arrivalData : $airportData,
+                'departure' => $anchorIsArrival ? $suggestionData : $airportData,
+                'arrivals' => $anchorIsArrival ? $airportData : $suggestionData,
+            ],
+            'meta' => [
+                'anchor' => $airport->icao,
+                'anchorRole' => $anchorRole,
+                'suggestionRole' => $suggestionRole,
+                'randomAnchor' => $randomAnchor,
+                'generatedAt' => now()->toIso8601ZuluString(),
+                // The site's "none of the airports in your range has interesting weather or ATC" hint
+                'noInterestingScores' => $suggestedAirports->isNotEmpty() && $suggestedAirports->first()->scores->isEmpty(),
             ],
         ], 200);
 
