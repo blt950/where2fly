@@ -16,7 +16,7 @@ return [
     'name' => env('APP_NAME', 'Where2Fly'),
 
     /* x-release-please-start-version */
-    'version' => 'v3.1.8',
+    'version' => 'v3.2.0',
     /* x-release-please-end */
 
     'searchVersion' => 2,
