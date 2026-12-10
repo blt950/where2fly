@@ -15,7 +15,7 @@
             <h2 class="mb-0">v3.2.0</h2>
             <span class="badge ps-0 pb-2">2026-12-10</span>
             <ul>
-                <li>Added functionality used by the Where2Fly app for <a href="https://efbx.io" target="_blank">efbX.io</a></li>
+                <li>Added integration for the Where2Fly app for <a href="https://efbx.io" target="_blank">efbX.io</a></li>
                 <li>Security fixes</li>
             </ul>
 
