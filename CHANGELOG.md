@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.2.0](https://github.com/blt950/where2fly/compare/v3.1.8...v3.2.0) (2026-12-10)
+
+
+### Features
+
+* **api:** Functionality for the efbX ([#435](https://github.com/blt950/where2fly/issues/435)) ([0c2d181](https://github.com/blt950/where2fly/commit/0c2d181b0ccf54a584c906de0e5570faf19d3714))
+
+
+### Bug Fixes
+
+* **deps:** update dependency propaganistas/laravel-disposable-email to v3 ([#424](https://github.com/blt950/where2fly/issues/424)) ([b792af2](https://github.com/blt950/where2fly/commit/b792af20a87b8560044aed3b0d6049c62d8ad8a5))
+
 ## [3.1.8](https://github.com/blt950/where2fly/compare/v3.1.7...v3.1.8) (2026-11-20)
 
 
