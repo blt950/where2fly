@@ -45,8 +45,8 @@ class TopController extends Controller
 
     private function respond(?string $continent, ?array $whitelist, array $data): JsonResponse
     {
-        // Mirrors the web Top List: JM by default, 'all' disables the aircraft filter
-        $aircraft = $data['aircraft'] ?? 'JM';
+        // No filter by default, unlike the web Top List's JM, so existing API clients keep the same list
+        $aircraft = $data['aircraft'] ?? null;
         $aircraft = $aircraft === 'all' ? null : $aircraft;
 
         $airportScores = AirportScore::getTopAirports($continent, $whitelist, $data['limit'] ?? 10, $data['exclude'] ?? null, $aircraft);

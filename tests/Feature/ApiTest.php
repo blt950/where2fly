@@ -238,6 +238,17 @@ class ApiTest extends TestCase
         $this->assertNotEmpty($response->json('data.arrivals'));
     }
 
+    public function test_api_search_honours_the_limit(): void
+    {
+        $key = $this->createApiKey();
+
+        $all = $this->withToken($key->key)->postJson('/api/search', ['codeletter' => 'JM', 'departure' => 'ENGM', 'limit' => 30]);
+        $limited = $this->withToken($key->key)->postJson('/api/search', ['codeletter' => 'JM', 'departure' => 'ENGM', 'limit' => 1]);
+
+        $this->assertGreaterThan(1, count($all->assertStatus(200)->json('data.arrivals')));
+        $this->assertCount(1, $limited->assertStatus(200)->json('data.arrivals'));
+    }
+
     public function test_api_search_with_blank_arrival_picks_a_random_arrival(): void
     {
         $key = $this->createApiKey();
@@ -556,6 +567,18 @@ class ApiTest extends TestCase
         }
     }
 
+    public function test_api_search_is_rate_limited_per_ip(): void
+    {
+        $key = $this->createApiKey();
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->withToken($key->key)->postJson('/api/search', [])->assertStatus(422);
+        }
+
+        $this->withToken($key->key)->postJson('/api/search', [])->assertStatus(429);
+        $this->withToken($key->key)->getJson('/api/top')->assertStatus(200);
+    }
+
     public function test_api_top_requires_a_token(): void
     {
         $this->getJson('/api/top')->assertStatus(401);
@@ -588,16 +611,18 @@ class ApiTest extends TestCase
         $this->assertSame(range(1, count($ranks)), $ranks);
     }
 
-    public function test_api_top_defaults_to_jm_and_all_disables_the_aircraft_filter(): void
+    public function test_api_top_has_no_aircraft_filter_by_default(): void
     {
         Airport::where('icao', 'EDDB')->first()->runways()->update(['length_ft' => 3000]);
 
         $default = collect($this->getTop('/api/top?limit=30')->assertStatus(200)->json('data'))->pluck('icao');
         $all = collect($this->getTop('/api/top?limit=30&aircraft=all')->assertStatus(200)->json('data'))->pluck('icao');
+        $jet = collect($this->getTop('/api/top?limit=30&aircraft=JM')->assertStatus(200)->json('data'))->pluck('icao');
         $light = collect($this->getTop('/api/top?limit=30&aircraft=GA')->assertStatus(200)->json('data'))->pluck('icao');
 
-        $this->assertFalse($default->contains('EDDB'));
+        $this->assertTrue($default->contains('EDDB'));
         $this->assertTrue($all->contains('EDDB'));
+        $this->assertFalse($jet->contains('EDDB'));
         $this->assertTrue($light->contains('EDDB'));
         $this->getTop('/api/top?aircraft=B737')->assertStatus(422);
     }

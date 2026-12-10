@@ -109,6 +109,13 @@ class ApiAirportTest extends TestCase
         $this->api('/api/airports/kjfk')->assertStatus(200)->assertJsonPath('data.icao', 'KJFK');
     }
 
+    public function test_airport_detail_prefers_the_icao_match_over_another_airports_local_code(): void
+    {
+        $this->makeAirport('XQLC', 'Local Code Strip')->update(['local_code' => 'KJFK']);
+
+        $this->api('/api/airports/KJFK')->assertStatus(200)->assertJsonPath('data.icao', 'KJFK');
+    }
+
     public function test_airport_detail_returns_json_404_for_unknown_airport(): void
     {
         $this->api('/api/airports/ZZZZ')->assertStatus(404)->assertJsonPath('message', 'Airport not found');
@@ -175,11 +182,11 @@ class ApiAirportTest extends TestCase
     // GET /api/airports?q=
     // -------------------------------------------------------------------------
 
-    public function test_autocomplete_matches_icao_iata_and_name_prefixes(): void
+    public function test_autocomplete_matches_icao_and_iata_prefixes_but_not_names(): void
     {
         $this->airports['KJFK']->update(['iata_code' => 'JFK']);
 
-        $this->assertContains('ENGM', collect($this->api('/api/airports?q=oslo')->json('data'))->pluck('icao'));
+        $this->assertNotContains('ENGM', collect($this->api('/api/airports?q=oslo')->json('data'))->pluck('icao'));
         $this->assertSame('KJFK', $this->api('/api/airports?q=JFK')->json('data.0.icao'));
 
         $response = $this->api('/api/airports?q=ENGM');

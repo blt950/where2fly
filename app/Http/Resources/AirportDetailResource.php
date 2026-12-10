@@ -13,7 +13,7 @@ class AirportDetailResource extends AirportResource
         $notableTags = $this->notableAirportTags;
 
         return array_merge(parent::toArray($request), [
-            'runways' => $this->runways()->usable()->orderByDesc('length_ft')->get()->map(fn ($runway) => [
+            'runways' => $this->runways->map(fn ($runway) => [
                 'leIdent' => $runway->le_ident,
                 'heIdent' => $runway->he_ident,
                 'lengthFt' => $runway->length_ft,

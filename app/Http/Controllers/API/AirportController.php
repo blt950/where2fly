@@ -14,7 +14,7 @@ class AirportController extends Controller
     private const SEARCH_LIMIT = 10;
 
     /**
-     * Autocomplete: ICAO, IATA, local code or name prefix, exact code matches first.
+     * Autocomplete: ICAO, IATA or local code prefix, exact code matches first.
      */
     public function index(Request $request): JsonResponse
     {
@@ -30,8 +30,7 @@ class AirportController extends Controller
             ->where(fn ($query) => $query
                 ->where('icao', 'like', $prefix)
                 ->orWhere('iata_code', 'like', $prefix)
-                ->orWhere('local_code', 'like', $prefix)
-                ->orWhere('name', 'like', $prefix))
+                ->orWhere('local_code', 'like', $prefix))
             ->orderByRaw('CASE WHEN icao = ? OR iata_code = ? OR local_code = ? THEN 0 ELSE 1 END', [$q, $q, $q])
             // Bigger airports first; FIELD() gives other types 0, so they sort last
             ->orderByRaw("FIELD(type, 'small_airport', 'medium_airport', 'large_airport') DESC")
@@ -52,8 +51,11 @@ class AirportController extends Controller
     {
         $icao = strtoupper($icao);
 
-        $airport = Airport::with(['runways', 'scores', 'metar', 'taf.forecasts', 'notableAirport', 'notableAirportTags'])
-            ->where('icao', $icao)->orWhere('local_code', $icao)
+        // A code can be one airport's ICAO and another's local_code: the ICAO match must win
+        $airport = Airport::with(['runways' => fn ($query) => $query->usable()->orderByDesc('length_ft'), 'scores', 'metar', 'taf.forecasts', 'notableAirport', 'notableAirportTags'])
+            ->airportOpen()
+            ->where(fn ($query) => $query->where('icao', $icao)->orWhere('local_code', $icao))
+            ->orderByRaw('icao = ? DESC', [$icao])
             ->first();
 
         if (! $airport) {

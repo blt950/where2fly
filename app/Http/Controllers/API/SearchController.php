@@ -184,11 +184,8 @@ class SearchController extends Controller
             // Calculate the ETA for sorting
             $eta = $candidatesAreDepartures ? now() : CalculationHelper::forecastEtaSql($airport, $codeletter);
 
-            // Phase 1: fetch the full candidate pool as thin id + score_count rows.
-            // Selecting only the id keeps the grouped/sorted temp table in memory
-            // (airports.* drags the GEOMETRY column in, forcing it to disk), while
-            // the whole pool is still fetched so a refresh can shuffle up a
-            // different subset among equally-scored airports.
+            // Phase 1: id-only rows keep the grouped/sorted temp table in memory (airports.* drags
+            // the GEOMETRY column in, forcing it to disk); the whole pool lets a refresh reshuffle
             $airports = Airport::airportOpen()->notIcao($airport->icao)->isAirportSize($destinationAirportSize)
                 ->inContinent($destinations)->inCountry($destinations, $airport->iso_country)->inState($destinations)
                 ->withinDistance($airport, $minDistance, $maxDistance, $airport->icao)
@@ -200,10 +197,10 @@ class SearchController extends Controller
                 ->has('metar')
                 ->get();
 
-            // Shuffle within equal-score buckets and limit the results to 20
+            // Shuffle within equal-score buckets; keep at least 20 so the post-filter below has headroom
             $airports = $airports->groupBy('score_count')->map(function ($group) {
                 return $group->shuffle();
-            })->flatten(1)->take(20);
+            })->flatten(1)->take(max(20, $resultLimit));
 
             // Phase 2: hydrate only the picked airports, preserving the shuffled order
             $airportIds = $airports->pluck('id')->all();
@@ -214,7 +211,8 @@ class SearchController extends Controller
                 ->sortBy(fn ($suggested) => array_search($suggested->id, $airportIds))->values()
                 ->each(fn ($suggested) => $suggested->score_count = $scoreCounts->get($suggested->id));
 
-            $suggestedAirports = $airports->filterWithCriteria($airport, $codeletter, $metcon, $temperatureMin, $temperatureMax, $elevationMin, $elevationMax, $candidatesAreDepartures);
+            $suggestedAirports = $airports->filterWithCriteria($airport, $codeletter, $metcon, $temperatureMin, $temperatureMax, $elevationMin, $elevationMax, $candidatesAreDepartures)
+                ->take($resultLimit);
         }
 
         if ($randomAnchor && $suggestedAirports->isEmpty()) {
