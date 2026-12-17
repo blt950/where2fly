@@ -14,6 +14,7 @@ import MapBound from './MapBound';
 import MapCamera from './MapCamera';
 import MapControls from './MapControls';
 import MapFocusAirport from './MapFocusAirport';
+import MapOwnAircraft from './MapOwnAircraft';
 import MapPan from './MapPan';
 import MapPing from './MapPing';
 import MapProvider from './MapProvider';
@@ -26,6 +27,7 @@ import { CLUSTER_COLOURS, themeOf } from './mapConfig';
 import { cameraView } from './mapScene';
 import { AIRPORT_SOURCES } from '../utils/airportLayerSpec';
 import { getJson, postJson, reportError } from '../utils/http';
+import { getHost } from '../host/host';
 import { readPreferences, writePreferences } from '../utils/mapPreferences';
 import { readStored, removeStored, writeStored } from '../utils/storage';
 import { asList, mergeListAirports } from '../utils/userLists';
@@ -234,6 +236,7 @@ function MapView({ state, actions, onFocusAirport, onAirportNotFound, onBackgrou
                 {!drawRoute && <MapPan flyToCoordinates={coordinates} />}
                 {persistView && <MapSaveView />}
                 {focusedAirport && <MapFocusAirport airport={focusedAirport} color={palette.fallback} />}
+                {getHost().getPosition && <MapOwnAircraft />}
                 <MapPing ping={ping} />
                 <MapBackgroundClick onClick={onBackgroundClick} />
                 <MapAttribution />
@@ -267,7 +270,7 @@ export function MapFallback({ webgl }) {
                     ? 'WebGL2 needed to draw the map. Check if hardware acceleration is on and WebGL2 is enabled in browser settings.'
                     : 'We have been notified about it. Try reloading the page.'}
             </p>
-            <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+            <button type="button" className="btn btn-primary" onClick={() => getHost().reload()}>
                 Reload page
             </button>
         </div>

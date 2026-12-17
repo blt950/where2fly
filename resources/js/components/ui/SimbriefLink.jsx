@@ -1,5 +1,14 @@
+import { getHost } from '../host/host';
+
 const SimbriefLink = ({ direction, primaryIcao, secondaryIcao }) => {
     const simbriefUrl = `orig=${direction == false ? primaryIcao : secondaryIcao}&dest=${direction == false ? secondaryIcao : primaryIcao}`;
+
+    // efbX's own SimBrief app. Its SDK documents no way to pass the route along
+    if (getHost().canOpenApp('simbrief')) {
+        return (
+            <button type="button" className="btn btn-outline-light btn-sm" onClick={() => getHost().openApp('simbrief')}>SimBrief</button>
+        );
+    }
 
     return (
         <>

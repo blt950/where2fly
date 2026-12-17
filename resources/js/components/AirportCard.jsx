@@ -8,6 +8,7 @@ import TAF from './ui/TAF';
 import { AIRPORT_PARAM } from './shell/selection';
 import { useCachedPost } from './utils/useCachedPost';
 import { trackInteraction } from './utils/metrics';
+import { assetUrl } from './host/host';
 
 // No number while loading, and none for no scenery: its card still has "Add missing scenery"
 const Count = ({ value }) => (value === null || value === undefined ? null : ` (${value})`);
@@ -100,7 +101,7 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
                                                 data-bs-toggle="tooltip"
                                                 data-bs-title={`See all ${airline.name} flights`}
                                                 className="airline-logo button"
-                                                src={`/img/airlines/${airline.iata_code}.png`}
+                                                src={assetUrl(`/img/airlines/${airline.iata_code}.png`)}
                                                 alt={`See all ${airline.name} flights`}
                                             />
                                         </button>

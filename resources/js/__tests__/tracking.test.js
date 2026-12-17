@@ -2,10 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-// The filter lives inline in the Blade partial (it must exist before umami's script runs), so
-// the test runs that very script rather than a copy
-const partial = readFileSync('resources/views/layouts/tracking.blade.php', 'utf8');
-const script = partial.match(/<script>([\s\S]*?)<\/script>/)[1];
+// The website inlines this file as a classic script, so the test runs it as one
+const script = readFileSync('resources/js/tracking/beforeSend.js', 'utf8');
 
 const view = (url, referrer = '') => window.w2fBeforeSend('event', { url, referrer, title: 't' });
 const event = (name, url) => window.w2fBeforeSend('event', { name, url, referrer: '' });

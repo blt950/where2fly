@@ -374,3 +374,18 @@ u-tab[aria-selected="true"] {
         height: var(--filter-height);
     }
 }
+
+
+// Signing in to the efbX app
+.qr-code {
+    width: 12rem;
+    max-width: 100%;
+    border-radius: .25rem;
+}
+
+.connect-code {
+    margin: 1rem 0;
+    font-size: 2rem;
+    font-weight: bold;
+    letter-spacing: .15em;
+}

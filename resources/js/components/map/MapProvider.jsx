@@ -2,9 +2,10 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { MapGLContext } from '../context/MapGLContext';
+import { getHost } from '../host/host';
 import { mapOptions, themedStyle, themeOf } from './mapConfig';
 
-maplibregl.setWorkerUrl(maplibreWorkerUrl);
+maplibregl.setWorkerUrl(getHost().workerUrl(maplibreWorkerUrl));
 
 const MapProvider = ({ view, projection, theme, children }) => {
 

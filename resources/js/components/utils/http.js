@@ -1,17 +1,17 @@
 import { captureException } from '@sentry/react';
 
+import { getHost } from '../host/host';
+
 // The page's token. The shell refreshes the meta tag after every response (inertia.jsx), so a
 // session that expired and restarted doesn't leave every later request failing with a 419.
 export const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 
-export const getJson = (url) => fetch(url, {
-    credentials: 'include',
+export const getJson = (url) => getHost().request(url, {
     headers: { 'Accept': 'application/json' },
 });
 
-export const postJson = (url, body) => fetch(url, {
+export const postJson = (url, body) => getHost().request(url, {
     method: 'POST',
-    credentials: 'include',
     headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',

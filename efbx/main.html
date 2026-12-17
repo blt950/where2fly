@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="w2f-site" content="https://where2fly.today" />
+  <title>Where2Fly</title>
+  <style>
+    body { margin: 0; background: #161925; }
+    .w2f-splash { position: fixed; inset: 0; z-index: 9999; background: #161925; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; color: #fff; font: 16px/1.5 sans-serif; text-align: center; }
+    .w2f-splash button { padding: .6rem 1.2rem; border: 0; border-radius: .25rem; background: #ddb81c; color: #000; font: inherit; }
+    .w2f-splash [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <div class="w2f-splash">
+    <p id="w2f-status" role="status">Loading Where2Fly…</p>
+    <button type="button" id="w2f-retry" hidden>Try again</button>
+  </div>
+  <script>
+    // Starts the app from our own site, so it is always the version the site runs (resources/js/efbx.jsx)
+    (function () {
+      var PATIENCE_MS = 30000;
+      var address = location.href;
+      var site = document.querySelector('meta[name="w2f-site"]').content;
+      var retry = document.getElementById('w2f-retry');
+      var timer = setTimeout(fail, PATIENCE_MS);
+
+      function fail(error) {
+        clearTimeout(timer);
+        if (error) { console.error('[w2f]', error); }
+        // Gone once the app has drawn its first page
+        if (!retry.isConnected) { return; }
+        document.getElementById('w2f-status').textContent = 'Can’t reach Where2Fly. Check your internet connection.';
+        retry.hidden = false;
+      }
+
+      // The app may already have changed the address to one that efbX's server doesn't know
+      retry.onclick = function () {
+        history.replaceState(null, '', address);
+        location.reload();
+      };
+
+      fetch(site + '/efbx/boot', { cache: 'no-store', credentials: 'omit' })
+        .then(function (response) {
+          if (!response.ok) { throw new Error('HTTP ' + response.status); }
+          return response.json();
+        })
+        .then(function (boot) {
+          window.W2F_EFBX = { site: site, boot: boot };
+          return import(boot.script);
+        })
+        .then(function () { return window.W2F_EFBX.started; })
+        .then(function () { clearTimeout(timer); }, fail);
+    }());
+  </script>
+</body>
+</html>

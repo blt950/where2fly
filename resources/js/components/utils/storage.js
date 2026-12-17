@@ -1,8 +1,12 @@
+import { getHost } from '../host/host';
+
+const storage = () => getHost().storage();
+
 // localStorage throws outright where a browser blocks site data, and every map call site sits on
 // the render path — one unguarded read drops the whole map to the error fallback.
 export const readStored = (key, fallback = null) => {
     try {
-        const raw = localStorage.getItem(key);
+        const raw = storage().getItem(key);
 
         return raw === null ? fallback : JSON.parse(raw);
     } catch {
@@ -13,7 +17,7 @@ export const readStored = (key, fallback = null) => {
 // For values written before this module, as bare text rather than JSON
 export const readStoredText = (key) => {
     try {
-        return localStorage.getItem(key);
+        return storage().getItem(key);
     } catch {
         return null;
     }
@@ -21,7 +25,7 @@ export const readStoredText = (key) => {
 
 export const writeStored = (key, value) => {
     try {
-        localStorage.setItem(key, JSON.stringify(value));
+        storage().setItem(key, JSON.stringify(value));
     } catch {
         // Blocked or full: the map keeps working, it just forgets between visits.
     }
@@ -29,7 +33,7 @@ export const writeStored = (key, value) => {
 
 export const removeStored = (key) => {
     try {
-        localStorage.removeItem(key);
+        storage().removeItem(key);
     } catch {
         // Nothing to do — if we cannot clear it, we cannot have written it either.
     }

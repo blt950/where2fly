@@ -1,3 +1,5 @@
+import { assetUrl } from '../host/host';
+
 const cartoStyle = (name) => `https://basemaps.cartocdn.com/gl/${name}-gl-style/style.json`;
 
 const sky = (skyColor, horizon, fog) => ({
@@ -88,7 +90,7 @@ export const beneath = (map, ids) => ids.find((id) => map.getLayer(id));
 // MapLibre commits it — so neither the first frame nor a theme swap ever shows CARTO's own.
 export const themedStyle = (style, theme, projection) => ({
     ...style,
-    glyphs: GLYPHS_URL,
+    glyphs: assetUrl(GLYPHS_URL),
     projection: { type: projection },
     sky: theme.sky,
     layers: style.layers.map((layer) => (theme.overrides[layer.id]

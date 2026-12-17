@@ -1,5 +1,7 @@
 import { init, setUser } from '@sentry/react'
 
+import { getHost } from './components/host/host'
+
 const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content
 const dsn = meta('sentry-dsn')
 
@@ -10,6 +12,15 @@ if (dsn) {
         environment: meta('sentry-environment'),
 
         tracesSampleRate: 0,
+        initialScope: { tags: { client: getHost().name } },
+        // In efbX the page's address can be the user's own network address
+        beforeSend: (event) => {
+            if (getHost().hidesOrigin && event.request?.url) {
+                event.request.url = event.request.url.replaceAll(window.location.origin, 'efbx://app')
+            }
+
+            return event
+        },
 
         ignoreErrors: [
             'ResizeObserver loop limit exceeded',
