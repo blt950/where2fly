@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\AircraftHelper;
+use App\Helpers\CountryHelper;
 use App\Helpers\MapHelper;
 use App\Helpers\ScoreHelper;
 use App\Models\Airport;
@@ -14,15 +15,6 @@ use Inertia\Response;
 
 class TopController extends Controller
 {
-    public const CONTINENTS = [
-        'AF' => 'Africa',
-        'AS' => 'Asia',
-        'EU' => 'Europe',
-        'NA' => 'North America',
-        'OC' => 'Oceania',
-        'SA' => 'South America',
-    ];
-
     /**
      * List all top airports
      */
@@ -54,7 +46,7 @@ class TopController extends Controller
             'continent' => $continent,
             'exclude' => $exclude,
             'aircraft' => $aircraft,
-            'continents' => self::CONTINENTS,
+            'continents' => CountryHelper::CONTINENTS,
             'aircraftTypes' => collect(AircraftHelper::TYPES)->map(fn ($type) => ['name' => $type['name']]),
             'scoreTypes' => ScoreHelper::TYPES,
         ])->withViewData([

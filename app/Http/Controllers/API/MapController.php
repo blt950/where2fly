@@ -120,9 +120,7 @@ class MapController extends Controller
 
         $airport = Airport::select('id', 'icao', 'name', 'iso_country')
             ->with([
-                'runways' => fn ($q) => $q->where('closed', false)
-                    ->whereNotNull('length_ft')
-                    ->whereNot('le_ident', '')->whereNot('he_ident', ''), // runway must have both idents
+                'runways' => fn ($q) => $q->usable(),
                 'notableAirport', 'notableAirportTags', 'metar', 'taf',
             ])
             ->where('id', $secondaryAirport)->first();

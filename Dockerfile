@@ -1,5 +1,5 @@
 # Intermediate build container for front-end resources
-FROM docker.io/library/node:26.13-alpine AS frontend
+FROM docker.io/library/node:26.14-alpine AS frontend
 # Easy to prune intermediary containers
 LABEL stage=build
 
@@ -19,7 +19,8 @@ RUN --mount=type=secret,id=sentry_auth_token \
 
 ####################################################################################################
 # Primary container
-FROM docker.io/library/php:8.5.12-apache-trixie
+FROM docker.io/library/php:8.5.13-apache-trixie
+
 
 # Default container port for the apache configuration
 EXPOSE 80 443
@@ -55,14 +56,14 @@ COPY ./container/configs/apache.conf /etc/apache2/apache2.conf
 
 # Install PHP extension(s) before the custom php.ini lands: excimer comes from PECL, and
 # PEAR's OS_Guess needs popen(), which our php.ini adds to disable_functions.
-COPY --from=mlocati/php-extension-installer:2.13.1 /usr/bin/install-php-extensions /usr/local/bin/
+COPY --from=mlocati/php-extension-installer:2.13.4 /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions pdo_mysql zip opcache intl excimer
 
 # Custom PHP configuration based on $PHP_INI_DIR/php.ini-production
 COPY ./container/configs/php.ini /usr/local/etc/php/php.ini
 
 # Install composer
-COPY --from=docker.io/library/composer:2.11.0 /usr/bin/composer /usr/bin/composer
+COPY --from=docker.io/library/composer:2.11.2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 
 # Deps layer: no scripts (artisan isn't copied yet), no autoloader (dumped after the app COPY)

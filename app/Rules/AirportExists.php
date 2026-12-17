@@ -2,9 +2,9 @@
 
 namespace App\Rules;
 
+use App\Models\Airport;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
 class AirportExists implements ValidationRule
@@ -17,10 +17,7 @@ class AirportExists implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
 
-        $exists = DB::table('airports')
-            ->where('icao', $value)
-            ->orWhere('local_code', $value)
-            ->exists();
+        $exists = Airport::byCode((string) $value)->exists();
 
         if (! $exists) {
             $fail('Airport not found.');

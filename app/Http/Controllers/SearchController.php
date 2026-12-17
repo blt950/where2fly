@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Helpers\AircraftHelper;
 use App\Helpers\CalculationHelper;
-use App\Helpers\CountryHelper;
 use App\Helpers\ScoreHelper;
+use App\Helpers\SearchOptionsHelper;
 use App\Models\Aircraft;
 use App\Models\Airline;
 use App\Models\Airport;
@@ -66,7 +66,7 @@ class SearchController extends Controller
             'airlines' => Inertia::once(fn () => Airline::where('has_flights', true)->orderBy('name')->get(['icao_code', 'name'])
                 ->map(fn (Airline $airline) => ['icao' => $airline->icao_code, 'name' => $airline->name])),
             'aircrafts' => Inertia::once(fn () => Aircraft::pluck('icao')->sort()->values()),
-            'destinationInputs' => Inertia::once(fn () => $this->getDestinationInputs()),
+            'destinationInputs' => Inertia::once(fn () => SearchOptionsHelper::destinations()),
             'lists' => $lists->map(fn (UserList $list) => ['id' => $list->id, 'name' => $list->name]),
             'aircraftTypes' => collect(AircraftHelper::TYPES)->map(fn ($type) => ['name' => $type['name'], 'description' => $type['description']]),
             'scoreTypes' => ScoreHelper::TYPES,
@@ -261,7 +261,7 @@ class SearchController extends Controller
             // Use the supplied departure or draw a random anchor from the pool
             $suggestedAirport = false;
             if (isset($data['icao'])) {
-                $primaryAirport = Airport::where('icao', $data['icao'])->orWhere('local_code', $data['icao'])->first();
+                $primaryAirport = Airport::byCode($data['icao'])->first();
             } else {
                 if ($scoreTargetIds !== null) {
                     // Fresh target and in-range anchor each attempt
@@ -392,8 +392,8 @@ class SearchController extends Controller
             'sort' => ['required', 'in:flight,airline,timestamp'],
         ]);
 
-        $departure = Airport::where('icao', $data['departure'])->orWhere('local_code', $data['departure'])->first();
-        $arrival = Airport::where('icao', $data['arrival'])->orWhere('local_code', $data['arrival'])->first();
+        $departure = Airport::byCode($data['departure'])->first();
+        $arrival = Airport::byCode($data['arrival'])->first();
 
         $routes = Flight::where('airport_dep_id', $departure->id)->where('airport_arr_id', $arrival->id)->whereHas('airline')->with('airline', 'aircrafts')->get();
 
@@ -509,29 +509,6 @@ class SearchController extends Controller
 
         return UserList::with('airports')->whereIn('id', $listIds)->get()
             ->pluck('airports')->flatten()->pluck('icao')->unique()->toArray();
-    }
-
-    /**
-     * Get destination outputs array
-     */
-    private function getDestinationInputs()
-    {
-        return [
-            'Anywhere' => 'Anywhere',
-            'Domestic' => 'Domestic Only',
-            'Continents' => [
-                'C-AF' => 'Africa',
-                'C-AS' => 'Asia',
-                'C-EU' => 'Europe',
-                'C-NA' => 'North America',
-                'C-SA' => 'South America',
-                'C-OC' => 'Oceania',
-            ],
-            'Countries' => CountryHelper::names(),
-            'US States' => [
-                ...array_combine(array_map(fn ($key) => 'US-' . $key, array_keys(CountryHelper::US_STATES)), CountryHelper::US_STATES),
-            ],
-        ];
     }
 
     /**
