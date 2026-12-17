@@ -120,6 +120,14 @@ main{
         }
     }
 
+    // Tablets in portrait: .container is centred at a fixed width, so the title and the API docs match it
+    .page-title, #markdown{
+        @include media-breakpoint-only(md) {
+            max-width: map-get($container-max-widths, md);
+            margin-inline: auto;
+        }
+    }
+
     .container{
         padding: 2rem 1rem 1rem 1rem;
 
