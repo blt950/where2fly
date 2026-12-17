@@ -1,146 +1,146 @@
-# One codebase for where2fly.today and the EFBX app
+# One codebase for where2fly.today and the EFBX app: implementation steps
 
 ## Context
 
-`efbx-where2fly` is a separate React + MapLibre app that copies about 25 files from this repo and talks to a parallel JSON API (`/api/config`, `/api/airports`, and so on, on `feat/efbx`). That means maintaining two projects. Running the website in an iframe doesn't work:
-- The session cookie is a third-party cookie inside EFBX's webview, and WKWebView on iPad blocks those.
-- POSTs then fail CSRF.
-- A cross-origin frame can't reach `window.top`, which the SimBrief plan and lifecycle hooks need.
+`efbx-where2fly` is a separate React app with its own screens and its own JSON API, so every feature has to be built twice. The goal is one codebase: the EFBX app runs the website's own Inertia pages, inside EFBX's page, against the same controllers.
 
-The Inertia rewrite (`feat/responsive-redesign`) makes one codebase practical. Every page is a React component fed by JSON props from the same controllers. The client surface is small:
-- Inertia: `Link` ×13, `router` ×9, `useForm` ×7, `usePage` ×8, `Head` ×19.
-- Six `fetch` POSTs, all built with Ziggy's `route()`.
-- Nine reads of `window.location`.
+An iframe can't do this. EFBX's webview drops third-party cookies, the site sends `X-Frame-Options: SAMEORIGIN`, and a cross-origin frame can't reach `window.top`.
 
-**The approach:** a second Vite entry, `resources/js/efbx.jsx`, mounts the **same** pages, AppShell and map inside EFBX. Only two things change:
-- **Transport:** Vite aliases `@inertiajs/react` in the EFBX build to a small adapter. It fetches the same URLs from where2fly.today with `X-Inertia: true` and keeps its history in memory.
-- **Identity:** the session id and an OAuth access token travel in headers, not cookies.
-
-The server keeps one set of controllers, routes and props. The EFBX extras (the SimBrief prefill, own-aircraft marker, private store and lifecycle hooks) move in as a host layer.
+This replaces the first version of `efbx_plan.md`. It is now checked against the code after the redesign was merged (`feat/efbx-app`, from `main` at 861b290).
 
 ## Decisions
 
-- **Login in EFBX: OAuth device flow (RFC 8628).** EFBX's existing connections already sign in with a QR code or a typed code, so users know this pattern.
-  - EFBX shows a code and a QR code, and the user approves it on where2fly.today/connect from any device.
-  - This needs no redirect back into EFBX. PKCE can be layered on top if the server we pick supports it.
-  - The app receives a token, keeps it in EFBX's private store (per user and per app), and the user can revoke it from /account.
-- **Which backend the app calls:** the same web routes and controllers as the website (Inertia page JSON), plus the same `/api/airport|flights|scenery|mapdata` fetches. It does not use the public `/api/search`.
-- **Not EFBX's remote-app mode:** EFBX's `remote-config.json` companion pages are cross-origin, with no `window.top`. We run as a local app instead, so the SDK's direct `window.top` access keeps working.
-- **Account pages in EFBX:**
-  - "Sign in" shows the device code and its QR code.
-  - Register and Password reset depend on Turnstile, so in EFBX they show a QR code and link to where2fly.today; the user then signs in with the device code.
-- **Feature parity:** nothing is hidden in EFBX. Admin, the account danger zone and the donate link all appear, gated exactly as on the web. EFBX tokens carry the same rights as a web login.
-- **Telemetry:**
-  - Sentry on, tagged `client=efbx`.
-  - Umami on, under its **own umami site** (a separate website ID in the EFBX build). Pageviews are sent manually on each Inertia navigation, because the URL never changes inside EFBX.
-  - Declare both services in the EFBX submission and on `privacy.blade.php`.
-- **Branch:** the plan and the implementation go on `feat/responsive-redesign`.
-- **Delivery (remote loader or bundled zip) is decided last.** The code is the same either way; only `efbx/main.html` and the build output change. See Phase 5.
+| Topic | Decision |
+| --- | --- |
+| Branch | `feat/efbx-app`, one commit or more per step |
+| Pages | Every page appears in EFBX, gated as on the web. Login, Register and Password reset are replaced (step 2) |
+| Sign-in | Device code + QR (RFC 8628 shape), issuing **Sanctum** tokens. Same rights as a web login, dropped after 90 days unused, revocable on /account |
+| SimBrief plan | **Nothing is prefilled.** The plan isn't read at all |
+| SimBrief button | Opens EFBX's own SimBrief app. The route is passed only once EFBX confirms how |
+| Telemetry | Sentry tagged `client=efbx`; umami under its own website ID |
+| Old EFBX app | **Published.** `/api/config`, `/api/airports*` and the efbx key type stay. Removing them is a later task, outside this plan |
+| Testing inside EFBX | `qa.where2fly.today` runs this branch |
+| Delivery | Remote loader if EFBX accepts it, otherwise bundled (step 4) |
 
-## Phase 0: Spike in EFBX DevEnv (an hour, decides Phase 5)
+### What changed from the first version, and why
 
-1. Put a throwaway `main.html` in DevEnv to answer three questions:
-   - Can it load `<script src="https://where2fly.today/…">`? Watch for CSP violations.
-   - Does a `fetch` to where2fly.today with custom headers pass the CORS preflight?
-   - What is EFBX's page origin? It's needed for the CORS config.
-2. Ask the EFBX developers:
-   - Is an app that loads its code remotely acceptable for submission?
-   - Can a route (origin and destination) be passed to their SimBrief and eBrief apps through `openApp`?
-   - Does EFBX reload app frames, which matters if Inertia writes its URLs into the frame's history?
+- **The real Inertia client stays.** `createInertiaApp` takes a `page`, and `http.onRequest/onResponse/onError` can redirect its requests. No replacement of `@inertiajs/react` is needed.
+- **No `window.location` refactor.** Inside EFBX the pages see URLs on the frame's own origin (`page.url` is already a path). Only outgoing requests are rewritten to where2fly.today.
+- **No CSRF exception.** With the session in a header, Laravel's `tokensMatch` passes using the shared `csrfToken` prop.
+- **CORS stays open to all origins.** The config is global, and `api/*` must stay open for API users. It is safe because `supports_credentials` stays `false`: without cookies, another site can read only public pages.
+- **A new marker header, `X-W2F-App`.** The published app already sends `X-W2F-Client: efbx/…` with an app key as its Bearer token, so that header can't identify the new app.
 
-## Phase 1: Web-side seams (no behavior change on the website)
+## Step 0: Spike page for EFBX DevEnv
 
-- **`resources/js/components/host/`:**
-  - `HostContext`, with a no-op web host as the default.
-  - Port the EFBX host from the efbx repo: `src/host/{efbx,privateStore,installId,flightPlan,aircraft,bootstrap}.js` plus their tests.
-  - Shared components ask the host for: a plan prefill (departure ICAO and codeletter on SearchForm), the own-aircraft position (`MapOwnAircraft` from the efbx repo), whether the app is active (pauses `MapWeather`, which the efbx copy already has), storage, and route hand-off.
-- **Host-specific UI:** components check what the host can do (`host.canOpen('simbrief')`), not which client it is.
-  - First case: `components/ui/SimbriefLink.jsx` opens EFBX's own SimBrief app through `host.openRoute('simbrief', {origin, destination})` when it can, and keeps the external dispatch.simbrief.com link on the web.
-  - Passing the route into EFBX's SimBrief app isn't in the public SDK (only `openApp(folderName)` is), so confirm it with EFBX. Until then, EFBX opens the SimBrief app without the route.
-  - The same check covers anything that should differ between the two; nothing is hidden for now.
-- **Location helper:** route the nine `window.location` reads (useSelection, SearchResults, historyRestore and others) through one `currentUrl()`. It reads `usePage().url`, or `location` on the web.
-- **Asset origin:** add an `assetUrl()` for `/fonts/` glyphs (`mapConfig.js` `GLYPHS_URL`), `/img/flags` and similar paths. It returns relative URLs on the web and absolute `https://where2fly.today/...` in EFBX.
-- **`client` prop:** share `client: 'web' | 'efbx'` in `HandleInertiaRequests::share`. It is only for things the server builds, such as the nav (`NavigationHelper`) swapping the Login and Register links for the device-code screen. React components use the host capabilities instead.
-- **Telemetry:** `components/utils/metrics.js` and the umami script take their website ID from the host. In EFBX the host sends a pageview on Inertia's `navigate` event, and Sentry is initialised with the `client` tag.
+I build it; you run it on the PC and an iPad and paste the result back. Steps 1–3 can proceed meanwhile, but step 4 waits for the answers.
 
-## Phase 2: Server: header-borne sessions for EFBX
+1. Replace `efbx_plan.md` with this plan and commit.
+2. Add `efbx/spike/main.html`, one self-contained page with a Copy button. It reports:
+   - origin, `isSecureContext`, user agent, and CSP violations;
+   - whether a remote classic script and a remote ES module load, and whether a blob worker can import a remote module (the map needs this);
+   - whether a request with custom headers reaches `https://where2fly.today/api/user/authenticated` (it already allows CORS);
+   - whether `history.pushState('/search?x=1')` is harmless: the private store still answers, and the app survives an app switch, a suspend and a reopen;
+   - what `target="_blank"` links and `openApp('simbrief', false)` do.
+3. Draft a message to the EFBX team:
+   - May an app load its code from its own server?
+   - How is a route passed to their SimBrief app?
+   - How is an already published app updated?
 
-- **New middleware `App\Http\Middleware\EfbxClient`,** in the web group after EncryptCookies and before StartSession. It only acts on requests with `X-W2F-Client: efbx/<ver>`:
-  - Takes the session id from `X-W2F-Session` and sets it before StartSession reads it. It returns the id in the `X-W2F-Session` response header, so flash messages and validation errors (redirect back) work unchanged.
-  - Turns `Authorization: Bearer` (the OAuth access token) into the logged-in user, so the `auth` and `verified` middleware work unchanged.
-  - Skips the CSRF check for these requests. They carry no cookies, so nothing is sent automatically. Check the Laravel 13 CSRF middleware name and hook in the `laravel-13` skill.
-- **CORS (`config/cors.php`):**
-  - Cover the web paths as well as `api/*`.
-  - Allow the headers `X-Inertia`, `X-Inertia-Version`, `X-W2F-*` and `Authorization`, and expose `X-W2F-Session` and `X-Inertia-Location`.
-  - Keep `supports_credentials: false`. No cookies cross origins, so this opens no CSRF surface.
-- **Sign-in:** the OAuth device grant, as described under Hardening. The /account page gets a "Connect EFBX" field to enter the device code, and a list of connected devices to revoke them. Migrations follow from the choice: Passport's own tables, or `add_efbx_device_codes_table` if built on Sanctum.
-- **Hardening:**
-  - Only the Bearer token proves who the user is; the header session carries only form state (flash messages and validation errors), so a leaked session id gives no access.
-  - In EFBX mode the session cookie is never read, and the CSRF check is skipped only when the session came from the header.
-  - Sign-in uses the standard OAuth device grant (RFC 8628). Use Laravel Passport's implementation if it fits Laravel 13; otherwise build the same shape on Sanctum. Give codes a short life, rate-limit them, and show the device on the confirm page.
-  - EFBX tokens have the same rights as a web login. They expire after 90 days unused and are listed on /account so they can be revoked.
-  - Logging out in EFBX revokes the token on the server, not just in the app.
-  - Allow only EFBX's origins in CORS for the web paths, using the origins Phase 0 records.
-- **Tests** (Feature):
-  - A header session keeps flash and errors across a redirect.
-  - A Bearer token authenticates `auth` routes.
-  - An efbx POST without CSRF passes.
-  - A cookie-session POST without CSRF still gets 419.
-  - The device-code sign-in works, including expiry and revocation.
+**If `pushState` is harmful:** keep the frame's address fixed by wrapping `history.pushState/replaceState` in the EFBX entry. The pages that read `window.location` then need the helper from the first plan.
 
-## Phase 3: EFBX entry and Inertia adapter
+## Step 1: Server accepts the EFBX app on the normal routes
 
-- **Check first: can we run the real Inertia client?** The installed `@inertiajs/core` 3.11 already has `http.setClient()`, which takes a custom HTTP client (`node_modules/@inertiajs/core/dist/index.js`, around line 2533).
-  - A custom client could rewrite URLs to `https://where2fly.today` and add the EFBX headers, so the real `router`, `useForm`, `Link` and so on run unchanged.
-  - The open problem is history: Inertia calls `history.pushState(page.url)` (around line 1865), which would put `/search?...` on EFBX's origin. Test whether that's harmless inside EFBX's frame, or whether it can be kept in memory.
-  - If the real client works, the adapter below shrinks to the HTTP client plus a history fix.
-- **Adapter, if the real client doesn't work: `resources/js/efbx/inertia/`.** It reimplements the five exports above with the same signatures.
-  - `router.visit/get/post/replace/on` uses `fetch(absoluteUrl, {headers: X-Inertia, X-Inertia-Version, X-W2F-Session, Authorization})`.
-  - Follows the 303 redirect (same-origin, so headers are kept), reads the page JSON and renders the component.
-  - On a 409 version mismatch it does `location.reload()`.
-  - `useForm` handles errors, processing, transform and reset. `Head` sets `document.title`. `Link` renders an `<a>` that intercepts clicks.
+Everything keys off `X-W2F-App: efbx/<version>`. The website's behaviour doesn't change.
+
+- **`App\Http\Middleware\EfbxClient`** (web and api groups, ahead of `statefulApi`):
+  - Resolves the Bearer token through the `sanctum` guard and calls `Auth::setUser()`. `auth`, `verified` and `Auth::check()` in `API\MapController` then work unchanged.
+  - Answers a dead token with `X-W2F-Token: invalid`, so the app forgets it.
+  - Web routes: sets `Referer` from `X-W2F-Page` (a path only). Otherwise `back()` redirects to EFBX's origin after a validation error.
+  - API routes: removes `Referer` and `Origin`. Sanctum treats `localhost` as stateful and would demand a CSRF token.
+- **Session in a header:** a small `StartSession` subclass, swapped in for the web group.
+  - For EFBX requests it takes the id from `X-W2F-Session`, never from the cookie, and returns it in the same header.
+  - It carries only flash messages, old input and errors. The token alone says who the user is.
+- **`config/cors.php`:** `paths` covers the web routes; expose `X-Inertia`, `X-Inertia-Location`, `X-Inertia-Redirect`, `X-Inertia-Version`, `X-W2F-Session` and `X-W2F-Token`; set a `max_age`.
+- **Static files:** CORS headers for `/build`, `/fonts` and `/img` in `public/.htaccess`, and `a2enmod headers` in the `Dockerfile`.
+- **Relative links:** server-sent hrefs use `route(…, absolute: false)` in `NavigationHelper`, `AlertHelper`, `UserController` (`recoveryUrl`) and `FeedbackController` (`loginUrl`).
+- **Tokens:**
+  - Add `HasApiTokens` to `User`.
+  - Migration `add_expires_at_to_personal_access_tokens_table`: the 2019 table lacks the column, and `createToken()` writes it.
+  - The 90-day rule goes in `Sanctum::authenticateAccessTokensUsing`.
+
+## Step 2: Device sign-in
+
+- **Migration** `create_efbx_device_codes_table`: hashed device code, short user code, user, approved, expires, last polled. A scheduled task prunes expired rows.
+- **API** (rate-limited, no login):
+  - `POST /api/efbx/device` returns the codes, the URL and the polling interval. Codes last 10 minutes.
+  - `POST /api/efbx/device/token` answers `authorization_pending`, `slow_down`, `expired_token`, or the token. The token is given out once.
+- **Website:**
+  - `/connect?code=…` (`auth`, `verified`, rate-limited) shows what is asking and needs an explicit Approve, even when the code came from the QR.
+  - `/account` lists connected devices, each with a Disconnect button.
+- **Inside EFBX:**
+  - `LoginController::showLogin` renders a new `EfbxConnect` page (code, QR, polling). After approval it goes to the page the user was heading for.
+  - Register and Password reset render one page with a QR code and link to where2fly.today.
+- **Logout in EFBX** deletes the current token and does **not** call `Auth::logout()`, which would cycle the remember token and sign out the user's browsers.
+- **Cleanup:** resetting the password or deleting the account deletes all of the user's tokens.
+
+## Step 3: EFBX entry and host layer
+
+- **Shared start-up:** move the `createInertiaApp` part of `inertia.jsx` into a module that both entries use.
+- **`components/host/host.js`:** one module-level host, with the website as the default, because `http.js` and `storage.js` aren't React code. It covers:
+  - `assetUrl()` for flags, airline logos, the Ko-fi icon and `GLYPHS_URL`;
+  - `request()` for `utils/http.js` (EFBX must send `credentials: 'omit'`, since `include` fails against open CORS);
+  - `workerUrl()` for `MapProvider`, because a worker can't start from another origin: a blob that imports the real one;
+  - `reload()` for `MapView` and the HTTP error fallback, returning to `main.html`, never to the current address;
+  - `canOpen()/open()` for `SimbriefLink`, `getPosition()`, and `onActiveChange()` to pause `MapWeather`.
+- **Ported from the efbx repo** with their tests: `efbx.js` (without the SimBrief plan parts), `privateStore.js`, `installId.js`, `bootstrap.js` and `MapOwnAircraft.jsx`.
 - **`resources/js/efbx.jsx`:**
-  - Eager page glob, the same `AppShell` layout, and the EFBX host from Phase 1.
-  - Ziggy config generated at build time (`php artisan ziggy:generate`, with url `https://where2fly.today`).
-  - `http.js` adds the EFBX headers through a small hook instead of the CSRF meta tag.
-  - First visit: `/` (or `/departures/` with the SimBrief plan prefilled).
-- **Build:** `vite.efbx.config.js`, adapted from efbx-where2fly's `vite.config.mjs`.
-  - A classic IIFE with the MapLibre worker as a separate IIFE through `setWorkerUrl`, and one CSS file.
-  - Hashed names into `public/build/efbx/` plus a manifest.
-  - `npm run build` builds both entries.
-- **Drift guard:** run the existing page tests (`resources/js/__tests__/*Pages.test.jsx`) a second time against the adapter, so an Inertia upgrade or a new router call that the adapter lacks fails CI instead of failing in EFBX.
-- **Tests:** Vitest for the adapter (visit, redirect, validation errors, version reload) and for the host adapters (moved from the efbx repo).
+  1. Load the host, then the token and preferences from the private store. Preferences stay readable synchronously through `utils/storage.js`.
+  2. Give Ziggy the frame's origin as its URL.
+  3. Register the Inertia HTTP hooks: rewrite the URL, add the `X-W2F-*` and `Authorization` headers, and keep the returned session id.
+  4. Fetch the first page as Inertia JSON and start the app.
+  5. Turn clicks on plain internal links (such as Logout) into Inertia visits.
+  6. Handle Inertia's `location` event (a new deploy) with `host.reload()`.
+  7. Save and restore the current page through `efbxLifecycle`.
+- **Telemetry:**
+  - `sentry.js` takes its settings from the host instead of only from meta tags.
+  - Umami follows `pushState` by itself, so no manual page views are needed.
+  - The `w2fBeforeSend` filter moves to one file used by both. In EFBX it also replaces the hostname, so a user's local network address is never sent.
 
-## Phase 4: The `/efbx` folder in this repo
+## Step 4: Build, loader and the `efbx/` folder
 
-- **`efbx/`** holds the EFBX app folder:
-  - The template files, unchanged: `index.html`, `json/config.json`, `img/logo.png`.
-  - `main.html`.
-  - `scripts/package.mjs` (from the efbx repo) → `npm run efbx:package` writes the zip.
-- **Dev page:** `efbx/dev.html` with the fake SimBrief plan (ENGM→EKCH), as in the efbx repo.
-- **Repo cleanup:**
-  - Archive `efbx-where2fly`.
-  - Drop the now-unused `/api/config` and `/api/airports*` from `feat/efbx`, and keep the public `/api/search` and `/api/top`.
-  - Move `SOURCES.md` and the AGPL notes into `efbx/README.md`.
+- **Build:** `resources/js/efbx.jsx` becomes a second input in `vite.config.mjs`. Both entries share chunks and the Inertia version. `renderBuiltUrl` makes asset URLs relative, so they load from another origin.
+- **`GET /efbx/boot`** (no session, `no-store`): version, JS and CSS URLs, Ziggy routes, Sentry settings and the umami ID.
+- **`efbx/`:**
+  - EFBX's template files, with `json/config.json` copied unchanged so this stays an update of the same app.
+  - `main.html` with the loader, and a "Can't reach Where2Fly" screen with Retry.
+  - `npm run efbx:package` writes a QA or a production zip.
+- **`efbx/dev/`:** a fake EFBX shell on another port (`fullAppData`, `simData`, the private store, `openApp`), so cross-origin behaviour is tested without EFBX.
+- **If EFBX refuses remote code:** add a build with relative paths whose output goes into the zip. The server must then keep old bundles working, and a version mismatch must not force a reload.
 
-## Phase 5: Delivery (after Phase 0)
+## Step 5: QA, documentation and release
 
-- **Remote loader (preferred if EFBX allows it):**
-  - `main.html` contains only a loader. It fetches `https://where2fly.today/build/efbx/manifest.json` with `cache: 'no-store'` and injects the hashed JS and CSS, which are cached forever. If they can't load, it shows a "Can't reach Where2Fly" screen with a retry button.
-  - Every website deploy updates EFBX, and the Inertia version check reloads open apps. The zip only changes when the loader or the template does.
-- **Bundled (fallback):**
-  - `efbx:package` copies the build into the zip.
-  - The server must then stay compatible with older props and pages. A 409 should then say "Update Where2Fly in EFBX" instead of reloading.
+1. Deploy to QA and test in DevEnv on the PC and iPad.
+2. Update `privacy.blade.php` (the EFBX app, umami, Sentry), the changelog, `CLAUDE.md` and `efbx/README.md` (including the licence notes from `SOURCES.md`).
+3. Release the website first, then submit the zip to EFBX as an update.
+4. Archive `efbx-where2fly` once the update is out. The old endpoints stay; `api_logs` shows when old versions stop calling them.
+
+## What I need from you
+
+- Step 0: run the spike page on the PC and iPad, and send the message to EFBX.
+- Before step 5: create the umami site for EFBX (its ID goes in `UMAMI_WEBSITE_ID_EFBX`) and deploy the branch to QA.
 
 ## Verification
 
-- `php artisan test` (the new Feature tests) and `npx vitest run` (adapter and host tests). Run Pint.
-- Web regression: the `run-where2fly` skill. Check that search, results, the airport card, login and lists behave exactly as before.
-- EFBX in a browser: `efbx/dev.html` against local Docker, using a cross-origin port so CORS is really exercised.
-  - Search, open the airport card (a fetch POST), sign in with the device code, and edit a list (useForm with a validation error, then a flash message).
-- EFBX DevEnv on PC and iPad:
-  - The map renders.
-  - The SimBrief prefill works.
-  - Device-code sign-in works.
-  - An app switch pauses and resumes the radar.
-  - No CSP errors.
+- **Before any PHPUnit run:** `bootstrap/cache/config.php` exists right now, and with it the tests would wipe the dev database. Point `APP_CONFIG_CACHE`, `APP_ROUTES_CACHE` and `APP_EVENTS_CACHE` at paths that don't exist, and confirm the database resolves to `where2fly_test`.
+- **PHPUnit, new feature tests:**
+  - A header session keeps errors and old input across a redirect, and `back()` returns to the right page.
+  - A token authenticates both web and api routes; revoked and 90-day-idle tokens don't.
+  - A session id without a token is a guest, and a session cookie is ignored in EFBX mode.
+  - Device codes: pending, approved, expired, used twice, rate-limited.
+  - Logout in EFBX leaves the remember token alone.
+  - The old app's headers and endpoints behave exactly as before.
+- **CSRF with curl**, since Laravel skips the check in unit tests: an EFBX POST with its token passes, and one without gets 419.
+- **Vitest:** URL rewriting, headers, session and token handling, link clicks, reload on a new version, and the ported host tests. Also `npm run lint`, `npm run build` and Pint.
+- **Website regression** (`run-where2fly`): search, results, airport card, login, lists, map and theme switch, on desktop and phone sizes.
+- **Fake shell in a browser:** search, open a card, sign in by code, save a list with an error and then successfully, log out, go Back, switch theme, and stop the server to see the Retry screen.
+- **EFBX DevEnv against QA:** the same list on the PC and iPad, plus an app switch, a reopen and the SimBrief button.
