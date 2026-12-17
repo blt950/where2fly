@@ -12,6 +12,8 @@ Steps 0–3 are built and tested against a fake efbX in a browser (`npm run efbx
 - The iPad is an efbX remote screen of the PC: `http://10.0.1.3:35810`, **not a secure context**, with a Mac user agent containing `Mobile/`. The app uses no secure-context-only API.
 - The private store answers `404 app_not_installed` in DevEnv, so sign-in and preferences last only until the app closes there. Asked efbX.
 - `target="_blank"` replaces the whole app (known efbX issue). Asked efbX.
+- `openApp('simbrief', false)` switches to efbX's SimBrief app, and our app resumes where it was on return.
+- Decided: outside links stay as they are in efbX until efbX fixes them.
 
 ## Context
 
