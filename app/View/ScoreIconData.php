@@ -8,7 +8,7 @@ use App\Models\AirportScore;
 use Illuminate\Support\Collection;
 
 /**
- * One score icon as data: the Blade component and the API both render from
+ * One score icon as data: the pages (through ScoreIcon) and the API both render from
  * this, so the site's tooltip and the API's `scoreIcons` can't diverge.
  */
 class ScoreIconData

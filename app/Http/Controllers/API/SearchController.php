@@ -24,7 +24,6 @@ class SearchController extends Controller
 
     public function search(Request $request)
     {
-
         /**
          *  Validate the request and mapping of arguments
          */
