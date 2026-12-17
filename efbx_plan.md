@@ -1,5 +1,9 @@
 # One codebase for where2fly.today and the EFBX app: implementation steps
 
+## Status (2026-12-17)
+
+Steps 0–3 are built and tested against a fake efbX in a browser (`npm run efbx:dev`), not yet in efbX itself. From step 4, the second build input, `/efbx/boot`, the loader and the fake shell are done. Packaging, and the bundled build if efbX refuses remote code, wait for the spike answers.
+
 ## Context
 
 `efbx-where2fly` is a separate React app with its own screens and its own JSON API, so every feature has to be built twice. The goal is one codebase: the EFBX app runs the website's own Inertia pages, inside EFBX's page, against the same controllers.

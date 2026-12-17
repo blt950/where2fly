@@ -34,6 +34,14 @@
         </ul>
         <p>Some subprocessors and map tile providers listed on this page are located outside the EU/EEA. Where that is the case, please also refer to their own privacy policies for details on how they handle data.</p>
 
+        <h2 class="mt-4 pt-4 border-top">For users of the efbX app</h2>
+        <p>The Where2Fly app in efbX runs the same pages as this website, so everything on this page applies there too, with these differences:</p>
+        <ul>
+            <li><u>No cookies:</u> Your login and your map display preferences are saved in efbX's own storage instead. Choosing Logout removes the login.</li>
+            <li><u>Connected devices:</u> When you sign in, we store the type of device (e.g. "efbX on iPad"), and when it was connected and last used. You can see and disconnect your devices in your account settings. A device is signed out after 90 days without use.</li>
+            <li><u>Aircraft position:</u> The map shows your simulated aircraft's position, read from efbX. It stays on your device and is not sent to us.</li>
+        </ul>
+
         <h2 class="mt-4 pt-4 border-top">For Where2Fly account holders</h2>
         <p>When you register an account, the following data is collected and used:</p>
         <ul>

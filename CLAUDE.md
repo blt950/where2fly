@@ -30,6 +30,18 @@ The one entry point is `inertia.jsx` (`boot.js` is what it needs before React). 
 - **`overflow: clip`, not hidden, on the compact shell**: `scrollIntoView` scrolls `overflow: hidden` ancestors too, which slid the whole map out of its frame.
 - **Tile providers are third parties** your browser talks to directly (CARTO always; Tilezen DEM and RainViewer when terrain/precipitation are on). `resources/views/content/privacy.blade.php` lists them — keep it in step when adding a source.
 
+## The efbX app (`efbx/`)
+
+The efbX app (an EFB, sdk.efbx.io) is this website: the same Inertia pages and controllers, running on efbX's origin inside its frame. There is no second set of screens; a change to a page is a change to both. Steps and decisions are in `efbx_plan.md`.
+
+- **Start:** `efbx/main.html` (the only file that ships to efbX) fetches `/efbx/boot` (`EfbxBootController`) and imports `resources/js/efbx.jsx` from our site. Both entries start the pages through `app.jsx`.
+- **Addresses:** the pages think they run on our site. Ziggy and the server's links give URLs on the frame's own origin, and `efbx/transport.js` turns them into requests to the site. So server-sent hrefs must be relative (`route(…, absolute: false)`), unless they are meant to leave the app (QR codes).
+- **Anything that differs goes through the host** (`components/host/host.js`): files under `public/` (`assetUrl`, never a bare `/img/…`), requests, storage, reloads, `openApp`. To show something only in efbX or only on the web, ask the host. `efbx/shell.js` is the only module that touches `window.top`.
+- **Server:** no cookies cross origins, so `X-W2F-App` marks the app, a Sanctum token says who the user is (`EfbxClient`), and the session (flash, errors, old input, CSRF token) travels in `X-W2F-Session` (`EfbxSession`). `X-W2F-Page` stands in for the referer, for `back()`. The old published app sends `X-W2F-Client` and uses `/api/config` and `/api/airports*`; leave those alone.
+- **CORS is open to every origin on purpose**, which is safe only while `supports_credentials` is `false`.
+- **Sign-in** is a device code (`EfbxDeviceController`, `/connect`). Turnstile works only on our own domain, so registering and password resets link to the website (`EfbxContinue`).
+- **Try it** with `npm run efbx:dev` after `npm run build`: a fake efbX on port 5600, cross-origin like the real one.
+
 ## Codebase navigation
 
 This repo has a `graphify` knowledge graph checked into `graphify-out/` (`graph.json`, `GRAPH_REPORT.md`, `graph.html`). Before a broad grep/explore sweep to understand architecture or cross-file relationships, check `graphify-out/GRAPH_REPORT.md` (god nodes, communities, surprising connections) or run `graphify query "<question>"` — it's usually cheaper than re-deriving structure from scratch. Requires the `graphifyy` package on `PATH`/`python3` (`pip install graphifyy` or `uv tool install graphifyy`); if it's not installed and can't be, skip straight to normal grep/Explore rather than stalling on setup. The graph can go stale as the repo changes — run `graphify update /app` (the code-only subcommand, no LLM key needed) after a burst of commits if answers look off; the `graphify /app --update` flag form instead triggers full semantic extraction, demands an LLM API key and chokes on the repo's ~1,300 images. Treat the graph as a shortcut, not ground truth over reading the actual files.
