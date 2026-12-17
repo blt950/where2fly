@@ -48,7 +48,7 @@ RUN set -eux; \
     mysqldump --version
 
 # Enable required Apache modules
-RUN a2enmod rewrite ssl remoteip
+RUN a2enmod rewrite ssl remoteip headers
 
 # Custom Apache2 configuration based on defaults; fairly straightforward
 COPY ./container/configs/000-default.conf /etc/apache2/sites-available/000-default.conf

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\API\AirportController;
 use App\Http\Controllers\API\ConfigController;
+use App\Http\Controllers\API\EfbxDeviceController;
 use App\Http\Controllers\API\MapController;
 use App\Http\Controllers\API\SearchController;
 use App\Http\Controllers\API\TopController;
@@ -29,6 +30,12 @@ Route::middleware('api-token:efbx')->group(function () {
     Route::get('/config', [ConfigController::class, 'index'])->name('api.config');
     Route::get('/airports', [AirportController::class, 'index'])->name('api.airports.index');
     Route::get('/airports/{icao}', [AirportController::class, 'show'])->name('api.airports.show');
+});
+
+// Signing in to the efbX app, see EfbxDeviceCode
+Route::controller(EfbxDeviceController::class)->prefix('efbx/device')->group(function () {
+    Route::post('/', 'store')->middleware('throttle:efbx-device')->name('api.efbx.device');
+    Route::post('/token', 'token')->middleware('throttle:efbx-token')->name('api.efbx.device.token');
 });
 
 Route::get('/user/authenticated', [MapController::class, 'isAuthenticated'])->name('api.user.authenticated');

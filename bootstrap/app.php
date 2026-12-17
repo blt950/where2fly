@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\AdminVariables;
 use App\Http\Middleware\ApiToken;
+use App\Http\Middleware\EfbxClient;
+use App\Http\Middleware\EfbxSession;
 use App\Http\Middleware\FeedbackVariables;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\UserActive;
@@ -9,6 +11,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
@@ -60,7 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'password_confirmation',
         ]);
 
-        $middleware->web(append: [
+        $middleware->web(prepend: [EfbxClient::class], replace: [StartSession::class => EfbxSession::class], append: [
             UserActive::class,
             AdminVariables::class,
             FeedbackVariables::class,
@@ -68,6 +71,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->statefulApi();
+        $middleware->api(prepend: [EfbxClient::class]);
         $middleware->throttleApi('50,1');
 
         $middleware->alias([

@@ -99,7 +99,7 @@ class FeedbackController extends Controller
                 ])->values(),
             ] : null,
             'canVote' => auth()->check(),
-            'loginUrl' => route('login'),
+            'loginUrl' => route('login', absolute: false),
             'bugReports' => filled(config('sentry.dsn')),
         ])->withViewData(['title' => 'Feedback', 'metaDescription' => 'Have your say on what gets built next']);
     }

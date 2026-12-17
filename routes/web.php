@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\ConnectController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\EfbxBootController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\SceneryController;
 use App\Http\Controllers\SearchController;
@@ -38,6 +40,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/scenery/{scenery}/edit', 'edit')->name('scenery.edit');
         Route::post('/scenery/{scenery}/edit', 'update')->name('scenery.update');
         Route::get('/scenery/{scenery}/delete', 'destroy')->name('scenery.delete');
+    });
+
+    // The efbX app's sign-in
+    Route::controller(ConnectController::class)->group(function () {
+        Route::get('/connect', 'show')->middleware('throttle:connect')->name('connect');
+        Route::post('/connect', 'approve')->middleware('throttle:connect')->name('connect.approve');
+        Route::post('/account/devices/{token}/disconnect', 'disconnect')->whereNumber('token')->name('connect.disconnect');
     });
 
     Route::controller(FeedbackController::class)->group(function () {
@@ -107,6 +116,9 @@ Route::controller(FeedbackController::class)->group(function () {
     Route::get('/feedback', 'index')->name('feedback');
     Route::get('/feedback/{id}', 'show')->name('feedback.show');
 });
+
+// Where the efbX app starts. No session: it has none yet
+Route::get('/efbx/boot', EfbxBootController::class)->withoutMiddleware('web')->name('efbx.boot');
 
 // Pure views
 foreach (['changelog', 'privacy', 'api'] as $page) {

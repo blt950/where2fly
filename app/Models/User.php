@@ -7,10 +7,20 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use CanResetPassword, HasFactory, Notifiable;
+    use CanResetPassword, HasApiTokens, HasFactory, Notifiable;
+
+    /** An efbX sign-in nobody has used for this long ends */
+    public const TOKEN_IDLE_DAYS = 90;
+
+    protected static function booted(): void
+    {
+        // The tokens' table has no foreign key to cascade from
+        static::deleting(fn (User $user) => $user->tokens()->delete());
+    }
 
     /**
      * The attributes that are mass assignable.
