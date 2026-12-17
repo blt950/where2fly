@@ -3,22 +3,32 @@
 const SESSION_PROPS = ['nav', 'alerts', 'mapHint', 'csrfToken', 'listsRevision'];
 const accountIn = (page) => page.props.nav?.account?.label ?? null;
 
+// umami only follows pushState/replaceState, so after Back it would put events on the page just left
+// and miss a return to it. This tells it the URL; w2fPageRestored keeps that from being a page view.
+const syncAnalyticsUrl = () => {
+    window.w2fPageRestored?.(window.location.href);
+    window.history.replaceState(window.history.state, '', window.location.href);
+};
+
 export const watchHistoryRestores = (router) => {
     let account;
+    let loaded = false;
 
     router.on('navigate', (event) => {
         const { page, type } = event.detail;
+        // Arriving by Back from another site is a full load, yet Inertia calls it 'history' too
+        const restored = loaded && type === 'history';
+
+        loaded = true;
 
         if (type !== 'history') {
             account = accountIn(page);
             return;
         }
 
-        // umami only watches pushState/replaceState: Back and Forward are page views it never
-        // sees. Sent once <Head> has set the title.
-        setTimeout(() => window.umami?.track((props) => ({
-            ...props, url: window.location.pathname + window.location.search, title: document.title,
-        })), 300);
+        if (restored) {
+            syncAnalyticsUrl();
+        }
 
         if (account !== undefined && accountIn(page) !== account) {
             router.reload({ only: SESSION_PROPS });

@@ -19,6 +19,9 @@
 
             return payload;
         };
+
+        // Back and Forward show a page already counted, as when a browser restores it from its cache
+        window.w2fPageRestored = (url) => { lastView = mask(url); };
     })();
 </script>
 @if(app()->isProduction())

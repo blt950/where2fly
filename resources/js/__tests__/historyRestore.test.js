@@ -9,15 +9,14 @@ let router;
 let navigate;
 
 beforeEach(() => {
-    vi.useFakeTimers();
     router = { on: vi.fn((name, handler) => { navigate = (detail) => handler({ detail }); }), reload: vi.fn(), replace: vi.fn() };
-    window.umami = { track: vi.fn() };
+    window.w2fPageRestored = vi.fn();
     watchHistoryRestores(router);
 });
 
 afterEach(() => {
-    vi.useRealTimers();
-    delete window.umami;
+    vi.restoreAllMocks();
+    delete window.w2fPageRestored;
 });
 
 describe('watchHistoryRestores', () => {
@@ -47,18 +46,24 @@ describe('watchHistoryRestores', () => {
             .toEqual({ other: 1, alerts: { messages: [], verification: { email: 'a@b.c' } } });
     });
 
-    it('sends the page view for Back and Forward, which umami never sees, once the title is set', () => {
-        window.history.replaceState(null, '', '/top?continent=EU');
-        document.title = 'Where2Fly | Top List';
+    it('tells umami the URL after Back and Forward, marked as no page view, and keeps the entry', () => {
+        window.history.replaceState({ page: 'kept' }, '', '/top?continent=EU');
+        const replaceState = vi.spyOn(window.history, 'replaceState');
 
         navigate({ type: 'visit', page: page(null) });
-        vi.advanceTimersByTime(300);
-        expect(window.umami.track).not.toHaveBeenCalled();
+        expect(replaceState).not.toHaveBeenCalled();
 
         navigate({ type: 'history', page: page(null) });
-        vi.advanceTimersByTime(300);
-        expect(window.umami.track.mock.calls[0][0]({ website: 'w', url: '/old' }))
-            .toEqual({ website: 'w', url: '/top?continent=EU', title: 'Where2Fly | Top List' });
+        expect(window.w2fPageRestored).toHaveBeenCalledWith(window.location.href);
+        expect(replaceState).toHaveBeenCalledWith({ page: 'kept' }, '', window.location.href);
+    });
+
+    it('leaves a full page load reached by Back to umami, which counts it itself', () => {
+        navigate({ type: 'history', page: page(null) });
+        expect(window.w2fPageRestored).not.toHaveBeenCalled();
+
+        navigate({ type: 'history', page: page(null) });
+        expect(window.w2fPageRestored).toHaveBeenCalledTimes(1);
     });
 
     it('asks again when the browser brings a whole page back from its cache', () => {

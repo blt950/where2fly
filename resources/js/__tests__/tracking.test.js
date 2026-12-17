@@ -39,6 +39,14 @@ describe('w2fBeforeSend', () => {
         expect(view('/top')).toBeTruthy();
     });
 
+    it('counts no page view for a restored page, but does for the next one', () => {
+        expect(view('https://w2f.test/top')).toBeTruthy();
+
+        window.w2fPageRestored('https://w2f.test/?airport=ENGM');
+        expect(view('https://w2f.test/')).toBe(false);
+        expect(view('https://w2f.test/top')).toBeTruthy();
+    });
+
     it('lets every named event through, with the same masking', () => {
         view('/search?icao=EGLL');
 
