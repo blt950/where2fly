@@ -320,4 +320,18 @@ class EfbxAppTest extends TestCase
         // The version has to be the one the first page is checked against
         $this->app('GET', '/top', headers: ['X-Inertia' => 'true', 'X-Inertia-Version' => $boot->json('version')])->assertOk();
     }
+
+    public function test_a_device_is_named_after_its_platform(): void
+    {
+        $name = function (string $agent): string {
+            $this->app('POST', '/api/efbx/device', headers: ['User-Agent' => $agent])->assertOk();
+
+            return EfbxDeviceCode::latest('id')->value('device');
+        };
+
+        $this->assertSame('efbX on iPad', $name('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 efbX-Remote-App'));
+        $this->assertSame('efbX on Mac', $name('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'));
+        $this->assertSame('efbX on Windows', $name('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0 efbX-WebView'));
+        $this->assertSame('efbX', $name('curl/8.0'));
+    }
 }

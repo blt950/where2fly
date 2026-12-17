@@ -16,6 +16,7 @@ The report holds the address and browser version of your EFBX. It says whether a
 > 1. May an app load its JavaScript and CSS from its own server (https://where2fly.today) when it starts, with only a small loader in the submitted ZIP? Fixes would then reach users without a new submission. If not, we'll put everything in the ZIP.
 > 2. We'd like a "SimBrief" button that opens your SimBrief app with a departure and destination filled in. Is there a supported way to pass these, for example through `openApp`?
 > 3. How do we submit an update to an app that is already published, and does the private store keep its data through the update?
-> 4. The app changes its own address with `history.pushState` while it runs. Does EFBX ever reload an app's frame at its current address, or always from `main.html`?
+> 4. In DevEnv, `POST /efbx/private-store` answers `404 app_not_installed` (the DevEnv `config.json` has appID `TEMPLATE`). Is there a way to test the private store before an app is published, and does it work for an app once it is installed?
+> 5. A link with `target="_blank"` replaces the whole app with the linked page. Until that's fixed, is there a supported way to open an outside link (Windy, Navigraph) without leaving the app?
 >
 > For your review, the app contacts: where2fly.today, CARTO (map), RainViewer (weather radar), Tilezen (terrain), Sentry (crash reports) and our own umami server, metrics.blt950.com (anonymous usage statistics).

@@ -4,6 +4,15 @@
 
 Steps 0–3 are built and tested against a fake efbX in a browser (`npm run efbx:dev`), not yet in efbX itself. From step 4, the second build input, `/efbx/boot`, the loader and the fake shell are done. Packaging, and the bundled build if efbX refuses remote code, wait for the spike answers.
 
+### Spike results (2026-12-17, PC and iPad in DevEnv)
+
+- Remote scripts, ES modules and a blob worker importing from our site all load, and there is no CSP. The remote loader works technically; whether efbX allows it is their call.
+- Requests with our headers reach where2fly.today. `history.pushState` breaks nothing; a suspended app resumes at its own address.
+- A full close always reopens `main.html`; efbX calls only `resumeFromSuspend(null)`, never `captureState`.
+- The iPad is an efbX remote screen of the PC: `http://10.0.1.3:35810`, **not a secure context**, with a Mac user agent containing `Mobile/`. The app uses no secure-context-only API.
+- The private store answers `404 app_not_installed` in DevEnv, so sign-in and preferences last only until the app closes there. Asked efbX.
+- `target="_blank"` replaces the whole app (known efbX issue). Asked efbX.
+
 ## Context
 
 `efbx-where2fly` is a separate React app with its own screens and its own JSON API, so every feature has to be built twice. The goal is one codebase: the EFBX app runs the website's own Inertia pages, inside EFBX's page, against the same controllers.

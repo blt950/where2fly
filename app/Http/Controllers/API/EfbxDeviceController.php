@@ -14,14 +14,15 @@ use Illuminate\Support\Facades\DB;
  */
 class EfbxDeviceController extends Controller
 {
-    private const DEVICES = ['iPad' => 'iPad', 'iPhone' => 'iPhone', 'Android' => 'Android', 'Windows' => 'Windows', 'Macintosh' => 'Mac', 'Linux' => 'Linux'];
+    // An iPad in efbX says it's a Mac, but a mobile one (seen in DevEnv, 2026-12-17)
+    private const DEVICES = ['/iPad|Macintosh.*Mobile\//' => 'iPad', '/iPhone/' => 'iPhone', '/Android/' => 'Android', '/Windows/' => 'Windows', '/Macintosh/' => 'Mac', '/Linux/' => 'Linux'];
 
     /**
      * Start: the codes to show and to poll with
      */
     public function store(Request $request): JsonResponse
     {
-        $platform = collect(self::DEVICES)->first(fn ($name, $needle) => str_contains((string) $request->userAgent(), $needle));
+        $platform = collect(self::DEVICES)->first(fn ($name, $pattern) => preg_match($pattern, (string) $request->userAgent()));
 
         [$code, $secret] = EfbxDeviceCode::issue($platform ? "efbX on {$platform}" : 'efbX');
 
