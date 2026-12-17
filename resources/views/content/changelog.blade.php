@@ -1,6 +1,14 @@
 <div class="container">
     <div class="text-start">
 
+        <h2 class="mb-0">v3.3.0</h2>
+        <span class="badge ps-0 pb-2">2026-12-xx</span>
+        <ul>
+            <li>New design for phones and tablets, now with the map and all the features from the desktop version</li>
+            <li>Faster and smoother: the map stays in place as you move between pages</li>
+            <li>Airport cards show the number of flights and sceneries available</li>
+        </ul>
+
         <h2 class="mb-0">v3.2.0</h2>
         <span class="badge ps-0 pb-2">2026-12-10</span>
         <ul>
