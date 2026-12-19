@@ -21,6 +21,9 @@ const browser = {
     onActiveChange: () => () => {},
     canOpenApp: () => false,
     openApp: () => {},
+    // A dialog of efbX's own: ask({ title, text, action }, onConfirm)
+    ask: null,
+    openLink: null,
 };
 
 let current = browser;

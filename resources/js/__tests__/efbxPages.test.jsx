@@ -13,6 +13,7 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('../components/utils/http', () => ({ postJson }));
 
 const { setHost } = await import('../components/host/host');
+const { default: NavigraphLink } = await import('../components/ui/NavigraphLink');
 const { default: SimbriefLink } = await import('../components/ui/SimbriefLink');
 const { default: Account } = await import('../pages/Account');
 const { default: Connect } = await import('../pages/Connect');
@@ -141,5 +142,25 @@ describe('SimbriefLink', () => {
         render(<SimbriefLink direction="departure" icao="EGLL" destination="ENGM" />);
         fireEvent.click(screen.getByRole('button'));
         expect(openApp).toHaveBeenCalledWith('simbrief');
+    });
+});
+
+describe('NavigraphLink', () => {
+    it('is a plain link on the website', () => {
+        render(<NavigraphLink icao="ENGM" />);
+
+        expect(fireEvent.click(screen.getByRole('link'))).toBe(true);
+    });
+
+    it('explains itself first in efbX', () => {
+        const ask = vi.fn();
+        const openLink = vi.fn();
+        setHost({ ask, openLink });
+        render(<NavigraphLink icao="ENGM" />);
+
+        expect(fireEvent.click(screen.getByRole('link'))).toBe(false);
+        expect(openLink).not.toHaveBeenCalled();
+        ask.mock.calls[0][1]();
+        expect(openLink).toHaveBeenCalledWith(expect.stringContaining('navigraph.com/airport/ENGM'));
     });
 });

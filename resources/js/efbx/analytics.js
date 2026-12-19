@@ -1,6 +1,6 @@
 import '../tracking/beforeSend';
 
-// efbX's address can be one on the user's own network: never part of what is sent
+// efbX's address can be one on the user's own network: it doesn't belong in the statistics
 export const hideOrigin = (filter, origin) => (type, payload) => {
     const result = filter(type, payload);
 

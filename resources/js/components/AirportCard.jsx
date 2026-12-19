@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import { MapContext } from './context/MapContext';
 
 import Flag from './ui/Flag';
+import NavigraphLink from './ui/NavigraphLink';
 import SimbriefLink from './ui/SimbriefLink';
 import TAF from './ui/TAF';
 
@@ -157,9 +158,7 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
                             Windy <i className="fa-sharp fa-up-right-from-square"></i>
                         </a>
 
-                        <a className="btn btn-outline-light btn-sm" href={`https://charts.navigraph.com/airport/${data.airport.icao}?chartCategory=APP&informationSection=General&section=Charts&utm_campaign=where2fly.today`} target="_blank">
-                            Navigraph <i className="fa-sharp fa-up-right-from-square"></i>
-                        </a>
+                        <NavigraphLink icao={data.airport.icao} />
 
                         <SimbriefLink 
                             className="btn btn-outline-primary btn-sm"

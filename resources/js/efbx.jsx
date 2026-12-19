@@ -69,6 +69,8 @@ const start = async () => {
         onActiveChange: shell.onActiveChange,
         canOpenApp: shell.canOpenApp,
         openApp: shell.openApp,
+        ask: shell.ask,
+        openLink: shell.openLink,
     });
 
     // What the website's HTML holds (inertia.blade.php)
