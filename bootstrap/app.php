@@ -50,12 +50,15 @@ return Application::configure(basePath: dirname(__DIR__))
                 '2c0f:f248::/32',
                 '172.16.0.0/12', // Docker
             ],
+            // Not X-Forwarded-Host: a visitor can send it, and it would end up in the links we email
             headers: Request::HEADER_X_FORWARDED_FOR |
-                     Request::HEADER_X_FORWARDED_HOST |
                      Request::HEADER_X_FORWARDED_PORT |
                      Request::HEADER_X_FORWARDED_PROTO |
                      Request::HEADER_X_FORWARDED_AWS_ELB,
         );
+
+        // APP_URL's host and its subdomains; not enforced when APP_ENV is local
+        $middleware->trustHosts();
 
         $middleware->trimStrings(except: [
             'current_password',

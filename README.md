@@ -35,7 +35,7 @@ The container image uses the Oracle MySQL Client (8.4.x) installed from Oracle's
 
 | Value                      | Description                                              | Required |
 |----------------------------|----------------------------------------------------------|----------|
-| `APP_URL`                  | The URL of the application                               | Yes      |
+| `APP_URL`                  | The URL of the application. Outside local, requests for other hosts than this one and its subdomains are refused | Yes      |
 | `APP_ENV`                  | The environment of the application                       | Yes      |
 | `APP_AIRLABS_KEY`          | The API key for [Airlabs](https://airlabs.co/) API       | Yes      |
 | `APP_FSADDONCOMPARE_KEY`   | The API key for [FSAddonCompare](https://fsaddoncompare.com/) API | Yes      |

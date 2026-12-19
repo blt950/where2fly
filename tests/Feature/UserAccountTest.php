@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -326,6 +328,20 @@ class UserAccountTest extends TestCase
         $this->assertCount(1, $answers->unique());
         $this->assertNotEmpty($answers->first());
         Notification::assertSentToTimes($user, ResetPassword::class, 1);
+    }
+
+    public function test_a_forged_host_never_reaches_the_reset_link(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        // Docker's network, where our proxy's requests come from
+        $this->withServerVariables(['REMOTE_ADDR' => '172.17.0.1', 'HTTP_X_FORWARDED_HOST' => 'evil.test'])
+            ->post(url('/account/recovery'), ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, fn (ResetPassword $notification) => parse_url($notification->toMail($user)->actionUrl, PHP_URL_HOST) === parse_url(config('app.url'), PHP_URL_HOST));
+        // The middleware itself steps aside in tests
+        $this->assertTrue(app(Kernel::class)->hasMiddleware(TrustHosts::class));
     }
 
     public function test_a_failed_reset_never_tells_who_has_an_account(): void
