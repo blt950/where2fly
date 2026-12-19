@@ -6,7 +6,7 @@ The efbX app runs the website's own pages. This folder holds only what is specif
 | --- | --- |
 | `main.html` | What efbX opens. It loads the app from the site named in its `w2f-site` tag, or says what is wrong |
 | `index.html`, `json/`, `img/` | efbX's own app template, unchanged but for the logo |
-| `package.mjs` | Makes the folder and zip for efbX |
+| `package.mjs` | Makes the zip for efbX, in `dist/` |
 | `dev/` | A fake efbX for a normal browser |
 
 The app's code is in `resources/js/efbx.jsx` and `resources/js/efbx/`. How it fits together is in the root `CLAUDE.md`.
@@ -31,7 +31,7 @@ Once: copy `json/config.example.json` to `json/config.json` and set `appfolder` 
 npm run efbx:package -- https://qa.where2fly.today
 ```
 
-Copy the files from the new folder in `efbx/dist` into the app's folder (`efbFiles/<folder>`), then close DevEnv in the app switcher and open it again. The site must be one efbX can reach.
+Unpack the new zip in `efbx/dist` into the app's folder (`efbFiles/<folder>`), then close DevEnv in the app switcher and open it again. The site must be one efbX can reach.
 
 In DevEnv the private store answers "app not installed", so the login and preferences last until the app closes.
 
@@ -41,7 +41,12 @@ In DevEnv the private store answers "app not installed", so the login and prefer
 npm run efbx:package
 ```
 
-This writes `efbx/dist/where2fly-efbx-<version>.zip`, which always loads https://where2fly.today. Release the website first. After that, a new zip is needed only when something in this folder changes: the app itself is always the version the site runs.
+This writes `efbx/dist/where2fly-efbx-<version>.zip`, which always loads https://where2fly.today. Release the website first. The app itself is always the version the site runs, so a new zip is needed only for:
+
+- `main.html`: the loading screen, its error messages, or the site's address;
+- `index.html`, `json/config.json` or `img/logo.png`, for example when efbX changes its app template.
+
+Zips already out there keep their old `main.html`, so the site must go on supporting it: `/efbx/boot` with its `script`, the `window.W2F_EFBX` it sets (`site`, `boot`, `started`), and the `.w2f-splash` the app removes.
 
 ## Settings on the server
 

@@ -1,8 +1,8 @@
-// Makes the app folder efbX runs, and its zip: `npm run efbx:package` for submission, or
+// Makes the zip efbX runs: `npm run efbx:package` for submission, always loading the live site, or
 // `npm run efbx:package -- https://qa.where2fly.today` for DevEnv. Writes to efbx/dist.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
-import { zipSync } from 'fflate';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { strToU8, zipSync } from 'fflate';
 
 const PRODUCTION = 'https://where2fly.today';
 const FILES = ['index.html', 'main.html', 'json/config.json', 'img/logo.png'];
@@ -19,20 +19,16 @@ if (!existsSync(join(root, 'json/config.json'))) {
     process.exit(1);
 }
 
-const name = `where2fly-efbx-${version}${site === PRODUCTION ? '' : `-${new URL(site).hostname}`}`;
-const folder = join(root, 'dist', name);
-rmSync(folder, { recursive: true, force: true });
-
-for (const file of FILES) {
-    mkdirSync(dirname(join(folder, file)), { recursive: true });
-    cpSync(join(root, file), join(folder, file));
-}
+const entries = Object.fromEntries(FILES.map((file) => [file, new Uint8Array(readFileSync(join(root, file)))]));
 
 // Whatever main.html says in the repo: a test address must never reach the submission
-const main = readFileSync(join(folder, 'main.html'), 'utf8');
+const main = readFileSync(join(root, 'main.html'), 'utf8');
 const tag = /(name="w2f-site" content=")[^"]*/;
 if (!tag.test(main)) { throw new Error('main.html has no w2f-site tag'); }
-writeFileSync(join(folder, 'main.html'), main.replace(tag, `$1${site}`));
+entries['main.html'] = strToU8(main.replace(tag, `$1${site}`));
 
-writeFileSync(`${folder}.zip`, zipSync(Object.fromEntries(FILES.map((file) => [file, new Uint8Array(readFileSync(join(folder, file)))])), { level: 9 }));
-console.log(`${relative(process.cwd(), folder)} and .zip, loading the app from ${site}`);
+const suffix = site === PRODUCTION ? '' : `-${new URL(site).host.replace(':', '-')}`;
+const zip = join(root, 'dist', `where2fly-efbx-${version}${suffix}.zip`);
+mkdirSync(join(root, 'dist'), { recursive: true });
+writeFileSync(zip, zipSync(entries, { level: 9 }));
+console.log(`${relative(process.cwd(), zip)}, loading the app from ${site}`);
