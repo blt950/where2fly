@@ -32,7 +32,7 @@ The one entry point is `inertia.jsx` (`boot.js` is what it needs before React). 
 
 ## The efbX app (`efbx/`)
 
-The efbX app (an EFB, sdk.efbx.io) is this website: the same Inertia pages and controllers, running on efbX's origin inside its frame. There is no second set of screens; a change to a page is a change to both. Steps and decisions are in `efbx_plan.md`.
+The efbX app (an EFB, sdk.efbx.io) is this website: the same Inertia pages and controllers, running on efbX's origin inside its frame. There is no second set of screens; a change to a page is a change to both. What efbX itself does and allows is in `efbx/README.md`.
 
 - **Start:** `efbx/main.html` (with efbX's template files, all that ships to efbX: `npm run efbx:package`) fetches `/efbx/boot` (`EfbxBootController`) and imports `resources/js/efbx.jsx` from our site. Both entries start the pages through `app.jsx`.
 - **Addresses:** the pages think they run on our site. Ziggy and the server's links give URLs on the frame's own origin, and `efbx/transport.js` turns them into requests to the site. So server-sent hrefs must be relative (`route(…, absolute: false)`), unless they are meant to leave the app (QR codes).

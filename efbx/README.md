@@ -46,8 +46,22 @@ This writes `efbx/dist/where2fly-efbx-<version>.zip`, which always loads https:/
 - `main.html`: the loading screen, its error messages, or the site's address;
 - `index.html`, `json/config.json` or `img/logo.png`, for example when efbX changes its app template.
 
-Zips already out there keep their old `main.html`, so the site must go on supporting it: `/efbx/boot` with its `script`, the `window.W2F_EFBX` it sets (`site`, `boot`, `started`), and the `.w2f-splash` the app removes.
+efbX updates everyone's app when they restart it, so nearly all users have a new zip within a few weeks. Until then the site must go on supporting the old `main.html`: `/efbx/boot` with its `script`, the `window.W2F_EFBX` it sets (`site`, `boot`, `started`), and the `.w2f-splash` the app removes.
 
 ## Settings on the server
 
 `UMAMI_WEBSITE_ID_EFBX` is the app's own site in umami. Without it, the app sends no statistics.
+
+## What efbX does
+
+Found in DevEnv on a PC and an iPad, December 2026:
+
+- The iPad is a remote screen of the PC's efbX, on plain HTTP: browser features that need HTTPS are missing there. It says it's a Mac, but with `Mobile/` in its user agent.
+- Code from another site may be loaded; efbX has agreed to it.
+- A suspended app resumes where it was. A closed one always starts again from `main.html`.
+- A link with `target="_blank"` replaces the whole app. efbX knows about it. Until it's fixed, the airport card leaves out Windy, Navigraph and SimBrief.
+- `window.top.openApp('simbrief', false)` opens efbX's SimBrief app, but there is no known way to pass it a route.
+
+## After the new app is out
+
+The app published before this one uses `/api/config`, `/api/airports*` and API keys of the efbx type. Remove them once `api_logs` shows no more calls from it.
