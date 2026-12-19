@@ -140,6 +140,7 @@ class SceneryTest extends TestCase
         $scenery = Scenery::first();
 
         $this->actingAs(User::factory()->create())->get("/scenery/{$scenery->id}/edit")->assertForbidden();
+        $this->flushSession();
 
         $this->actingAs(User::factory()->admin()->create())->get("/scenery/{$scenery->id}/edit")->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('SceneryEdit')

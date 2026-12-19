@@ -407,6 +407,26 @@ class SearchTest extends TestCase
         });
     }
 
+    public function test_a_private_whitelist_works_for_its_owner_only(): void
+    {
+        $list = $this->createWhitelist('ENBR');
+        $list->update(['public' => false]);
+        $asSuggestions = '/search?' . http_build_query([...$this->validSearchParams, 'arrivalWhitelists' => [$list->id]]);
+        $asAnchor = '/search?' . http_build_query([...array_diff_key($this->validSearchParams, ['icao' => null]), 'departureWhitelists' => [$list->id]]);
+
+        foreach ([null, User::factory()->create()] as $stranger) {
+            $stranger && $this->actingAs($stranger);
+
+            foreach ([$asSuggestions, $asAnchor] as $search) {
+                $this->get($search)->assertRedirect(route('front'))->assertSessionHasErrors('airportNotFound');
+            }
+        }
+
+        $this->flushSession();
+        $response = $this->actingAs($list->user)->get($asSuggestions)->assertOk();
+        $this->assertSuggestedAirports($response, fn ($airports) => $airports->pluck('icao')->all() === ['ENBR']);
+    }
+
     private function createWhitelist(string $icao): UserList
     {
         $user = User::factory()->create();

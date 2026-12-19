@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Middleware\TrustHosts;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class UserAccountTest extends TestCase
@@ -127,6 +131,25 @@ class UserAccountTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('email');
+    }
+
+    public function test_a_username_cannot_be_an_email_address_but_existing_ones_still_log_in(): void
+    {
+        $this->fakeTurnstile();
+
+        $this->post('/register', [
+            'username' => 'someone@example.com',
+            'email' => 'testuser@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'cf-turnstile-response' => 'DUMMY',
+            'privacy_policy' => '1',
+        ])->assertSessionHasErrors(['username' => 'The username can\'t contain an @.']);
+        $this->assertDatabaseMissing('users', ['username' => 'someone@example.com']);
+
+        $user = User::factory()->create(['username' => 'old@name']);
+        $this->post('/login', ['username' => 'old@name', 'password' => 'password', 'cf-turnstile-response' => 'DUMMY']);
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_registration_fails_without_privacy_policy_acceptance(): void
@@ -326,6 +349,53 @@ class UserAccountTest extends TestCase
         $this->assertCount(1, $answers->unique());
         $this->assertNotEmpty($answers->first());
         Notification::assertSentToTimes($user, ResetPassword::class, 1);
+    }
+
+    public function test_resetting_the_password_ends_other_sessions_and_remembered_logins(): void
+    {
+        $this->fakeTurnstile();
+        $user = User::factory()->create();
+        $recaller = Auth::guard('web')->getRecallerName();
+
+        // Another browser: its session, and its "remember me" cookie
+        $login = $this->post('/login', ['username' => $user->username, 'password' => 'password', 'remember' => '1', 'cf-turnstile-response' => 'DUMMY']);
+        $session = session()->all();
+        $remembered = $login->getCookie($recaller)->getValue();
+
+        $visit = function (array $session, array $cookies = []) {
+            Auth::forgetGuards();
+            $this->flushSession();
+            $this->defaultCookies = $cookies;
+
+            return $this->withSession($session)->get('/account');
+        };
+
+        $visit($session)->assertOk();
+        $visit([], [$recaller => $remembered])->assertOk();
+
+        $visit([])->assertRedirect(route('login'));
+        $this->post('/account/recovery/reset', [
+            'token' => Password::createToken($user), 'email' => $user->email,
+            'password' => 'new-password', 'password_confirmation' => 'new-password',
+        ])->assertRedirect(route('login'));
+
+        $visit($session)->assertRedirect(route('login'));
+        $this->assertGuest();
+        $visit([], [$recaller => $remembered])->assertRedirect(route('login'));
+    }
+
+    public function test_a_forged_host_never_reaches_the_reset_link(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        // Docker's network, where our proxy's requests come from
+        $this->withServerVariables(['REMOTE_ADDR' => '172.17.0.1', 'HTTP_X_FORWARDED_HOST' => 'evil.test'])
+            ->post(url('/account/recovery'), ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, fn (ResetPassword $notification) => parse_url($notification->toMail($user)->actionUrl, PHP_URL_HOST) === parse_url(config('app.url'), PHP_URL_HOST));
+        // The middleware itself steps aside in tests
+        $this->assertTrue(app(Kernel::class)->hasMiddleware(TrustHosts::class));
     }
 
     public function test_a_failed_reset_never_tells_who_has_an_account(): void
