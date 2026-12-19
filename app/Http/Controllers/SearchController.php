@@ -52,9 +52,7 @@ class SearchController extends Controller
      */
     private function renderSearchForm(Request $request, string $anchor, string $area, string $suggestionSide): Response
     {
-        $lists = UserList::where('public', true)
-            ->when(Auth::check(), fn ($q) => $q->orWhere('user_id', Auth::id()))
-            ->get(['id', 'name']);
+        $lists = UserList::usableBy($request->user())->get(['id', 'name']);
 
         return Inertia::render('SearchForm', [
             'anchor' => $anchor,
@@ -171,6 +169,13 @@ class SearchController extends Controller
         $suggestionSide = $direction == 'departure' ? 'arrival' : 'departure';
         $suggestionWhitelist = $this->getWhitelistedIcaos($data[$suggestionSide . 'Whitelists'] ?? $data['whitelists'] ?? null);
         $anchorWhitelist = $this->getWhitelistedIcaos($data[$direction . 'Whitelists'] ?? null);
+
+        // A bookmark can outlive its list or the login. The anchor's list only counts without an ICAO
+        if ($suggestionWhitelist === [] || ($anchorWhitelist === [] && ! isset($data['icao']))) {
+            return redirect(route($direction == 'arrival' ? 'front.departures' : 'front'))
+                ->withErrors(['airportNotFound' => 'A whitelist in this search is empty, private or deleted. If it\'s yours, check that you\'re logged in.'])
+                ->withInput();
+        }
 
         $filterByScores = array_map('intval', $data['scores']);
 
@@ -495,11 +500,8 @@ class SearchController extends Controller
     }
 
     /**
-     * Get the relevant whitelist data, keyed by list id.
-     * Note: This allows a user to get whitelists even if they don't own them.
-     */
-    /**
-     * Resolve the chosen lists into the ICAOs they whitelist, or null for no filter.
+     * Resolve the chosen lists into the ICAOs they whitelist, or null for no filter. Lists the user
+     * can't use count as empty: their ids are easy to guess, and a result would show what's in them.
      */
     private function getWhitelistedIcaos(?array $listIds): ?array
     {
@@ -507,7 +509,7 @@ class SearchController extends Controller
             return null;
         }
 
-        return UserList::with('airports')->whereIn('id', $listIds)->get()
+        return UserList::usableBy(Auth::user())->with('airports')->whereIn('id', $listIds)->get()
             ->pluck('airports')->flatten()->pluck('icao')->unique()->toArray();
     }
 
