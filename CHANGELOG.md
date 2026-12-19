@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.3.0](https://github.com/blt950/where2fly/compare/v3.2.0...v3.3.0) (2026-12-19)
+
+
+### Features
+
+* efbX App ([#448](https://github.com/blt950/where2fly/issues/448)) ([aee2d90](https://github.com/blt950/where2fly/commit/aee2d90db9dfd46f0925f0ba1594df36a6257af7))
+* new mobil and tablet design ([#402](https://github.com/blt950/where2fly/issues/402)) ([861b290](https://github.com/blt950/where2fly/commit/861b29062ae8829ab7629402eeee7c357870b195))
+
+
+### Bug Fixes
+
+* misc security fixes ([#452](https://github.com/blt950/where2fly/issues/452)) ([6ec4703](https://github.com/blt950/where2fly/commit/6ec4703cdc1ecfc86b2b88239a4946d2345c63dc))
+
 ## [3.2.0](https://github.com/blt950/where2fly/compare/v3.1.8...v3.2.0) (2026-12-10)
 
 
