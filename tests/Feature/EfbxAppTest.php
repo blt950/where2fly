@@ -69,6 +69,15 @@ class EfbxAppTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('ListForm')->has('errors.color'));
     }
 
+    public function test_an_unused_session_id_is_kept_so_a_followed_redirect_finds_its_session(): void
+    {
+        // Unknown to the server: picked by the app at start, or expired since
+        $this->session = $id = str_repeat('a1', 20);
+
+        $this->app('GET', '/lists')->assertRedirect(route('login'))->assertHeader('X-W2F-Session', $id);
+        $this->app('GET', '/login')->assertInertia(fn (Assert $page) => $page->component('EfbxConnect')->where('next', '/lists'));
+    }
+
     public function test_a_page_that_is_not_a_path_never_becomes_the_redirect_target(): void
     {
         $token = $this->token(User::factory()->create());

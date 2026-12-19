@@ -20,7 +20,8 @@ const EfbxContinue = ({ action, url }) => {
             <div className="container">
                 <p>{intro}</p>
                 <QrCode url={url} label="QR code that opens the page" />
-                <p className="mt-3"><a href={url} target="_blank" rel="noopener">{url.replace(/^https?:\/\//, '')}</a></p>
+                {/* Not a link: it would replace the whole app */}
+                <p className="mt-3"><b>{url.replace(/^https?:\/\//, '')}</b></p>
                 <p>When you&apos;re done, <Link href={route('login')}>sign in here</Link>.</p>
             </div>
         </>

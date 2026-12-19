@@ -33,10 +33,14 @@ class EfbxSession extends StartSession
         parent::startSession($request, $session);
 
         if (EfbxClient::sent($request)) {
-            // A website session's id sent as the header gets a new, empty session instead
             if (! $session->has(self::MARKER)) {
+                // An unused id stays: the browser resends it when it follows a redirect by itself.
+                // One that has a session is the website's, and gets a new, empty one instead.
+                if ($session->getHandler()->read($session->getId()) !== '') {
+                    $session->setId(null);
+                }
+
                 $session->flush();
-                $session->setId(null);
                 $session->regenerateToken();
                 $session->put(self::MARKER, true);
             }

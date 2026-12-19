@@ -5,6 +5,7 @@
     let lastView = null;
     const mask = (url) => url?.replace(/\/(lists|scenery)\/\d+\/edit/, '/$1/x/edit')
         .replace(/\/account\/recovery\/reset\/[^#]*/, '/account/recovery/reset/x')
+        .replace(/\/connect\?[^#]*/, '/connect') // the efbX sign-in code
         .replace(/([?&])airport=[^&#]*&?/, '$1').replace(/[?&]$/, '');
 
     window.w2fBeforeSend = (type, payload) => {

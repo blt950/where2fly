@@ -20,6 +20,8 @@ export const createPrivateStore = ({ appFolder, userId, fetchImpl = fetch }) => 
             mode: 'same-origin',
             cache: 'no-store',
             referrerPolicy: 'same-origin',
+            // A write outlives the app closing. Browsers cap these at 64 KiB, as the store does
+            keepalive: action !== 'get',
             body: JSON.stringify({ appFolder, userId: String(userId), action, key, value }),
         });
 

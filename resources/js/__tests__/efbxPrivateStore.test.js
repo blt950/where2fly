@@ -38,6 +38,16 @@ describe('createPrivateStore', () => {
         await expect(store.set('prefs', undefined)).rejects.toThrow(/remove/);
     });
 
+    it('lets writes, not reads, outlive the page', async () => {
+        const fetchImpl = answer({ ok: true });
+        const store = createPrivateStore({ appFolder: 'w2f', userId: '42', fetchImpl });
+        await store.set('prefs', {});
+        await store.remove('prefs');
+        await store.get('prefs');
+
+        expect(fetchImpl.mock.calls.map(([, init]) => init.keepalive)).toEqual([true, true, false]);
+    });
+
     it.each(['', '__proto__', 'x'.repeat(129), 7])('refuses the key %j', async (key) => {
         const fetchImpl = answer({ ok: true });
         const store = createPrivateStore({ appFolder: 'w2f', userId: '42', fetchImpl });

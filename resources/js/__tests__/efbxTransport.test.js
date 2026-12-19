@@ -56,14 +56,14 @@ describe('request', () => {
         expect(sent(1).headers['X-W2F-Page']).toBe('/top?continent=EU');
     });
 
-    it('carries the session from one answer to the next request', async () => {
+    it('picks its own session id, and takes another when the server gives one', async () => {
         fetchMock.mockResolvedValueOnce(reply({ 'X-W2F-Session': 's1' }));
         const transport = create();
         await transport.request('/a');
         await transport.request('/b');
         await transport.request('/c');
 
-        expect(sent(0).headers).not.toHaveProperty('X-W2F-Session');
+        expect(sent(0).headers['X-W2F-Session']).toMatch(/^[a-z0-9]{40}$/);
         expect(sent(1).headers['X-W2F-Session']).toBe('s1');
         expect(sent(2).headers['X-W2F-Session']).toBe('s1');
     });

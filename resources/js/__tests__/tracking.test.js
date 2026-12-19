@@ -23,6 +23,11 @@ describe('w2fBeforeSend', () => {
         expect(view('/account/recovery/reset/abc123?email=pilot%40example.com').url).toBe('/account/recovery/reset/x');
     });
 
+    it('masks an efbX sign-in code, in the URL and the referrer', () => {
+        expect(view('https://w2f.test/connect?code=BCDF-GHJK').url).toBe('https://w2f.test/connect');
+        expect(view('/account', 'https://w2f.test/connect?code=BCDF-GHJK').referrer).toBe('https://w2f.test/connect');
+    });
+
     it('strips the selected airport, wherever it sits in the query', () => {
         expect(view('/search?icao=EGLL&airport=ENGM').url).toBe('/search?icao=EGLL');
         expect(view('/top?airport=ENGM').url).toBe('/top');

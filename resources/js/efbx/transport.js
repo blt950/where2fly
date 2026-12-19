@@ -3,9 +3,13 @@
 // across origins, so the login (a token) and the session travel in headers.
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
+// Laravel's format, 40 letters and digits. Ours from the start, not the server's: the browser follows
+// redirects with the headers it first sent, so an id that came with one would miss what it flashed.
+const newSessionId = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
 export const createTransport = ({ site, version, token = null, onTokenRejected = () => {} }) => {
     let currentToken = token;
-    let session = null;
+    let session = newSessionId();
     // Until the first page is on screen, the frame's address is main.html, not one of ours
     let started = false;
 
@@ -22,7 +26,7 @@ export const createTransport = ({ site, version, token = null, onTokenRejected =
         'X-W2F-App': `efbx/${version}`,
         'X-W2F-Page': started ? here().pathname + here().search : '/',
         'X-CSRF-TOKEN': csrfToken(),
-        ...(session ? { 'X-W2F-Session': session } : {}),
+        'X-W2F-Session': session,
         ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
     });
 

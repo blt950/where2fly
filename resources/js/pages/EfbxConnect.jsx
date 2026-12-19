@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 
 import { getHost } from '../components/host/host';
 import PageTitle from '../components/ui/PageTitle';
@@ -23,7 +23,7 @@ const EfbxConnect = ({ next }) => {
 
                 {status === 'waiting' && (
                     <>
-                        <p>Scan this with your phone, or open <b>{codes.verification_uri.replace(/^https?:\/\//, '')}</b> in a browser and enter the code:</p>
+                        <p>Scan to log in or create an account, or open <b>{codes.verification_uri.replace(/^https?:\/\//, '')}</b> in a browser and enter the code:</p>
                         <QrCode url={codes.verification_uri_complete} label="QR code that opens the connect page" />
                         <p className="connect-code">{codes.user_code}</p>
                         <p role="status"><span className="spinner-border spinner-border-sm" aria-hidden="true"></span> Waiting for you to confirm…</p>
@@ -38,8 +38,6 @@ const EfbxConnect = ({ next }) => {
                         </button>
                     </div>
                 )}
-
-                <p className="mt-4"><Link href={route('register')}>Don&apos;t have an account? Register here</Link></p>
             </div>
         </>
     );

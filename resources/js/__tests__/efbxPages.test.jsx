@@ -43,6 +43,8 @@ describe('EfbxConnect', () => {
         await pass(0);
         expect(screen.getByText('ABCD-EFGH')).toBeTruthy();
         expect(screen.getByText('w2f.test/connect')).toBeTruthy();
+        expect(screen.getByText(/log in or create an account/)).toBeTruthy();
+        expect(screen.queryByRole('link')).toBeNull();
 
         await pass(5);
         expect(signIn).not.toHaveBeenCalled();
@@ -109,10 +111,10 @@ describe('Connect', () => {
     });
 });
 
-it('EfbxContinue links to the website for what efbX cannot do', () => {
+it('EfbxContinue shows the address without a link, which would replace the app', () => {
     render(<EfbxContinue action="register" url="https://w2f.test/register" />);
 
-    expect(screen.getByRole('link', { name: 'w2f.test/register' }).getAttribute('href')).toBe('https://w2f.test/register');
+    expect(screen.getByText('w2f.test/register').closest('a')).toBeNull();
 });
 
 it('Account lists connected devices and disconnects one after a confirmation', () => {
