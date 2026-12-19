@@ -79,8 +79,6 @@ The first time, copy `efbx/json/config.example.json` to `efbx/json/config.json` 
 
 **Test it in efbX** by unpacking the zip into your DevEnv folder (`efbFiles/<folder>`), then close and reopen DevEnv. An iPad can't reach `localhost`, so use your computer's IP address there.
 
-**Release** the website first. efbX only needs a new zip when something in the `efbx` folder has changed.
-
 ## Configuration
 
 ### Updating Airport Database
