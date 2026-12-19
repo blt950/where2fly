@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class UserAccountTest extends TestCase
@@ -306,5 +308,37 @@ class UserAccountTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page->component('Account')->where('recoveryUrl', '/account/recovery'));
+    }
+
+    public function test_asking_for_a_reset_link_never_tells_who_has_an_account(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        // Known, asked for again too soon, and unknown
+        $answers = collect([$user->email, $user->email, 'nobody@example.com'])->map(function (string $email) {
+            $this->from('/account/recovery')->post('/account/recovery', ['email' => $email])
+                ->assertRedirect('/account/recovery')->assertSessionMissing('error');
+
+            return session('success');
+        });
+
+        $this->assertCount(1, $answers->unique());
+        $this->assertNotEmpty($answers->first());
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+    }
+
+    public function test_a_failed_reset_never_tells_who_has_an_account(): void
+    {
+        $answers = collect([User::factory()->create()->email, 'nobody@example.com'])->map(function (string $email) {
+            $this->post('/account/recovery/reset', [
+                'token' => 'wrong', 'email' => $email, 'password' => 'new-password', 'password_confirmation' => 'new-password',
+            ]);
+
+            return session('error');
+        });
+
+        $this->assertCount(1, $answers->unique());
+        $this->assertNotEmpty($answers->first());
     }
 }

@@ -158,13 +158,10 @@ class UserController extends Controller
     {
         $request->validate(['email' => 'required|email']);
 
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        Password::sendResetLink($request->only('email'));
 
-        return $status === Password::RESET_LINK_SENT
-                    ? back()->with('success', __($status))
-                    : back()->with('error', __($status));
+        // The same whatever happened, or it would tell who has an account
+        return back()->with('success', 'If that email has an account, we\'ve sent a password reset link. It can take a minute to arrive.');
     }
 
     /**
@@ -196,7 +193,8 @@ class UserController extends Controller
 
         return $status === Password::PASSWORD_RESET
                     ? redirect()->route('login')->with('success', __($status))
-                    : back()->with('error', __($status));
+                    // Not which of the two is wrong: an unknown email would tell who has an account
+                    : back()->with('error', 'This password reset link is invalid or has expired.');
     }
 
     /**
