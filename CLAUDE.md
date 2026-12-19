@@ -32,7 +32,7 @@ The one entry point is `inertia.jsx` (`boot.js` is what it needs before React). 
 
 ## The efbX app (`efbx/`)
 
-The efbX app (an EFB, sdk.efbx.io) is this website: the same Inertia pages and controllers, running on efbX's origin inside its frame. There is no second set of screens; a change to a page is a change to both. What efbX itself does and allows is in `efbx/README.md`.
+The efbX app (an EFB, sdk.efbx.io) is this website: the same Inertia pages and controllers, running on efbX's origin inside its frame. There is no second set of screens; a change to a page is a change to both. How to run and package it is in the root `README.md`.
 
 - **Start:** `efbx/main.html` (with efbX's template files, all that ships to efbX: `npm run efbx:package`) fetches `/efbx/boot` (`EfbxBootController`) and imports `resources/js/efbx.jsx` from our site. Both entries start the pages through `app.jsx`.
 - **Addresses:** the pages think they run on our site. Ziggy and the server's links give URLs on the frame's own origin, and `efbx/transport.js` turns them into requests to the site. So server-sent hrefs must be relative (`route(…, absolute: false)`), unless they are meant to leave the app (QR codes).
@@ -41,6 +41,8 @@ The efbX app (an EFB, sdk.efbx.io) is this website: the same Inertia pages and c
 - **CORS is open to every origin on purpose**, which is safe only while `supports_credentials` is `false`.
 - **Sign-in** is a device code (`EfbxDeviceController`, `/connect`). Turnstile works only on our own domain, so registering and password resets link to the website (`EfbxContinue`).
 - **Try it** with `npm run efbx:dev` after `npm run build`: a fake efbX on port 5600, cross-origin like the real one.
+- **Old loaders live on** for a few weeks after a new zip (efbX updates apps when they restart). The site must keep supporting them: `/efbx/boot` with its `script`, `window.W2F_EFBX` (`site`, `boot`, `started`), and the `.w2f-splash` the app removes.
+- **efbX's quirks:** the iPad runs on plain HTTP (no secure-context APIs) and says it's a Mac. A closed app always restarts from `main.html`. A `target="_blank"` link replaces the whole app, so the airport card leaves out Windy, Navigraph and SimBrief there. In DevEnv the private store doesn't work, so logins last until the app closes.
 
 ## Codebase navigation
 

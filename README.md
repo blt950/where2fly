@@ -44,6 +44,7 @@ The container image uses the Oracle MySQL Client (8.4.x) installed from Oracle's
 | `DEBUGBAR_ENABLED`         | Enable the debugbar                                      | No       |
 | `SENTRY_LARAVEL_DSN`       | Sentry DSN URL                                           | No       |
 | `SENTRY_TRACES_SAMPLE_RATE`| Sentry traces sample rate                                | No       |
+| `UMAMI_WEBSITE_ID_EFBX`    | Umami website ID for the efbX app's statistics           | No       |
 
 ### Fonts
 All required text fonts are included in this project. Icons are provided by Font Awesome Pro and need to be manually added by you to the project due to licensing restrictions.
@@ -58,6 +59,27 @@ Add the following fonts (v7.0.0 or later) to your local project `resources/fonts
 This application uses the OPCache to cache the compiled PHP code. Default setting is for production which means that the cache is not cleared automatically. To clear the cache, you need to restart the container if you change a file.
 
 For development, consider turning `validate_timestamps` to `1` in the `php.ini` file to make sure that the cache is cleared automatically when a file is changed.
+
+### efbX app
+The [efbX](https://efbx.io) app is this website running inside efbX. The `efbx` folder only holds the small loader that efbX installs, so the app updates together with the website.
+
+**Run it in a browser**, in a fake efbX on <http://localhost:5600>:
+```sh
+npm run build
+npm run efbx:dev                                # uses http://localhost:8080
+npm run efbx:dev -- https://qa.where2fly.today  # or another site
+```
+
+**Build the zip** into `efbx/dist`:
+```sh
+npm run efbx:package                                # for release, uses https://where2fly.today
+npm run efbx:package -- https://qa.where2fly.today  # for testing, uses another site
+```
+The first time, copy `efbx/json/config.example.json` to `efbx/json/config.json` and fill in your DevEnv folder name, found in efbX under Settings → Developers.
+
+**Test it in efbX** by unpacking the zip into your DevEnv folder (`efbFiles/<folder>`), then close and reopen DevEnv. An iPad can't reach `localhost`, so use your computer's IP address there.
+
+**Release** the website first. efbX only needs a new zip when something in the `efbx` folder has changed.
 
 ## Configuration
 
