@@ -18,11 +18,6 @@ yarn-error.log
 /.vscode
 apache/*
 .DS_Store
-graphify-out/cache
-graphify-out/graph.html
-graphify-out/manifest.json
-graphify-out/.*
-graphify-out/cost.json
 .mcp.json
 .phpunit.cache/*
 

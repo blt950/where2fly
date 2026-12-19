@@ -13,7 +13,6 @@ auth.json
 .git
 .github
 .claude
-graphify-out
 tests
 .phpunit.cache
 .phpunit.result.cache

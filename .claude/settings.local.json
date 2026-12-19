@@ -1,7 +1,6 @@
 {
   "permissions": {
     "allow": [
-      "Bash(graphify query *)",
       "Bash(php artisan *)",
       "Bash(node driver.mjs)",
       "Bash(nohup php artisan serve --host=0.0.0.0 --port=8000)",
