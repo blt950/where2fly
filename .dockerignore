@@ -3,6 +3,7 @@ vendor
 fonts-repo
 public/build
 public/hot
+efbx/dist
 storage/logs
 storage/*.key
 .env

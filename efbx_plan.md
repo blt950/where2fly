@@ -1,8 +1,8 @@
 # One codebase for where2fly.today and the EFBX app: implementation steps
 
-## Status (2026-12-17)
+## Status (2026-12-19)
 
-Steps 0–3 are built and tested against a fake efbX in a browser (`npm run efbx:dev`), not yet in efbX itself. From step 4, the second build input, `/efbx/boot`, the loader and the fake shell are done. Packaging, and the bundled build if efbX refuses remote code, wait for the spike answers.
+Steps 0–4 are done. The app runs in efbX DevEnv on PC and iPad against QA, and efbX accepts the remote loader, so no bundled build is needed. `npm run efbx:package` makes the zip. Left: the changelog, the umami ID, the website release, then submitting the zip.
 
 ### Spike results (2026-12-17, PC and iPad in DevEnv)
 

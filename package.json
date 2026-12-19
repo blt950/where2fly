@@ -6,7 +6,8 @@
         "build": "vite build",
         "test": "vitest run",
         "lint": "eslint resources/js",
-        "efbx:dev": "node efbx/dev/server.mjs"
+        "efbx:dev": "node efbx/dev/server.mjs",
+        "efbx:package": "node efbx/package.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^3.11.0",
@@ -37,6 +38,7 @@
         "eslint": "^9.39.5",
         "eslint-plugin-react": "^7.37.5",
         "eslint-plugin-react-hooks": "^5.2.0",
+        "fflate": "^0.8.4",
         "globals": "^17.11.0",
         "jsdom": "^31.0.0",
         "vitest": "^5.0.0"

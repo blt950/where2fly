@@ -10,12 +10,14 @@
     .w2f-splash { position: fixed; inset: 0; z-index: 9999; background: #161925; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; color: #fff; font: 16px/1.5 sans-serif; text-align: center; }
     .w2f-splash button { padding: .6rem 1.2rem; border: 0; border-radius: .25rem; background: #ddb81c; color: #000; font: inherit; }
     .w2f-splash [hidden] { display: none; }
+    .w2f-splash small { margin-top: 1.5rem; opacity: .6; }
   </style>
 </head>
 <body>
   <div class="w2f-splash">
     <p id="w2f-status" role="status">Loading Where2Fly…</p>
     <button type="button" id="w2f-retry" hidden>Try again</button>
+    <small id="w2f-detail"></small>
   </div>
   <script>
     // Starts the app from our own site, so it is always the version the site runs (resources/js/efbx.jsx)
@@ -24,15 +26,33 @@
       var address = location.href;
       var site = document.querySelector('meta[name="w2f-site"]').content;
       var retry = document.getElementById('w2f-retry');
-      var timer = setTimeout(fail, PATIENCE_MS);
+      var answered = false; // the site answered, whatever it said
+      var starting = false; // it answered well, and the app's own code is running
+      var timer = setTimeout(function () { show('Where2Fly is taking too long to answer. Check your internet connection, or try again.', 'No answer in ' + PATIENCE_MS / 1000 + ' seconds'); }, PATIENCE_MS);
 
-      function fail(error) {
+      function show(message, detail) {
         clearTimeout(timer);
-        if (error) { console.error('[w2f]', error); }
         // Gone once the app has drawn its first page
         if (!retry.isConnected) { return; }
-        document.getElementById('w2f-status').textContent = 'Can’t reach Where2Fly. Check your internet connection.';
+        document.getElementById('w2f-status').textContent = message;
+        document.getElementById('w2f-detail').textContent = site.replace(/^https?:\/\//, '') + ': ' + detail;
         retry.hidden = false;
+      }
+
+      function explain(error) {
+        console.error('[w2f]', error);
+        if (starting) { return show('Where2Fly couldn’t start. Try again, and let us know if it keeps happening.', error.message); }
+        if (error.status === 503) { return show('Where2Fly is being updated. Try again in a minute.', error.message); }
+        if (answered) { return problem(error); }
+
+        // An error page without CORS headers looks like no connection at all; this request tells them apart
+        return fetch(site + '/efbx/boot', { mode: 'no-cors', cache: 'no-store', credentials: 'omit' }).then(function () { problem(error); }, function () {
+          show('Can’t reach Where2Fly. Check your internet connection.', 'No connection');
+        });
+      }
+
+      function problem(error) {
+        show('Where2Fly has a problem right now. Your internet connection is fine, so please try again later.', error.status ? error.message : 'Unexpected answer');
       }
 
       // The app may already have changed the address to one that efbX's server doesn't know
@@ -43,15 +63,17 @@
 
       fetch(site + '/efbx/boot', { cache: 'no-store', credentials: 'omit' })
         .then(function (response) {
-          if (!response.ok) { throw new Error('HTTP ' + response.status); }
+          answered = true;
+          if (!response.ok) { throw Object.assign(new Error('HTTP ' + response.status), { status: response.status }); }
           return response.json();
         })
         .then(function (boot) {
           window.W2F_EFBX = { site: site, boot: boot };
+          starting = true;
           return import(boot.script);
         })
         .then(function () { return window.W2F_EFBX.started; })
-        .then(function () { clearTimeout(timer); }, fail);
+        .then(function () { clearTimeout(timer); }, explain);
     }());
   </script>
 </body>
