@@ -45,7 +45,9 @@ class EfbxSession extends StartSession
                 $session->put(self::MARKER, true);
             }
 
-            $session->forget(Auth::guard('web')->getName());
+            // The password hash is AuthenticateSession's, for the last user of this session: tokens end by
+            // themselves at a reset, and the next user would be signed out by it
+            $session->forget([Auth::guard('web')->getName(), 'password_hash_web']);
         }
 
         return $session;

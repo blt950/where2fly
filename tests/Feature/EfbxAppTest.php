@@ -155,6 +155,16 @@ class EfbxAppTest extends TestCase
         $this->app('GET', '/lists', token: $other)->assertOk();
     }
 
+    public function test_another_user_can_sign_in_within_the_same_session(): void
+    {
+        foreach (['first-password', 'second-password'] as $password) {
+            $token = $this->token(User::factory()->create(['password' => $password]));
+
+            $this->app('GET', '/lists', token: $token)->assertOk();
+            $this->app('GET', '/lists', token: $token)->assertOk();
+        }
+    }
+
     public function test_pages_answer_other_origins_without_credentials(): void
     {
         $this->app('GET', '/top')->assertHeader('Access-Control-Allow-Origin', '*')->assertHeaderMissing('Access-Control-Allow-Credentials');

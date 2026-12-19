@@ -77,6 +77,7 @@ Most domain logic lives as query scopes on `Airport` (large file) plus `Calculat
 - Tests run against a real MySQL database (`DB_DATABASE=where2fly_test`) — there's no sqlite/in-memory fallback, so a MySQL instance must be available.
 - Use the `phpunit` to test the app. Invoke the `run-where2fly` where the unit test doesn't cover the case.
 - `TestAirportSeeder` seeds `airport_scores` rows with deliberately wide validity windows (now−1h → now+30h) so filter/sort tests aren't sensitive to ETA windowing; tests that exercise the windowing itself (`ScorePredictionTest`) seed their own rows. New `airport_scores` fixtures must set `source`/`valid_from`/`valid_to` — they're NOT NULL.
+- A test that acts as a second user calls `$this->flushSession()` first: `AuthenticateSession` signs out a session whose password hash belongs to someone else.
 - A schema/seeder error makes the suite crawl (~15 min instead of ~10s: every failing test re-runs `migrate:fresh`) — if tests suddenly take forever, suspect the seeder before the tests.
 
 ## Code style

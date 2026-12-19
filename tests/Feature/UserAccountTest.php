@@ -7,8 +7,10 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Middleware\TrustHosts;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class UserAccountTest extends TestCase
@@ -347,6 +349,39 @@ class UserAccountTest extends TestCase
         $this->assertCount(1, $answers->unique());
         $this->assertNotEmpty($answers->first());
         Notification::assertSentToTimes($user, ResetPassword::class, 1);
+    }
+
+    public function test_resetting_the_password_ends_other_sessions_and_remembered_logins(): void
+    {
+        $this->fakeTurnstile();
+        $user = User::factory()->create();
+        $recaller = Auth::guard('web')->getRecallerName();
+
+        // Another browser: its session, and its "remember me" cookie
+        $login = $this->post('/login', ['username' => $user->username, 'password' => 'password', 'remember' => '1', 'cf-turnstile-response' => 'DUMMY']);
+        $session = session()->all();
+        $remembered = $login->getCookie($recaller)->getValue();
+
+        $visit = function (array $session, array $cookies = []) {
+            Auth::forgetGuards();
+            $this->flushSession();
+            $this->defaultCookies = $cookies;
+
+            return $this->withSession($session)->get('/account');
+        };
+
+        $visit($session)->assertOk();
+        $visit([], [$recaller => $remembered])->assertOk();
+
+        $visit([])->assertRedirect(route('login'));
+        $this->post('/account/recovery/reset', [
+            'token' => Password::createToken($user), 'email' => $user->email,
+            'password' => 'new-password', 'password_confirmation' => 'new-password',
+        ])->assertRedirect(route('login'));
+
+        $visit($session)->assertRedirect(route('login'));
+        $this->assertGuest();
+        $visit([], [$recaller => $remembered])->assertRedirect(route('login'));
     }
 
     public function test_a_forged_host_never_reaches_the_reset_link(): void

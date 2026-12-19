@@ -73,6 +73,8 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
         ]);
 
+        // Signs out a session whose password has changed since: a reset ends every login
+        $middleware->authenticateSessions();
         $middleware->statefulApi();
         $middleware->api(prepend: [EfbxClient::class]);
         $middleware->throttleApi();
