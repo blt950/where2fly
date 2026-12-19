@@ -88,6 +88,8 @@
                     if (starting) { return show('Where2Fly couldn’t start. Try again, and let us know if it keeps happening.', error.message); }
                     if (error.status === 503) { return show('Where2Fly is being updated. Try again in a minute.', error.message); }
 
+                    if (error.status === 429) { return show('Too many requests. Please wait a minute and try again.', error.message); }
+
                     // An error page without CORS headers looks like no connection at all; this request tells them apart
                     if (!answered && !await getBoot({ mode: 'no-cors' }).catch(() => null)) {
                         return show('Can’t reach Where2Fly. Check your internet connection.', 'No connection');

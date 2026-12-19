@@ -40,10 +40,16 @@ Route::controller(EfbxDeviceController::class)->prefix('efbx/device')->group(fun
 
 Route::get('/user/authenticated', [MapController::class, 'isAuthenticated'])->name('api.user.authenticated');
 
-Route::post('/airport', [MapController::class, 'getAirport'])->name('api.airport.show');
-Route::post('/flights', [MapController::class, 'getFlights'])->name('api.airport.flights');
-Route::post('/scenery', [MapController::class, 'getScenery'])->name('api.airport.scenery');
-Route::post('/mapdata/icao', [MapController::class, 'getMapdataFromIcao'])->name('api.mapdata.icao');
+// The map's cards, with limits of their own instead of the API's
+Route::controller(MapController::class)->withoutMiddleware('throttle:api')->group(function () {
+    Route::middleware('throttle:map-cards')->group(function () {
+        Route::post('/airport', 'getAirport')->name('api.airport.show');
+        Route::post('/flights', 'getFlights')->name('api.airport.flights');
+        Route::post('/mapdata/icao', 'getMapdataFromIcao')->name('api.mapdata.icao');
+    });
+
+    Route::post('/scenery', 'getScenery')->middleware('throttle:map-scenery')->name('api.airport.scenery');
+});
 
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/lists/airports', [MapController::class, 'getListAirports'])->name('api.lists.airports');
