@@ -6,7 +6,7 @@ Steps 0–4 are done. The app runs in efbX DevEnv on PC and iPad against QA, and
 
 ### Spike results (2026-12-17, PC and iPad in DevEnv)
 
-- Remote scripts, ES modules and a blob worker importing from our site all load, and there is no CSP. The remote loader works technically; whether efbX allows it is their call.
+- Remote scripts, ES modules and a blob worker importing from our site all load, and there is no CSP. The remote loader works, and efbX has since said it's allowed.
 - Requests with our headers reach where2fly.today. `history.pushState` breaks nothing; a suspended app resumes at its own address.
 - A full close always reopens `main.html`; efbX calls only `resumeFromSuspend(null)`, never `captureState`.
 - The iPad is an efbX remote screen of the PC: `http://10.0.1.3:35810`, **not a secure context**, with a Mac user agent containing `Mobile/`. The app uses no secure-context-only API.
@@ -47,21 +47,7 @@ This replaces the first version of `efbx_plan.md`. It is now checked against the
 
 ## Step 0: Spike page for EFBX DevEnv
 
-I build it; you run it on the PC and an iPad and paste the result back. Steps 1–3 can proceed meanwhile, but step 4 waits for the answers.
-
-1. Replace `efbx_plan.md` with this plan and commit.
-2. Add `efbx/spike/main.html`, one self-contained page with a Copy button. It reports:
-   - origin, `isSecureContext`, user agent, and CSP violations;
-   - whether a remote classic script and a remote ES module load, and whether a blob worker can import a remote module (the map needs this);
-   - whether a request with custom headers reaches `https://where2fly.today/api/user/authenticated` (it already allows CORS);
-   - whether `history.pushState('/search?x=1')` is harmless: the private store still answers, and the app survives an app switch, a suspend and a reopen;
-   - what `target="_blank"` links and `openApp('simbrief', false)` do.
-3. Draft a message to the EFBX team:
-   - May an app load its code from its own server?
-   - How is a route passed to their SimBrief app?
-   - How is an already published app updated?
-
-**If `pushState` is harmful:** keep the frame's address fixed by wrapping `history.pushState/replaceState` in the EFBX entry. The pages that read `window.location` then need the helper from the first plan.
+Done. A test page checked what EFBX allows on the PC and iPad; the answers are in "Spike results" above. The page itself is removed (last in commit 44941f5, `efbx/spike/`).
 
 ## Step 1: Server accepts the EFBX app on the normal routes
 
@@ -141,7 +127,6 @@ Everything keys off `X-W2F-App: efbx/<version>`. The website's behaviour doesn't
 
 ## What I need from you
 
-- Step 0: run the spike page on the PC and iPad, and send the message to EFBX.
 - Before step 5: create the umami site for EFBX (its ID goes in `UMAMI_WEBSITE_ID_EFBX`) and deploy the branch to QA.
 
 ## Verification

@@ -8,7 +8,6 @@ The efbX app runs the website's own pages. This folder holds only what is specif
 | `index.html`, `json/`, `img/` | efbX's own app template, unchanged but for the logo |
 | `package.mjs` | Makes the folder and zip for efbX |
 | `dev/` | A fake efbX for a normal browser |
-| `spike/` | A test page for questions about efbX itself. Remove it once they are answered |
 
 The app's code is in `resources/js/efbx.jsx` and `resources/js/efbx/`. How it fits together is in the root `CLAUDE.md`.
 
