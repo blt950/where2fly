@@ -4,6 +4,7 @@ import Flag from '../components/ui/Flag';
 import FlightMenu from '../components/ui/FlightMenu';
 import PageTitle from '../components/ui/PageTitle';
 import { useSortableRows } from '../components/utils/useSortableRows';
+import { assetUrl } from '../components/host/host';
 
 const SORT_COLUMNS = {
     flight: (route) => route.flightIcao,
@@ -64,7 +65,7 @@ const SearchRoutes = ({ departure, arrival, dataSince, routes }) => {
                                                 flight={{ callsign: flight.flightIcao, airlineIata: flight.airline.iata, airlineIcao: flight.airline.icao, flightNumber: flight.flightNumber }} />
                                         </td>
                                         <td>
-                                            <img className="airline-logo small nopadding" src={`/img/airlines/${flight.airline.iata}.png`} alt="" />
+                                            <img className="airline-logo small nopadding" src={assetUrl(`/img/airlines/${flight.airline.iata}.png`)} alt="" />
                                             {' '}{flight.airline.name}
                                         </td>
                                         <td>{flight.aircrafts}</td>

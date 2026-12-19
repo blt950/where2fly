@@ -390,3 +390,12 @@
         }
     }
 }
+
+// The efbX app: where the user's aircraft is in the simulator
+.own-aircraft {
+    color: $primary;
+    font-size: 1.75rem;
+    line-height: 1;
+    filter: drop-shadow(0 0 3px #000);
+    pointer-events: none;
+}

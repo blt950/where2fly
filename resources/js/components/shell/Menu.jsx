@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/react';
 
 import NavItem from './NavItem';
 import { useMapLayout } from '../context/MapLayoutContext';
+import { assetUrl } from '../host/host';
 
 // The header; its links come from NavigationHelper (`nav`), shared with the bottom nav and footer
 const Menu = () => {
@@ -33,7 +34,7 @@ const Menu = () => {
                     <div className="d-flex d-row">
                         <Link href={main[0].href} className="d-block navbar-brand mb-0 logo">Where2Fly</Link>
                         <NavItem item={donate} className="donate btn btn-sm btn-light">
-                            <img src="/img/kofi_symbol.svg" alt="Coffee cup with a heart" />
+                            <img src={assetUrl('/img/kofi_symbol.svg')} alt="Coffee cup with a heart" />
                             {donate.label}
                         </NavItem>
                     </div>

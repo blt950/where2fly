@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\API\AirportController;
 use App\Http\Controllers\API\ConfigController;
+use App\Http\Controllers\API\EfbxDeviceController;
 use App\Http\Controllers\API\MapController;
 use App\Http\Controllers\API\SearchController;
 use App\Http\Controllers\API\TopController;
@@ -31,12 +32,24 @@ Route::middleware('api-token:efbx')->group(function () {
     Route::get('/airports/{icao}', [AirportController::class, 'show'])->name('api.airports.show');
 });
 
+// Signing in to the efbX app, see EfbxDeviceCode
+Route::controller(EfbxDeviceController::class)->prefix('efbx/device')->group(function () {
+    Route::post('/', 'store')->middleware('throttle:efbx-device')->name('api.efbx.device');
+    Route::post('/token', 'token')->middleware('throttle:efbx-token')->name('api.efbx.device.token');
+});
+
 Route::get('/user/authenticated', [MapController::class, 'isAuthenticated'])->name('api.user.authenticated');
 
-Route::post('/airport', [MapController::class, 'getAirport'])->name('api.airport.show');
-Route::post('/flights', [MapController::class, 'getFlights'])->name('api.airport.flights');
-Route::post('/scenery', [MapController::class, 'getScenery'])->name('api.airport.scenery');
-Route::post('/mapdata/icao', [MapController::class, 'getMapdataFromIcao'])->name('api.mapdata.icao');
+// The map's cards, with limits of their own instead of the API's
+Route::controller(MapController::class)->withoutMiddleware('throttle:api')->group(function () {
+    Route::middleware('throttle:map-cards')->group(function () {
+        Route::post('/airport', 'getAirport')->name('api.airport.show');
+        Route::post('/flights', 'getFlights')->name('api.airport.flights');
+        Route::post('/mapdata/icao', 'getMapdataFromIcao')->name('api.mapdata.icao');
+    });
+
+    Route::post('/scenery', 'getScenery')->middleware('throttle:map-scenery')->name('api.airport.scenery');
+});
 
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/lists/airports', [MapController::class, 'getListAirports'])->name('api.lists.airports');

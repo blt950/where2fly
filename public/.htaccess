@@ -1,3 +1,9 @@
+# The efbX app loads the site's scripts, fonts and images from another origin
+<IfModule mod_headers.c>
+    SetEnvIf Request_URI "^/(build|fonts|img)/" W2F_STATIC
+    Header set Access-Control-Allow-Origin "*" env=W2F_STATIC
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

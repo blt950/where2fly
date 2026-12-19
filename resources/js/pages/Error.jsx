@@ -6,6 +6,7 @@ import PageTitle from '../components/ui/PageTitle';
 const MESSAGES = {
     403: ['Not allowed', 'You don\'t have access to this page.'],
     404: ['Page not found', 'This page doesn\'t exist, or it has moved.'],
+    429: ['Too many requests', 'That went a bit too fast for us. Please wait a minute and try again.'],
     500: ['Something went wrong', 'That one is on us. We\'ve been told about it, so please try again in a little while.'],
     503: ['Down for maintenance', 'Where2Fly is being updated. Please try again in a few minutes.'],
 };

@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\AdminVariables;
 use App\Http\Middleware\ApiToken;
+use App\Http\Middleware\EfbxClient;
+use App\Http\Middleware\EfbxSession;
 use App\Http\Middleware\FeedbackVariables;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\UserActive;
@@ -9,6 +11,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
@@ -60,7 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'password_confirmation',
         ]);
 
-        $middleware->web(append: [
+        $middleware->web(prepend: [EfbxClient::class], replace: [StartSession::class => EfbxSession::class], append: [
             UserActive::class,
             AdminVariables::class,
             FeedbackVariables::class,
@@ -68,7 +71,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->statefulApi();
-        $middleware->throttleApi('50,1');
+        $middleware->api(prepend: [EfbxClient::class]);
+        $middleware->throttleApi();
 
         $middleware->alias([
             'api-token' => ApiToken::class,
@@ -104,7 +108,16 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->with('error', 'Your session had expired, so that didn\'t go through. Please try again.');
             }
 
-            $shown = in_array($status, [403, 404], true) || (in_array($status, [500, 503], true) && ! config('app.debug'));
+            // Too many tries at a form: it keeps what was typed. Without an error in the bag, Inertia
+            // calls it a success, and the scenery form empties itself.
+            if ($status === 429 && ! $request->isMethodSafe() && $request->hasSession()) {
+                return back()
+                    ->withInput($request->except(['_token', 'password', 'password_confirmation', 'current_password']))
+                    ->withErrors(['throttle' => 'Too many attempts.'])
+                    ->with('error', 'Too many attempts. Please wait a minute and try again.');
+            }
+
+            $shown = in_array($status, [403, 404, 429], true) || (in_array($status, [500, 503], true) && ! config('app.debug'));
 
             if (! $shown || ! $request->hasSession()) {
                 return null;

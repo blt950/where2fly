@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { useMapGL } from '../context/MapGLContext';
+import { getHost } from '../host/host';
 import { AIRPORT_SOURCES, hitId } from '../utils/airportLayerSpec';
 import { beneath, TERMINATOR_LAYER } from './mapConfig';
 import { removeSourceLayer } from './mapLayers';
@@ -39,6 +40,7 @@ const MapWeather = ({ onStatus }) => {
         let timer = null;
         let currentPath = null;
         let dataStatus = 'loading';
+        let active = true;
 
         const publish = () => {
             if (!cancelled) { onStatus(dataStatus); }
@@ -116,11 +118,18 @@ const MapWeather = ({ onStatus }) => {
 
         publish();
         refresh();
-        timer = setInterval(refresh, REFRESH_MS);
+        timer = setInterval(() => { if (active) { refresh(); } }, REFRESH_MS);
+
+        // efbX keeps apps alive in the background: no requests there, and a new frame on return
+        const stopWatching = getHost().onActiveChange((next) => {
+            if (next && !active) { refresh(); }
+            active = next;
+        });
 
         return () => {
             cancelled = true;
             clearInterval(timer);
+            stopWatching();
             map.off('sourcedata', onSourceData);
             map.off('error', onSourceError);
 

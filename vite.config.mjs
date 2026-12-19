@@ -4,6 +4,11 @@ import react from '@vitejs/plugin-react';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 
 export default defineConfig({
+    experimental: {
+        // Scripts and styles find their files next to themselves, not at the page's origin: the efbX
+        // app loads them from another one
+        renderBuiltUrl: (_file, { hostType }) => (hostType === 'html' ? undefined : { relative: true }),
+    },
     server: {
         host: '127.0.0.1'
     },
@@ -38,7 +43,7 @@ export default defineConfig({
     },
     plugins: [
         laravel({
-            input: ['resources/js/inertia.jsx'],
+            input: ['resources/js/inertia.jsx', 'resources/js/efbx.jsx'],
             refresh: true,
         }),
         react(),

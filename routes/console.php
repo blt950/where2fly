@@ -40,5 +40,8 @@ Schedule::command('account:clear-unverified')->daily()->sentryMonitor();
 // Clear expired password reset tokens
 Schedule::command('auth:clear-resets')->everyFifteenMinutes()->sentryMonitor();
 
+// Clear expired efbX sign-in codes and unused tokens
+Schedule::command('cleanup:efbx-tokens')->daily()->sentryMonitor();
+
 // Fetch new disposable domains
 Schedule::command('disposable:update')->daily()->sentryMonitor();

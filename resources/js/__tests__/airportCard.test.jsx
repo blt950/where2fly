@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MapContext } from '../components/context/MapContext';
 import { MapLayoutContext } from '../components/context/MapLayoutContext';
 import CardHost from '../components/CardHost';
+import { setHost } from '../components/host/host';
 import { clearRequestCache } from '../components/utils/useCachedPost';
 
 // A failed fetch calls captureException; stub it so the test output stays quiet.
@@ -471,5 +472,40 @@ describe('CardHost / AirportCard', () => {
             fireEvent.keyDown(document.body, { key: 'Escape' });
             expect(setShowAirportIdCard).toHaveBeenCalledWith(null);
         });
+    });
+});
+
+describe('links to other flight tools', () => {
+    const names = () => screen.queryAllByRole('link').map((link) => link.textContent.trim()).filter((name) => /Windy|Navigraph|SimBrief/.test(name));
+
+    afterEach(() => setHost({}));
+
+    it('shows them on the website', async () => {
+        renderCard(baseMapContext);
+        await screen.findByText('Oslo Gardermoen');
+
+        expect(names()).toEqual(['Windy', 'Navigraph', 'SimBrief']);
+    });
+
+    it('leaves them out in efbX', async () => {
+        setHost({ name: 'efbx' });
+        renderCard(baseMapContext);
+        await screen.findByText('Oslo Gardermoen');
+
+        expect(names()).toEqual([]);
+    });
+
+    it.each([['web', true], ['efbx', false]])('offers adding scenery and SimBrief per flight on the website only (%s)', async (name, shown) => {
+        setHost({ name });
+        const bodies = { 'api.airport.show': airportFixture, 'api.airport.flights': flightsFixture, 'api.airport.scenery': sceneryFixture };
+        fetch.mockImplementation((url) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data: bodies[url] }) }));
+        renderCard({ ...baseMapContext, primaryAirport: 'ESSA', reverseDirection: false, initialCard: 'scenery' });
+        await screen.findByText('Orbx');
+        fireEvent.click(await screen.findByRole('button', { name: /^Flights/ }));
+        await screen.findByText('SAS1');
+
+        expect(screen.queryByText('Add missing scenery') !== null).toBe(shown);
+        expect(screen.queryAllByText('Simbrief').length > 0).toBe(shown);
+        expect(screen.queryAllByText('Flightradar24').length).toBeGreaterThan(0);
     });
 });

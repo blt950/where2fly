@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EfbxClient;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -51,9 +52,14 @@ class LoginController extends Controller
      *
      * @return Response
      */
-    public static function logout()
+    public static function logout(Request $request)
     {
-        Auth::logout();
+        // Auth::logout() would also cycle the remember token, signing the user's browsers out
+        if (EfbxClient::sent($request)) {
+            $request->user()?->currentAccessToken()?->delete();
+        } else {
+            Auth::logout();
+        }
 
         return redirect()->route('front')->with('success', 'You have been logged out.');
     }
@@ -65,6 +71,10 @@ class LoginController extends Controller
      */
     public function showRegister(Request $request)
     {
+        if (EfbxClient::sent($request)) {
+            return Inertia::render('EfbxContinue', ['action' => 'register', 'url' => route('register')]);
+        }
+
         return Inertia::render('Register', [
             'turnstileKey' => config('services.turnstile.key'),
             'old' => (object) $request->session()->getOldInput(),
@@ -78,6 +88,17 @@ class LoginController extends Controller
      */
     public function showLogin(Request $request)
     {
+        // Turnstile doesn't run on efbX's origin, and no password should be typed there
+        if (EfbxClient::sent($request)) {
+            // Used once, or every later login would lead there too
+            $next = str($request->session()->pull('url.intended', '/'))->after($request->getSchemeAndHttpHost())->start('/')->value();
+
+            return Inertia::render('EfbxConnect', [
+                // Whoever signs in next may not be an admin
+                'next' => $next === route('admin', absolute: false) ? '/' : $next,
+            ]);
+        }
+
         return Inertia::render('Login', [
             'turnstileKey' => config('services.turnstile.key'),
             'old' => (object) $request->session()->getOldInput(),

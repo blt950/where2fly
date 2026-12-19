@@ -59,6 +59,25 @@ This application uses the OPCache to cache the compiled PHP code. Default settin
 
 For development, consider turning `validate_timestamps` to `1` in the `php.ini` file to make sure that the cache is cleared automatically when a file is changed.
 
+### efbX app
+The [efbX](https://efbx.io) app is this website running inside efbX. The `efbx` folder only holds the small loader that efbX installs, so the app updates together with the website.
+
+**Run it in a browser**, in a fake efbX on <http://localhost:5600>:
+```sh
+npm run build
+npm run efbx:dev                                # uses http://localhost:8080
+npm run efbx:dev -- https://qa.where2fly.today  # or another site
+```
+
+**Build the zip** into `efbx/dist`:
+```sh
+npm run efbx:package                                # for release, uses https://where2fly.today
+npm run efbx:package -- https://qa.where2fly.today  # for testing, uses another site
+```
+The first time, copy `efbx/json/config.example.json` to `efbx/json/config.json` and fill in your DevEnv folder name, found in efbX under Settings → Developers.
+
+**Test it in efbX** by unpacking the zip into your DevEnv folder (`efbFiles/<folder>`), then close and reopen DevEnv. An iPad can't reach `localhost`, so use your computer's IP address there.
+
 ## Configuration
 
 ### Updating Airport Database

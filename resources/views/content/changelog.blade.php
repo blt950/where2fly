@@ -7,6 +7,7 @@
             <li>New design for phones and tablets, now with the map and all the features from the desktop version</li>
             <li>Faster and smoother: the map stays in place as you move between pages</li>
             <li>Airport cards show the number of flights and sceneries available</li>
+            <li>Where2Fly <a href="https://efbx.io" target="_blank">efbX app</a> is now available with full functionality</li>
         </ul>
 
         <h2 class="mb-0">v3.2.0</h2>

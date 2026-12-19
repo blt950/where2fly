@@ -12,6 +12,7 @@ return [
     */
 
     'website_id_prod' => env('UMAMI_WEBSITE_ID_PROD', null),
+    'website_id_efbx' => env('UMAMI_WEBSITE_ID_EFBX', null),
     'website_id_dev' => env('UMAMI_WEBSITE_ID_DEV', null),
 
 ];

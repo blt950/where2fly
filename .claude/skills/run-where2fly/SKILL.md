@@ -1,175 +1,146 @@
 ---
 name: run-where2fly
-description: Build, run, and drive Where2Fly (Laravel + React flight-destination finder). Use when asked to start the app, take a screenshot of it, run its PHP test suite, or interact with the running search/map UI.
+description: Build, run, and drive Where2Fly (Laravel + React flight-destination finder), on the web or as the efbX app. Use when asked to start the app, take a screenshot of it, run its PHP or JavaScript tests, or interact with the running search/map UI.
 ---
 
 Where2Fly is a Laravel app. Every page is an Inertia + React page in a
-persistent shell with a MapLibre map (admin and the scenery forms included). Drive it by starting `php artisan serve`
-and scripting a headless Chromium session via
-`.claude/skills/run-where2fly/driver.mjs` (a small chromium-cli-alike
-built for this skill — `chromium-cli` itself isn't installed in this
-container). All paths below are relative to the repo root (`/app`).
+persistent shell with a MapLibre map (admin and the scenery forms included).
+Drive it with a headless Chromium session through
+`.claude/skills/run-where2fly/driver.mjs`, a small Playwright REPL built for
+this skill. All paths below are relative to the repo root (`/app`).
 
 ## Prerequisites
 
-PHP 8.3, MySQL client, Node 20+, and Composer/npm deps are already
-installed in this container. The driver needs Playwright + a headless
+PHP 8.5, Node 26, the MySQL client, and the Composer and npm dependencies are
+already installed in this container. The driver needs Playwright and a headless
 Chromium, installed once inside the skill directory:
 
 ```bash
 cd .claude/skills/run-where2fly
-npm install                              # installs playwright (see package.json)
+npm install                                   # installs playwright (see package.json)
 npx playwright install --with-deps chromium   # ~300MB download, one-time
 ```
 
-## Setup
+The repo has a working `.env`, and a MySQL server at `host.docker.internal`
+holds the `where2fly` (dev) and `where2fly_test` databases. If
+`php artisan migrate:status` shows pending migrations, run `php artisan migrate`.
 
-The repo already has a working `.env` (DB creds, `APP_KEY`, API keys)
-and a MySQL server reachable at `host.docker.internal` with the
-`where2fly` and `where2fly_test` databases already migrated. If
-starting fresh, or if `migrate:status` shows pending migrations:
+## Run
 
-```bash
-php artisan migrate
-```
+**Apache already serves the app at `http://127.0.0.1/`** (port 8080 on the
+host), from the working tree and the dev database. Use that unless you need a
+different database or environment; there is nothing to start.
 
-Frontend assets are already built (`public/build/` exists). If you
-change anything under `resources/`, rebuild:
-
-```bash
-npm install   # repo root, not the skill dir
-npm run build
-```
-
-## Run (agent path)
-
-Start the Laravel dev server, then drive it with the skill's Playwright
-script.
-
-```bash
-cd /app
-nohup php artisan serve --host=0.0.0.0 --port=8000 > /tmp/artisan-serve.log 2>&1 &
-timeout 20 bash -c 'until curl -sf http://127.0.0.1:8000/ >/dev/null; do sleep 1; done'
-```
+- After changing anything under `resources/js` or `resources/sass`: `npm run build`.
+- After changing routes, config or `.env`: `php artisan optimize:clear`. The
+  container caches them when it starts, so a new route is a 404 until then.
 
 ```bash
 cd /app/.claude/skills/run-where2fly
-node driver.mjs <<'EOF'
-nav http://127.0.0.1:8000/
-wait-for text=SEARCH 5000
+node driver.mjs <<'EOS'
+nav http://127.0.0.1/
+wait-for button.submitBtn:visible 5000
 screenshot home
 click button.submitBtn:visible
 sleep 3000
 screenshot search-results
 console --errors
-EOF
+EOS
 ```
 
-Screenshots land in `.claude/skills/run-where2fly/screenshots/` (also
-copied to `screenshot.png` as a "latest" pointer). Stop the server with
-`pkill -f "artisan serve"`.
-
-Driver commands (`driver.mjs`, read from stdin or a script file):
+Screenshots land in `screenshots/` in the directory you run the driver from, so
+run it from the skill directory, where they are git-ignored. The latest
+`screenshot` is also copied to `screenshot.png`. Delete them when you're done.
 
 | command | what it does |
 |---|---|
 | `nav <url>` | navigate |
-| `wait-for text=<text>` or `wait-for <selector>` `[timeoutMs]` | wait until visible |
-| `click <selector>` | click (selectors support `:visible`, `text=`) |
+| `wait-for text=<text>` or `wait-for <selector>` `[timeoutMs]` | wait until visible (no spaces in the text or selector) |
+| `click <selector>` | click the first match (supports `:visible`, `text=`) |
 | `fill <selector> <text...>` | fill an input (goes through React's input pipeline) |
 | `press <key>` | keyboard press |
 | `screenshot [name]` | full-page screenshot |
 | `screenshot-element <selector> [name]` | crop to one element |
-| `console --errors` | print captured console/page errors |
+| `console --errors` | print captured console/page errors (without the flag: everything) |
 | `eval <js>` | `page.evaluate` and print the result |
 | `sleep <ms>` | pause |
 | `quit` / `exit` | close browser |
 
-The homepage's search form has **three tabs** (Find Arrival / Find
-Departure / Find Flights), each with its own hidden `button.submitBtn`
-— plain `click text=SEARCH` matches Playwright's first (possibly
-hidden) match and silently does nothing. Use `button.submitBtn:visible`
-to hit the active tab's button.
+### A scratch server on the test database
 
-## Run (human path)
+For pages behind `auth`, or anything that writes, keep the dev database
+untouched by running a second server:
 
-`php artisan serve` then open `http://localhost:8000` in a browser.
-Ctrl-C to stop. (`docker-compose.dev.yml` exists for a containerized
-setup, but this container already has PHP/MySQL/Node natively, so
-`artisan serve` is simpler and is what was verified.)
+```bash
+APP_CONFIG_CACHE=/tmp/no-config.php DB_DATABASE=where2fly_test \
+  php artisan serve --no-reload --port=8011
+```
+
+- `APP_CONFIG_CACHE` must point at a file that doesn't exist. Otherwise the
+  cached config wins, and the server uses the dev database.
+- `--no-reload` is required: without it, `serve` drops these variables before
+  starting the actual server.
+- Set the variables on that command only. Exported in the shell that later runs
+  the tests, they cause dozens of false failures.
+- Run it as a background task and stop it by its own process id. `pkill -f
+  "artisan serve"` also matches the shell running that command and kills it.
+
+### The efbX app
+
+The same pages, run the way efbX runs them (cross-origin, in a frame):
+
+```bash
+node efbx/dev/server.mjs http://127.0.0.1   # a fake efbX on http://localhost:5600
+```
+
+That is `npm run efbx:dev` without npm in between, so stopping the process
+really stops it. It defaults to `http://localhost:8080`, which is right on the
+host but not in the container. Run `npm run build` first. The app sits in an
+iframe, so the driver's selectors don't reach into it; screenshots do show it.
 
 ## Test
 
 ```bash
-php artisan test
+php artisan test        # PHPUnit, ~330 tests, ~15s
+npm test                # Vitest, ~300 tests
+npm run lint            # ESLint
+./vendor/bin/pint       # formats PHP; add --test to only check
 ```
 
-~120 tests / ~265 assertions, ~10s, all passing against the
-`where2fly_test` database defined in `phpunit.xml`. If the suite
-suddenly takes ~15 minutes instead, the seeder is broken (every failing
-test re-runs `migrate:fresh`) — fix `TestAirportSeeder` first, don't
-debug individual tests.
+PHPUnit uses the `where2fly_test` database. `phpunit.xml` and
+`tests/CreatesApplication.php` keep it away from the dev database even when the
+config is cached. `RefreshDatabase` wipes whatever it is connected to, so on an
+older branch, check that both safeguards are there before running it.
+
+If the suite suddenly takes ~15 minutes, the seeder is broken (every failing
+test re-runs `migrate:fresh`): fix `TestAirportSeeder` first.
 
 ## Gotchas
 
-- **Logging in headlessly.** Login and register carry a Cloudflare Turnstile widget. With the
-  dev `.env`'s testing site key it passes in headless Chromium ("Success!"), so the real form
-  works. Without it, write a session for a user instead (`login_web_<sha1 of SessionGuard>` in
-  the session store, encrypted cookie via `CookieValuePrefix`), set from a page that starts no
-  session (`/robots.txt`). For pages behind `auth`, prefer a scratch server on the test database
-  (`APP_CONFIG_CACHE` pointed at a missing file, `DB_DATABASE=where2fly_test`) with a throwaway
-  user, so the dev database stays untouched.
-
-- **`chromium-cli` isn't installed in this container** — this skill
-  ships its own minimal Playwright REPL (`driver.mjs`) instead. If a
-  future environment does have `chromium-cli`, prefer that.
-- **Hidden duplicate buttons.** See the `button.submitBtn:visible` note
-  above — the search form renders one submit button per tab, only one
-  visible at a time.
-- **Umami analytics 400s are expected and harmless.** `console
-  --errors` will show repeated `400` responses from
-  `https://metrics.blt950.com/api/send` — the dev `.env`'s
-  `UMAMI_WEBSITE_ID_DEV` is a placeholder, not a real site ID. Ignore
-  these; a real API/search error would show up as a different error or
-  a visibly broken results page.
-- **Auth state comes from a meta tag, not an API call.** The map reads
-  `<meta name="user-authenticated">` synchronously; there is no
-  per-page-load `GET /api/user/authenticated` any more. If you see one
-  in `performance.getEntriesByType('resource')`, the build is stale.
-- **Stopping the server: never `pkill -f "artisan serve"` inside a
-  compound command.** `pkill -f` matches the *full command line* of
-  every process — including the `bash -c` running the very command that
-  contains that string — so it kills your own shell mid-command (exit
-  code 144, later steps in the same command silently skipped). Use the
-  bracket trick `pkill -f "[a]rtisan serve"`, or run the pkill as its
-  own standalone command with nothing after it.
-- **Direct results URL beats driving the search form.** The web search
-  is a plain GET; to screenshot/verify the results page, navigate
+- **Several submit buttons.** Find Arrival, Find Departure and Find Flights are
+  links to separate pages, but a search form can hold a second, hidden submit
+  button. `button.submitBtn:visible` always hits the right one.
+- **A results URL beats driving the form.** The search is a plain GET, so go
   straight to
-  `/search?icao=EGLL&direction=departure&codeletter=JM&airtimeMin=0&airtimeMax=8&metcondition=ANY&destinationWithRoutesOnly=0&destinationRunwayLights=0&destinationAirbases=0&flightDirection=0&temperatureMin=-60&temperatureMax=60&elevationMin=-2000&elevationMax=18000&rwyLengthMin=0&rwyLengthMax=17000`
-  (all listed params are required by validation) instead of filling the
-  multi-tab form. To open an airport card directly, add `&airport=KORD`
-  (or `?airport=KORD`) to a map page's URL; the selection lives in the
-  URL, and there are no `window.*` map setters any more.
-- **Map tiles need a moment.** Right after `nav`, the map canvas
-  renders solid black until tiles load — `sleep 2000-3000` (or
-  `wait-for` a marker/selector you expect) before screenshotting if you
-  need the map itself, not just the form.
-- **The driver's viewport is fixed at 1400×900.** The phone/tablet
-  layout (below 992px: drawer, bottom nav) needs another Playwright
-  context, e.g. `browser.newContext({ viewport: { width: 390, height: 844 },
-  isMobile: true, hasTouch: true })`, using the playwright installed in
-  this skill directory.
-- **Full-page screenshots dim the map** in headless Chromium; use
-  `screenshot-element #map` to judge the map itself.
-- **Stale PHP after code changes.** opcache runs with
-  `validate_timestamps=Off`, in Apache (which already serves the app on
-  port 80) and in the CLI, which also keeps a file cache under
-  `/tmp/<system-id>*`. After changing PHP: `php artisan optimize`, then
-  `chown -R www-data:www-data storage bootstrap/cache` (CLI runs as root),
-  then `apachectl -k graceful`. `php artisan serve` doesn't pass
-  `PHP_INI_SCAN_DIR` on to its `php -S` child, so to get fresh code from
-  a scratch server, run `php -S 0.0.0.0:8000
-  vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`
-  from `public/`, with an ini setting `opcache.enable=0` and
-  `opcache.enable_cli=0`.
+  `/search?icao=EGLL&direction=departure&codeletter=JM&airtimeMin=0&airtimeMax=8&metcondition=ANY&destinationWithRoutesOnly=0&destinationRunwayLights=0&destinationAirbases=0&flightDirection=0&temperatureMin=-60&temperatureMax=60&elevationMin=-2000&elevationMax=18000&rwyLengthMin=0&rwyLengthMax=17000`.
+  Add `&airport=KORD` (or `?airport=KORD` on any map page) to open an airport
+  card: the selection lives in the URL.
+- **Logging in headlessly.** Login and register carry a Cloudflare Turnstile
+  widget. With the dev `.env`'s testing key it passes in headless Chromium, so
+  the real form works. Use a throwaway user on a scratch server.
+- **The map needs a moment.** It is black until the tiles load: `sleep 3000`
+  before a screenshot. Judge the map itself with `screenshot-element #map`,
+  since full-page screenshots can dim it.
+- **The driver's viewport is fixed at 1400×900.** The phone/tablet layout
+  (below 992px: drawer, bottom nav) needs its own script with
+  `browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true,
+  hasTouch: true })`, using the Playwright installed in this directory.
+- **Stale PHP after a container rebuild.** `container/configs/php.ini` sets
+  `opcache.validate_timestamps=0`, which makes Apache and the CLI, tests
+  included, keep running old code. Check with `php -i | grep
+  validate_timestamps`; if it is off, set it to 1 in
+  `/usr/local/etc/php/php.ini`, delete the file cache in `/tmp/<32-hex id>*`
+  and run `apachectl -k graceful`.
+- **File ownership.** Commands here run as root, but Apache runs as `www-data`.
+  If a page fails to write a log, view or cache file, run
+  `chown -R www-data:www-data storage bootstrap/cache`.

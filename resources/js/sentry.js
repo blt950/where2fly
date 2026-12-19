@@ -1,15 +1,18 @@
 import { init, setUser } from '@sentry/react'
 
+import { getHost } from './components/host/host'
+
 const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content
 const dsn = meta('sentry-dsn')
 
 if (dsn) {
-    init({
+    const client = init({
         dsn,
         release: meta('sentry-release'),
         environment: meta('sentry-environment'),
 
         tracesSampleRate: 0,
+        initialScope: { tags: { client: getHost().name } },
 
         ignoreErrors: [
             'ResizeObserver loop limit exceeded',
@@ -39,6 +42,18 @@ if (dsn) {
             /^safari-web-extension:\/\//i,
         ],
     })
+
+    // In efbX the page's address can be the user's own network address, and it ends up all over an
+    // event (URLs, breadcrumbs, stack frames). Not beforeSend: that one skips feedback.
+    if (getHost().hidesOrigin) {
+        client?.on('beforeSendEvent', (event) => {
+            delete event.request?.headers?.Referer
+
+            // Sentry's own working data: never sent, and it can be circular
+            const sent = { ...event, sdkProcessingMetadata: undefined }
+            Object.assign(event, JSON.parse(JSON.stringify(sent).replaceAll(window.location.origin, 'efbx://app')))
+        })
+    }
 
     const userId = meta('sentry-user-id')
 

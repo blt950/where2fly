@@ -27,7 +27,7 @@ class AlertHelper
 
         // Not alongside a success message, which is usually the verification itself going through
         $verification = $user && ! $user->hasVerifiedEmail() && ! $session->has('success')
-            ? ['email' => $user->email, 'action' => route('verification.send')]
+            ? ['email' => $user->email, 'action' => route('verification.send', absolute: false)]
             : null;
 
         return ['messages' => $messages, 'verification' => $verification];

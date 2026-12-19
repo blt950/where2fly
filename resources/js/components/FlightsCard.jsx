@@ -3,6 +3,7 @@ import { MapContext } from './context/MapContext';
 import fromNow from './utils/RelativeTime';
 import FlightMenu from './ui/FlightMenu';
 import { useFlights } from './utils/useFlights';
+import { assetUrl } from './host/host';
 
 // Every flight on the route, narrowed by an airline filter. One fetch per route; switching airline
 // only filters, so the card (and a phone tab) keeps a single, stable destination.
@@ -23,7 +24,7 @@ function FlightsCard({ departureAirportId, arrivalAirportId, airline, onAirlineC
                 <>
                     <div className="d-flex justify-content-between">
                         <h2>
-                            {selected && <><img className="airline-logo small" alt={`${selected.name} logo`} src={`/img/airlines/${selected.iata_code}.png`} />{' '}</>}
+                            {selected && <><img className="airline-logo small" alt={`${selected.name} logo`} src={assetUrl(`/img/airlines/${selected.iata_code}.png`)} />{' '}</>}
                             {selected ? `${selected.name} flights` : 'Flights'}
                         </h2>
 
@@ -39,7 +40,7 @@ function FlightsCard({ departureAirportId, arrivalAirportId, airline, onAirlineC
                                     aria-label={`Only ${candidate.name}`} aria-pressed={airline === candidate.icao_code}
                                     onClick={() => onAirlineChange(airline === candidate.icao_code ? null : candidate.icao_code)}>
                                     <img className={`airline-logo small${airline === candidate.icao_code ? ' button' : ''}`} alt=""
-                                        src={`/img/airlines/${candidate.iata_code}.png`} />
+                                        src={assetUrl(`/img/airlines/${candidate.iata_code}.png`)} />
                                 </button>
                             ))}
                         </div>
@@ -64,7 +65,7 @@ function FlightsCard({ departureAirportId, arrivalAirportId, airline, onAirlineC
                                             <FlightMenu departure={departure} arrival={arrival}
                                                 flight={{ callsign: flight.flight_icao, airlineIata: flight.airline.iata_code, airlineIcao: flight.airline.icao_code, flightNumber: flight.flight_number }}
                                                 before={soleAirline && (
-                                                    <img className="airline-logo small me-1" alt={`${soleAirline.name} logo`} src={`/img/airlines/${soleAirline.iata_code}.png`} />
+                                                    <img className="airline-logo small me-1" alt={`${soleAirline.name} logo`} src={assetUrl(`/img/airlines/${soleAirline.iata_code}.png`)} />
                                                 )} />
                                         </td>
                                         <td className={tone}>{flight.aircrafts.map((aircraft) => aircraft.icao).join(', ')}</td>

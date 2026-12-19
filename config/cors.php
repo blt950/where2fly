@@ -15,7 +15,9 @@ return [
     |
     */
 
-    'paths' => ['api/*'],
+    // Every page, for the efbX app on its own origin. Only safe while supports_credentials is false:
+    // without cookies, another site can read nothing but public pages.
+    'paths' => ['*'],
 
     'allowed_methods' => ['*'],
 
@@ -25,9 +27,11 @@ return [
 
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => [],
+    'exposed_headers' => [
+        'X-Inertia', 'X-Inertia-Location', 'X-Inertia-Redirect', 'X-Inertia-Version', 'X-W2F-Session', 'X-W2F-Token',
+    ],
 
-    'max_age' => 0,
+    'max_age' => 7200,
 
     'supports_credentials' => false,
 

@@ -8,6 +8,7 @@ import TAF from './ui/TAF';
 import { AIRPORT_PARAM } from './shell/selection';
 import { useCachedPost } from './utils/useCachedPost';
 import { trackInteraction } from './utils/metrics';
+import { assetUrl, getHost } from './host/host';
 
 // No number while loading, and none for no scenery: its card still has "Add missing scenery"
 const Count = ({ value }) => (value === null || value === undefined ? null : ` (${value})`);
@@ -100,7 +101,7 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
                                                 data-bs-toggle="tooltip"
                                                 data-bs-title={`See all ${airline.name} flights`}
                                                 className="airline-logo button"
-                                                src={`/img/airlines/${airline.iata_code}.png`}
+                                                src={assetUrl(`/img/airlines/${airline.iata_code}.png`)}
                                                 alt={`See all ${airline.name} flights`}
                                             />
                                         </button>
@@ -152,20 +153,24 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
                             </>    
                         )}
 
-                        <a className="btn btn-outline-light btn-sm" href={`https://windy.com/${data.airport.icao}?utm_campaign=where2fly.today`} target="_blank">
-                            Windy <i className="fa-sharp fa-up-right-from-square"></i>
-                        </a>
+                        {getHost().name === 'web' && (
+                            <>
+                                <a className="btn btn-outline-light btn-sm" href={`https://windy.com/${data.airport.icao}?utm_campaign=where2fly.today`} target="_blank">
+                                    Windy <i className="fa-sharp fa-up-right-from-square"></i>
+                                </a>
 
-                        <a className="btn btn-outline-light btn-sm" href={`https://charts.navigraph.com/airport/${data.airport.icao}?chartCategory=APP&informationSection=General&section=Charts&utm_campaign=where2fly.today`} target="_blank">
-                            Navigraph <i className="fa-sharp fa-up-right-from-square"></i>
-                        </a>
+                                <a className="btn btn-outline-light btn-sm" href={`https://charts.navigraph.com/airport/${data.airport.icao}?chartCategory=APP&informationSection=General&section=Charts&utm_campaign=where2fly.today`} target="_blank">
+                                    Navigraph <i className="fa-sharp fa-up-right-from-square"></i>
+                                </a>
 
-                        <SimbriefLink 
-                            className="btn btn-outline-primary btn-sm"
-                            direction={reverseDirection}
-                            primaryIcao={primaryAirport}
-                            secondaryIcao={focusAirport}
-                        />
+                                <SimbriefLink
+                                    className="btn btn-outline-primary btn-sm"
+                                    direction={reverseDirection}
+                                    primaryIcao={primaryAirport}
+                                    secondaryIcao={focusAirport}
+                                />
+                            </>
+                        )}
                     </div>
                 </>
             ) : (

@@ -17,14 +17,14 @@ class NavigationHelper
         $user = Auth::user();
 
         $main = [
-            self::link('search', 'Search', route('front'), 'fa-search', ['front*', 'search*'], shell: true),
-            self::link('top', 'Top List', route('top'), 'fa-list', ['top*'], shell: true),
-            self::link('scenery', 'Scenery', route('scenery'), 'fa-map', ['scenery', 'scenery.filtered'], shell: true),
+            self::link('search', 'Search', self::path('front'), 'fa-search', ['front*', 'search*'], shell: true),
+            self::link('top', 'Top List', self::path('top'), 'fa-list', ['top*'], shell: true),
+            self::link('scenery', 'Scenery', self::path('scenery'), 'fa-map', ['scenery', 'scenery.filtered'], shell: true),
         ];
 
         // Shared by AdminVariables / FeedbackVariables, which run before any view or Inertia response renders
         $feedback = [
-            ...self::link('feedback', 'Feedback', route('feedback'), 'fa-message', ['feedback*'], shell: true),
+            ...self::link('feedback', 'Feedback', self::path('feedback'), 'fa-message', ['feedback*'], shell: true),
             'unread' => (bool) View::shared('unreadFeedback'),
         ];
 
@@ -32,10 +32,10 @@ class NavigationHelper
             'label' => $user->username,
             'notifications' => (int) View::shared('hasNotifications', 0),
             'items' => array_values(array_filter([
-                self::link('settings', 'Settings', route('user.account'), null, ['user.account'], shell: true),
-                self::link('lists', 'My Lists', route('list.index'), null, ['list.*'], shell: true),
-                $user->can('showAdmin', $user::class) ? self::link('admin', 'Admin', route('admin'), null, ['admin'], shell: true) : null,
-                self::link('logout', 'Logout', route('user.logout'), null, []),
+                self::link('settings', 'Settings', self::path('user.account'), null, ['user.account'], shell: true),
+                self::link('lists', 'My Lists', self::path('list.index'), null, ['list.*'], shell: true),
+                $user->can('showAdmin', $user::class) ? self::link('admin', 'Admin', self::path('admin'), null, ['admin'], shell: true) : null,
+                self::link('logout', 'Logout', self::path('user.logout'), null, []),
             ])),
         ] : null;
 
@@ -43,7 +43,7 @@ class NavigationHelper
             $account['active'] = collect($account['items'])->contains('active', true);
         }
 
-        $login = $user ? null : self::link('login', 'Login', route('login'), 'fa-lock', ['login', 'register', 'account.recovery', 'password.reset'], shell: true);
+        $login = $user ? null : self::link('login', 'Login', self::path('login'), 'fa-lock', ['login', 'register', 'account.recovery', 'password.reset'], shell: true);
 
         $community = [
             self::external('discord', 'Discord', 'https://discord.gg/UkFg9Yy4gP', 'fab fa-discord'),
@@ -52,9 +52,9 @@ class NavigationHelper
         ];
 
         $info = [
-            self::link('changelog', 'Changelog', route('changelog'), null, ['changelog'], shell: true),
-            self::link('privacy', 'Privacy Policy', route('privacy'), null, ['privacy'], shell: true),
-            self::link('api', 'API', route('api'), null, ['api'], shell: true),
+            self::link('changelog', 'Changelog', self::path('changelog'), null, ['changelog'], shell: true),
+            self::link('privacy', 'Privacy Policy', self::path('privacy'), null, ['privacy'], shell: true),
+            self::link('api', 'API', self::path('api'), null, ['api'], shell: true),
         ];
 
         return [
@@ -69,6 +69,14 @@ class NavigationHelper
                 || collect($info)->contains('active', true),
             'version' => config('app.version'),
         ];
+    }
+
+    /**
+     * Relative, so the links also work in the efbX app, which runs on another origin
+     */
+    private static function path(string $name): string
+    {
+        return route($name, absolute: false);
     }
 
     /**

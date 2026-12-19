@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EfbxClient;
 use App\Models\Scenery;
 use App\Models\User;
 use App\Models\UserList;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Laravel\Sanctum\PersonalAccessToken;
 use RyanChandler\LaravelCloudflareTurnstile\Rules\Turnstile;
 
 class UserController extends Controller
@@ -50,10 +52,19 @@ class UserController extends Controller
      *
      * @return Response
      */
-    public function show()
+    public function show(Request $request)
     {
+        $current = $request->user()->currentAccessToken();
+
         return Inertia::render('Account', [
-            'recoveryUrl' => route('account.recovery'),
+            'recoveryUrl' => route('account.recovery', absolute: false),
+            'devices' => $request->user()->tokens()->latest('id')->get()->map(fn (PersonalAccessToken $token) => [
+                'id' => $token->id,
+                'name' => $token->name,
+                'connectedAt' => $token->created_at->toDateString(),
+                'lastUsedAt' => $token->last_used_at?->toDateString(),
+                'current' => $current instanceof PersonalAccessToken && $current->is($token),
+            ]),
         ])->withViewData(['title' => 'Account']);
     }
 
@@ -93,7 +104,8 @@ class UserController extends Controller
     {
         $request->fulfill();
 
-        return redirect()->route('front')->with('success', 'Your email has been verified.');
+        // Back to what they registered for, such as connecting efbX
+        return redirect()->intended(route('front'))->with('success', 'Your email has been verified.');
     }
 
     /**
@@ -115,6 +127,10 @@ class UserController extends Controller
      */
     public function resetRequestForm(Request $request)
     {
+        if (EfbxClient::sent($request)) {
+            return Inertia::render('EfbxContinue', ['action' => 'recovery', 'url' => route('account.recovery')]);
+        }
+
         return Inertia::render('AccountRecovery', [
             'old' => (object) $request->session()->getOldInput(),
         ])->withViewData(['title' => 'Reset Account']);
@@ -143,13 +159,10 @@ class UserController extends Controller
     {
         $request->validate(['email' => 'required|email']);
 
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        Password::sendResetLink($request->only('email'));
 
-        return $status === Password::RESET_LINK_SENT
-                    ? back()->with('success', __($status))
-                    : back()->with('error', __($status));
+        // The same whatever happened, or it would tell who has an account
+        return back()->with('success', 'If that email has an account, we\'ve sent a password reset link. It can take a minute to arrive.');
     }
 
     /**
@@ -173,6 +186,7 @@ class UserController extends Controller
                 ])->setRememberToken(Str::random(60));
 
                 $user->save();
+                $user->tokens()->delete();
 
                 event(new PasswordReset($user));
             }
@@ -180,7 +194,8 @@ class UserController extends Controller
 
         return $status === Password::PASSWORD_RESET
                     ? redirect()->route('login')->with('success', __($status))
-                    : back()->with('error', __($status));
+                    // Not which of the two is wrong: an unknown email would tell who has an account
+                    : back()->with('error', 'This password reset link is invalid or has expired.');
     }
 
     /**

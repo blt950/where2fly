@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Auth\ConnectController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\EfbxBootController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\SceneryController;
 use App\Http\Controllers\SearchController;
@@ -25,47 +27,56 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::controller(UserListController::class)->group(function () {
         Route::get('/lists', 'index')->name('list.index');
         Route::get('/lists/create', 'create')->name('list.create');
-        Route::post('/lists/create', 'store')->name('list.store');
+        Route::post('/lists/create', 'store')->middleware('throttle:saving')->name('list.store');
         Route::get('/lists/{list}/edit', 'edit')->name('list.edit');
-        Route::post('/lists/{list}/edit', 'update')->name('list.update');
-        Route::get('/lists/{list}/delete', 'destroy')->name('list.delete');
-        Route::get('/lists/{list}/toggle', 'toggle')->name('list.toggle');
+        Route::post('/lists/{list}/edit', 'update')->middleware('throttle:saving')->name('list.update');
+        Route::get('/lists/{list}/delete', 'destroy')->middleware('throttle:saving')->name('list.delete');
+        Route::get('/lists/{list}/toggle', 'toggle')->middleware('throttle:saving')->name('list.toggle');
     });
 
     Route::controller(SceneryController::class)->group(function () {
         Route::get('/scenery/create', 'create')->name('scenery.create');
-        Route::post('/scenery/create', 'store')->name('scenery.store');
+        Route::post('/scenery/create', 'store')->middleware('throttle:saving')->name('scenery.store');
         Route::get('/scenery/{scenery}/edit', 'edit')->name('scenery.edit');
-        Route::post('/scenery/{scenery}/edit', 'update')->name('scenery.update');
-        Route::get('/scenery/{scenery}/delete', 'destroy')->name('scenery.delete');
+        Route::post('/scenery/{scenery}/edit', 'update')->middleware('throttle:saving')->name('scenery.update');
+        Route::get('/scenery/{scenery}/delete', 'destroy')->middleware('throttle:saving')->name('scenery.delete');
+    });
+
+    // The efbX app's sign-in
+    Route::controller(ConnectController::class)->group(function () {
+        Route::get('/connect', 'show')->middleware('throttle:connect')->name('connect');
+        Route::post('/connect', 'approve')->middleware('throttle:connect')->name('connect.approve');
+        Route::post('/account/devices/{token}/disconnect', 'disconnect')->whereNumber('token')->name('connect.disconnect');
     });
 
     Route::controller(FeedbackController::class)->group(function () {
-        Route::post('/feedback/vote', 'storeVote')->name('feedback.vote');
-        Route::get('/feedback/vote/{id}/delete', 'destroyVote')->name('feedback.vote.delete');
+        Route::post('/feedback/vote', 'storeVote')->middleware('throttle:saving')->name('feedback.vote');
+        Route::get('/feedback/vote/{id}/delete', 'destroyVote')->middleware('throttle:saving')->name('feedback.vote.delete');
     });
 });
 
 // SearchController
 Route::controller(SearchController::class)->group(function () {
-    Route::get('/', 'indexArrivalSearch')->name('front'); // If you change this path, remember correcting it in searchForm.js for metrics as well
+    Route::get('/', 'indexArrivalSearch')->middleware('throttle:search-pages')->name('front'); // If you change this path, remember correcting it in searchForm.js for metrics as well
     Route::get('/departures/', 'indexDepartureSearch')->name('front.departures'); // If you change this path, remember correcting it in searchForm.js for metrics as well
     Route::get('/routes/', 'indexRouteSearch')->name('front.routes');
 
-    Route::get('/search', 'search')->name('search');
-    Route::get('/search/routes', 'searchRoutes')->name('search.routes');
+    Route::middleware('throttle:search-pages')->group(function () {
+        Route::get('/search', 'search')->name('search');
+        Route::get('/search/routes', 'searchRoutes')->name('search.routes');
 
-    Route::post('/search/edit', 'searchEdit')->name('search.edit');
+        Route::post('/search/edit', 'searchEdit')->name('search.edit');
+    });
 });
 
 // TopController
-Route::controller(TopController::class)->group(function () {
+Route::controller(TopController::class)->middleware('throttle:search-pages')->group(function () {
     Route::get('/top', 'index')->name('top');
     Route::get('/top/{continent}', 'index')->name('top.filtered');
 });
 
 // Scenery
-Route::controller(SceneryController::class)->group(function () {
+Route::controller(SceneryController::class)->middleware('throttle:scenery-pages')->group(function () {
     Route::get('/scenery', 'indexAirports')->name('scenery');
     Route::get('/scenery/{simulator}', 'indexAirports')->name('scenery.filtered');
 });
@@ -74,7 +85,7 @@ Route::controller(SceneryController::class)->group(function () {
 Route::controller(LoginController::class)->group(function () {
     Route::get('/register', 'showRegister')->name('register');
     Route::get('/login', 'showLogin')->name('login');
-    Route::post('/login', 'login')->name('user.login');
+    Route::post('/login', 'login')->middleware('throttle:login')->name('user.login');
     Route::get('/logout', 'logout')->name('user.logout');
 });
 
@@ -82,13 +93,13 @@ Route::controller(LoginController::class)->group(function () {
 Route::controller(UserController::class)->group(function () {
 
     // Account creation
-    Route::post('/register', 'store')->middleware('guest')->name('user.register');
+    Route::post('/register', 'store')->middleware(['guest', 'throttle:register'])->name('user.register');
 
     // Account reset
     Route::get('/account/recovery', 'resetRequestForm')->name('account.recovery');
-    Route::post('/account/recovery', 'resetSendLink');
+    Route::post('/account/recovery', 'resetSendLink')->middleware('throttle:recovery');
     Route::get('/account/recovery/reset/{token}', 'resetForm')->name('password.reset');
-    Route::post('/account/recovery/reset/', 'resetPassword')->name('password.update');
+    Route::post('/account/recovery/reset/', 'resetPassword')->middleware('throttle:recovery')->name('password.update');
 
     // Account pages
     Route::get('/account', 'show')->middleware(['auth', 'verified'])->name('user.account');
@@ -107,6 +118,9 @@ Route::controller(FeedbackController::class)->group(function () {
     Route::get('/feedback', 'index')->name('feedback');
     Route::get('/feedback/{id}', 'show')->name('feedback.show');
 });
+
+// Where the efbX app starts. No session: it has none yet
+Route::get('/efbx/boot', EfbxBootController::class)->withoutMiddleware('web')->middleware('throttle:efbx-boot')->name('efbx.boot');
 
 // Pure views
 foreach (['changelog', 'privacy', 'api'] as $page) {
