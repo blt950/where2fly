@@ -7,9 +7,12 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\PersonalAccessToken;
+use RyanChandler\LaravelCloudflareTurnstile\Facades\Turnstile;
 use Tests\TestCase;
 
 /**
@@ -203,6 +206,29 @@ class EfbxAppTest extends TestCase
         $this->assertNull($code->fresh()->user_id);
     }
 
+    public function test_a_new_user_returns_to_the_scanned_code_after_confirming_their_email(): void
+    {
+        Turnstile::fake();
+        Notification::fake();
+        [$code] = EfbxDeviceCode::issue('efbX');
+        $connect = route('connect', ['code' => $code->formatted()]);
+
+        $this->get($connect)->assertRedirect(route('login'));
+        $this->post('/register', [
+            'username' => 'pilot', 'email' => 'pilot@example.com', 'password' => 'new-password', 'password_confirmation' => 'new-password',
+            'privacy_policy' => '1', 'cf-turnstile-response' => Turnstile::dummy(),
+        ])->assertRedirect(route('front'));
+
+        $user = User::firstWhere('username', 'pilot');
+        $link = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+
+        // A fresh user for each request, as in its own process
+        Auth::forgetGuards();
+        $this->get($link)->assertRedirect($connect);
+        Auth::forgetGuards();
+        $this->get($connect)->assertInertia(fn (Assert $page) => $page->component('Connect')->where('request.code', $code->formatted()));
+    }
+
     public function test_an_expired_or_taken_code_cannot_be_approved(): void
     {
         $first = User::factory()->create();
@@ -244,6 +270,25 @@ class EfbxAppTest extends TestCase
             $this->get('/connect?code=BBBBBBBB')->assertOk();
         }
         $this->get('/connect?code=BBBBBBBB')->assertTooManyRequests();
+    }
+
+    public function test_the_page_that_asked_for_a_login_is_used_once(): void
+    {
+        $next = fn (string $path) => $this->app('GET', '/login')->assertInertia(fn (Assert $page) => $page->where('next', $path));
+
+        $this->app('GET', '/lists')->assertRedirect(route('login'));
+        $next('/lists');
+
+        $token = $this->token(User::factory()->create());
+        $this->app('GET', '/logout', token: $token);
+        $next('/');
+    }
+
+    public function test_a_login_never_leads_to_the_admin_page(): void
+    {
+        $this->app('GET', '/admin')->assertRedirect(route('login'));
+
+        $this->app('GET', '/login')->assertInertia(fn (Assert $page) => $page->where('next', '/'));
     }
 
     public function test_the_account_pages_are_replaced_in_the_app_only(): void

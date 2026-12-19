@@ -90,8 +90,12 @@ class LoginController extends Controller
     {
         // Turnstile doesn't run on efbX's origin, and no password should be typed there
         if (EfbxClient::sent($request)) {
+            // Used once, or every later login would lead there too
+            $next = str($request->session()->pull('url.intended', '/'))->after($request->getSchemeAndHttpHost())->start('/')->value();
+
             return Inertia::render('EfbxConnect', [
-                'next' => str($request->session()->get('url.intended', '/'))->after($request->getSchemeAndHttpHost())->start('/')->value(),
+                // Whoever signs in next may not be an admin
+                'next' => $next === route('admin', absolute: false) ? '/' : $next,
             ]);
         }
 

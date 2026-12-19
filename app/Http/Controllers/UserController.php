@@ -104,7 +104,8 @@ class UserController extends Controller
     {
         $request->fulfill();
 
-        return redirect()->route('front')->with('success', 'Your email has been verified.');
+        // Back to what they registered for, such as connecting efbX
+        return redirect()->intended(route('front'))->with('success', 'Your email has been verified.');
     }
 
     /**
