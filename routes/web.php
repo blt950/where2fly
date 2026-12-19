@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Controllers\Auth\ConnectController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\ConnectController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\EfbxBootController;
 use App\Http\Controllers\FeedbackController;
