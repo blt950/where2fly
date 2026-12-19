@@ -1,5 +1,7 @@
 <?php
 
+use App\Helpers\SentryHelper;
+
 /**
  * Sentry Laravel SDK configuration file.
  *
@@ -52,6 +54,10 @@ return [
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#send_default_pii
     'send_default_pii' => env('SENTRY_SEND_DEFAULT_PII', false),
+
+    // Class and method names, not closures, so the config can be cached
+    'before_send' => [SentryHelper::class, 'withoutOutgoingQueries'],
+    'before_send_transaction' => [SentryHelper::class, 'withoutOutgoingQueries'],
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#ignore_exceptions
     // 'ignore_exceptions' => [],
