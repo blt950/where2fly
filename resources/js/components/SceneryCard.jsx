@@ -126,7 +126,6 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                     <span className="pb-1">
                         Prices are excl. tax.
                     </span>
-                    {/* A new tab would replace the whole app in efbX */}
                     {getHost().name === 'web' && (
                         <a href={route('scenery.create', {icao: airportId})} className="btn btn-outline-success btn-sm mt-3" target="_blank">
                             <i className="fa-sharp fa-plus"></i> Add missing scenery

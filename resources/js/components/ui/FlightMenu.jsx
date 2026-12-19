@@ -6,7 +6,6 @@ const flightLinks = ({ airlineIata, airlineIcao, flightNumber }, departure, arri
     const icaoFlight = `${airlineIcao}${flightNumber}`.toLowerCase();
 
     return [
-        // efbX has its own SimBrief app
         ...(getHost().name === 'web' ? [['Simbrief', `https://dispatch.simbrief.com/options/custom?orig=${departure}&dest=${arrival}&airline=${airlineIcao}&fltnum=${flightNumber}&utm_campaign=where2fly.today`]] : []),
         ['Flightradar24', `https://www.flightradar24.com/data/flights/${iataFlight}?utm_campaign=where2fly.today`],
         ['FlightAware', `https://www.flightaware.com/live/flight/${icaoFlight}?utm_campaign=where2fly.today`],

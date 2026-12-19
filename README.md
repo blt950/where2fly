@@ -44,7 +44,6 @@ The container image uses the Oracle MySQL Client (8.4.x) installed from Oracle's
 | `DEBUGBAR_ENABLED`         | Enable the debugbar                                      | No       |
 | `SENTRY_LARAVEL_DSN`       | Sentry DSN URL                                           | No       |
 | `SENTRY_TRACES_SAMPLE_RATE`| Sentry traces sample rate                                | No       |
-| `UMAMI_WEBSITE_ID_EFBX`    | Umami website ID for the efbX app's statistics           | No       |
 
 ### Fonts
 All required text fonts are included in this project. Icons are provided by Font Awesome Pro and need to be manually added by you to the project due to licensing restrictions.

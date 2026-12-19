@@ -153,7 +153,6 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
                             </>    
                         )}
 
-                        {/* efbX has its own apps for these, and a link out replaces the whole app there */}
                         {getHost().name === 'web' && (
                             <>
                                 <a className="btn btn-outline-light btn-sm" href={`https://windy.com/${data.airport.icao}?utm_campaign=where2fly.today`} target="_blank">
