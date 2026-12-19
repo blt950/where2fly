@@ -1,5 +1,5 @@
 {
-  "appfolder": "YOUR-DEVENV-FOLDER",
-  "appID": "TEMPLATE",
-  "initSrc": "main.html"
+    "appfolder": "YOUR-DEVENV-FOLDER",
+    "appID": "TEMPLATE",
+    "initSrc": "main.html"
 }

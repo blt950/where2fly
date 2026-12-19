@@ -1,54 +1,55 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fake efbX</title>
-  <style>
-    body { margin: 0; display: flex; flex-direction: column; height: 100vh; background: #333; color: #fff; font: 14px sans-serif; }
-    nav { display: flex; gap: .5rem; align-items: center; padding: .4rem; }
-    iframe { flex: 1; border: 0; background: #000; }
-  </style>
-</head>
-<body>
-  <nav>
-    <b>Fake efbX</b>
-    <button id="background">To background</button>
-    <button id="suspend">Suspend and reopen</button>
-    <button id="reopen">Close and open</button>
-    <button id="sim">Simulator on/off</button>
-    <span id="log"></span>
-  </nav>
-  <iframe id="app" src="/efbFiles/where2fly/main.html" title="App"></iframe>
-  <script>
-    // The globals and calls the app uses; see resources/js/efbx/shell.js
-    var frame = document.getElementById('app');
-    var src = frame.getAttribute('src');
-    var log = function (text) { document.getElementById('log').textContent = text; };
-    var active = true;
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Fake efbX</title>
+        <style>
+            body { margin: 0; display: flex; flex-direction: column; height: 100vh; background: #333; color: #fff; font: 14px sans-serif; }
+            nav { display: flex; gap: .5rem; align-items: center; padding: .4rem; }
+            iframe { flex: 1; border: 0; background: #000; }
+        </style>
+    </head>
 
-    window.fullAppData = {};
-    window.userID = '42';
-    window.simStatus = { simConnected: true };
-    window.simData = { Latitude: 60.19, Longitude: 11.1, HeadingTrue: 190 };
+    <body>
+        <nav>
+            <b>Fake efbX</b>
+            <button id="background">To background</button>
+            <button id="suspend">Suspend and reopen</button>
+            <button id="reopen">Close and open</button>
+            <button id="sim">Simulator on/off</button>
+            <span id="log"></span>
+        </nav>
+        <iframe id="app" src="/efbFiles/where2fly/main.html" title="App"></iframe>
+        <script>
+            // The globals and calls the app uses; see resources/js/efbx/shell.js
+            const frame = document.getElementById('app');
+            const src = frame.getAttribute('src');
+            const log = (text) => { document.getElementById('log').textContent = text; };
+            let active = true;
 
-    document.getElementById('background').onclick = function () {
-      active = !active;
-      frame.style.visibility = active ? '' : 'hidden';
-      frame.contentWindow.postMessage({ type: 'efbx:runtime-state', active: active, reason: 'dev' }, '*');
-      this.textContent = active ? 'To background' : 'To foreground';
-    };
-    document.getElementById('suspend').onclick = function () {
-      var state = frame.contentWindow.efbxLifecycle && frame.contentWindow.efbxLifecycle.captureState();
-      log('captured ' + JSON.stringify(state));
-      frame.src = src;
-      var timer = setInterval(function () {
-        var lifecycle = frame.contentWindow.efbxLifecycle;
-        if (lifecycle) { clearInterval(timer); lifecycle.restoreState(state); }
-      }, 100);
-    };
-    document.getElementById('reopen').onclick = function () { frame.src = src; };
-    document.getElementById('sim').onclick = function () { window.simStatus = { simConnected: !window.simStatus.simConnected }; };
-  </script>
-</body>
+            window.fullAppData = {};
+            window.userID = '42';
+            window.simStatus = { simConnected: true };
+            window.simData = { Latitude: 60.19, Longitude: 11.1, HeadingTrue: 190 };
+
+            document.getElementById('background').onclick = function () {
+                active = !active;
+                frame.style.visibility = active ? '' : 'hidden';
+                frame.contentWindow.postMessage({ type: 'efbx:runtime-state', active: active, reason: 'dev' }, '*');
+                this.textContent = active ? 'To background' : 'To foreground';
+            };
+            document.getElementById('suspend').onclick = function () {
+                const state = frame.contentWindow.efbxLifecycle && frame.contentWindow.efbxLifecycle.captureState();
+                log('captured ' + JSON.stringify(state));
+                frame.src = src;
+                const timer = setInterval(function () {
+                    const lifecycle = frame.contentWindow.efbxLifecycle;
+                    if (lifecycle) { clearInterval(timer); lifecycle.restoreState(state); }
+                }, 100);
+            };
+            document.getElementById('reopen').onclick = () => { frame.src = src; };
+            document.getElementById('sim').onclick = () => { window.simStatus = { simConnected: !window.simStatus.simConnected }; };
+        </script>
+    </body>
 </html>
