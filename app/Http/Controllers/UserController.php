@@ -29,12 +29,13 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'username' => ['required', 'string', 'min:2', 'max:32', 'unique:' . User::class],
+            // Login takes a username or an email: one that looks like someone's email could shut them out
+            'username' => ['required', 'string', 'min:2', 'max:32', 'not_regex:/@/', 'unique:' . User::class],
             'email' => ['required', 'string', 'lowercase', 'email', 'indisposable', 'max:255', 'unique:' . User::class],
             'password' => ['required', 'confirmed', 'min:8', 'max:255'],
             'cf-turnstile-response' => ['required', new Turnstile],
             'privacy_policy' => ['accepted'],
-        ]);
+        ], ['username.not_regex' => 'The username can\'t contain an @.']);
 
         $user = User::create($data);
         if ($user) {

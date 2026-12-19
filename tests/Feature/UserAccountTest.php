@@ -131,6 +131,25 @@ class UserAccountTest extends TestCase
         $response->assertSessionHasErrors('email');
     }
 
+    public function test_a_username_cannot_be_an_email_address_but_existing_ones_still_log_in(): void
+    {
+        $this->fakeTurnstile();
+
+        $this->post('/register', [
+            'username' => 'someone@example.com',
+            'email' => 'testuser@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'cf-turnstile-response' => 'DUMMY',
+            'privacy_policy' => '1',
+        ])->assertSessionHasErrors(['username' => 'The username can\'t contain an @.']);
+        $this->assertDatabaseMissing('users', ['username' => 'someone@example.com']);
+
+        $user = User::factory()->create(['username' => 'old@name']);
+        $this->post('/login', ['username' => 'old@name', 'password' => 'password', 'cf-turnstile-response' => 'DUMMY']);
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_registration_fails_without_privacy_policy_acceptance(): void
     {
         $this->fakeTurnstile();
