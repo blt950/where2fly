@@ -1,11 +1,10 @@
-// efbX itself. The only module that touches window.top: it reads efbX's globals and calls its
-// functions, and writes only its own dialog callback. Documented at sdk.efbx.io, except where noted.
+// efbX itself. The only module that touches window.top: it reads efbX's globals and
+// never writes to them. Documented at sdk.efbx.io, except where noted.
 import { createPrivateStore } from './privateStore';
 
 // Undocumented: sent to apps as efbX puts them in the background and back
 const RUNTIME_MESSAGE = 'efbx:runtime-state';
 const RUNTIME_EVENT = 'efbxruntimestatechange';
-const DIALOG_CALLBACK = 'w2fDialogConfirmed';
 
 // Number(null) and Number('') are 0, which would pass for a coordinate
 const finiteNumber = (value) => (value === null || value === '' || !Number.isFinite(Number(value)) ? undefined : Number(value));
@@ -123,36 +122,6 @@ export const createShell = (win = window) => {
                     if (state) { restore(state); }
                 },
             };
-        },
-
-        canOpenApp: () => typeof read((top) => top.openApp) === 'function',
-        openApp: (folder) => { read((top) => top.openApp(folder, false)); },
-
-        // efbX puts `text` in its page as HTML: only ever pass our own words
-        ask: ({ title, text, action }, onConfirm) => {
-            const shown = read((top) => {
-                // efbX calls a button's function by name, and looks for it on its own window
-                top[DIALOG_CALLBACK] = () => {
-                    delete top[DIALOG_CALLBACK];
-                    top.hideNotifMain();
-                    onConfirm();
-                };
-                top.showNotifMain(title, text, false, '/', action, DIALOG_CALLBACK, false);
-
-                return true;
-            });
-
-            if (!shown && win.confirm(text)) { onConfirm(); }
-        },
-
-        // What a click on the link itself does, for links that ask first
-        openLink: (url) => {
-            const link = win.document.createElement('a');
-            Object.assign(link, { href: url, target: '_blank', rel: 'noopener' });
-            // In the page, so the click is counted like any other
-            win.document.body.append(link);
-            link.click();
-            link.remove();
         },
     };
 };

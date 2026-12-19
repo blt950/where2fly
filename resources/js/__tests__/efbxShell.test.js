@@ -32,55 +32,10 @@ describe('getPosition', () => {
         const shell = createShell({ get top() { throw new Error('SecurityError'); } });
 
         expect(shell.getPosition()).toBeNull();
-        expect(shell.canOpenApp()).toBe(false);
     });
 });
 
-describe('efbX calls', () => {
-    it('opens another app only where efbX can', () => {
-        const openApp = vi.fn();
-        const shell = createShell({ top: { openApp } });
-        shell.openApp('simbrief');
-
-        expect(shell.canOpenApp()).toBe(true);
-        expect(openApp).toHaveBeenCalledWith('simbrief', false);
-        expect(createShell({ top: {} }).canOpenApp()).toBe(false);
-    });
-
-    it('asks in efbX\'s own dialog, and goes on only when confirmed', () => {
-        const top = { showNotifMain: vi.fn(), hideNotifMain: vi.fn() };
-        const onConfirm = vi.fn();
-        createShell({ top }).ask({ title: 'Navigraph', text: 'Not in efbX', action: 'Open' }, onConfirm);
-        const [title, text, input, location, action, callback, noClose] = top.showNotifMain.mock.calls[0];
-
-        expect([title, text, input, location, action, noClose]).toEqual(['Navigraph', 'Not in efbX', false, '/', 'Open', false]);
-        expect(onConfirm).not.toHaveBeenCalled();
-
-        top[callback]();
-        expect(onConfirm).toHaveBeenCalledOnce();
-        expect(top.hideNotifMain).toHaveBeenCalledOnce();
-        expect(top).not.toHaveProperty(callback);
-    });
-
-    it('opens a link as a click on it would', () => {
-        const clicked = vi.fn((event) => { event.preventDefault(); return event.target; });
-        document.addEventListener('click', clicked, { once: true });
-        createShell(window).openLink('https://charts.navigraph.com/airport/ENGM');
-
-        expect(clicked.mock.results[0].value).toMatchObject({ href: 'https://charts.navigraph.com/airport/ENGM', target: '_blank' });
-        expect(document.querySelector('a[href*="navigraph"]')).toBeNull();
-    });
-
-    it('asks in a plain dialog where efbX has none', () => {
-        const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-        const onConfirm = vi.fn();
-        const shell = createShell({ top: {}, confirm });
-        shell.ask({ text: 'Not in efbX' }, onConfirm);
-        expect(onConfirm).not.toHaveBeenCalled();
-        shell.ask({ text: 'Not in efbX' }, onConfirm);
-        expect(onConfirm).toHaveBeenCalledOnce();
-    });
-
+describe('efbX telling the app', () => {
     it('tells each change between foreground and background once, until stopped', () => {
         const seen = vi.fn();
         const stop = createShell(window).onActiveChange(seen);

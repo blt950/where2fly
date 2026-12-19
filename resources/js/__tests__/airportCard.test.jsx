@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MapContext } from '../components/context/MapContext';
 import { MapLayoutContext } from '../components/context/MapLayoutContext';
 import CardHost from '../components/CardHost';
+import { setHost } from '../components/host/host';
 import { clearRequestCache } from '../components/utils/useCachedPost';
 
 // A failed fetch calls captureException; stub it so the test output stays quiet.
@@ -471,5 +472,26 @@ describe('CardHost / AirportCard', () => {
             fireEvent.keyDown(document.body, { key: 'Escape' });
             expect(setShowAirportIdCard).toHaveBeenCalledWith(null);
         });
+    });
+});
+
+describe('links to other flight tools', () => {
+    const names = () => screen.queryAllByRole('link').map((link) => link.textContent.trim()).filter((name) => /Windy|Navigraph|SimBrief/.test(name));
+
+    afterEach(() => setHost({}));
+
+    it('shows them on the website', async () => {
+        renderCard(baseMapContext);
+        await screen.findByText('Oslo Gardermoen');
+
+        expect(names()).toEqual(['Windy', 'Navigraph', 'SimBrief']);
+    });
+
+    it('leaves them out in efbX', async () => {
+        setHost({ name: 'efbx' });
+        renderCard(baseMapContext);
+        await screen.findByText('Oslo Gardermoen');
+
+        expect(names()).toEqual([]);
     });
 });

@@ -19,7 +19,6 @@
     <button id="sim">Simulator on/off</button>
     <span id="log"></span>
   </nav>
-  <dialog id="notif"><h3></h3><p></p><span></span> <button onclick="hideNotifMain()">Close</button></dialog>
   <iframe id="app" src="/efbFiles/where2fly/main.html" title="App"></iframe>
   <script>
     // The globals and calls the app uses; see resources/js/efbx/shell.js
@@ -32,21 +31,6 @@
     window.userID = '42';
     window.simStatus = { simConnected: true };
     window.simData = { Latitude: 60.19, Longitude: 11.1, HeadingTrue: 190 };
-    window.openApp = function (folder) { log('openApp(' + folder + ')'); };
-
-    var dialog = document.getElementById('notif');
-    window.hideNotifMain = function () { dialog.close(); };
-    window.showNotifMain = function (title, body, input, loc, options, responses) {
-      dialog.querySelector('h3').textContent = title;
-      dialog.querySelector('p').innerHTML = body;
-      dialog.querySelector('span').replaceChildren.apply(dialog.querySelector('span'), [].concat(options || []).map(function (label, index) {
-        var button = document.createElement('button');
-        button.textContent = label;
-        button.onclick = function () { window[[].concat(responses)[index]](); };
-        return button;
-      }));
-      dialog.showModal();
-    };
 
     document.getElementById('background').onclick = function () {
       active = !active;

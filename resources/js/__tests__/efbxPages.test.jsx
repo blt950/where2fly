@@ -13,8 +13,6 @@ vi.mock('@inertiajs/react', () => ({
 vi.mock('../components/utils/http', () => ({ postJson }));
 
 const { setHost } = await import('../components/host/host');
-const { default: NavigraphLink } = await import('../components/ui/NavigraphLink');
-const { default: SimbriefLink } = await import('../components/ui/SimbriefLink');
 const { default: Account } = await import('../pages/Account');
 const { default: Connect } = await import('../pages/Connect');
 const { default: EfbxConnect } = await import('../pages/EfbxConnect');
@@ -129,38 +127,4 @@ it('Account lists connected devices and disconnects one after a confirmation', (
     fireEvent.click(button);
 
     expect(router.post).toHaveBeenCalledWith('connect.disconnect/7');
-});
-
-describe('SimbriefLink', () => {
-    it('is a link on the website, and opens efbX\'s own app in efbX', () => {
-        const { unmount } = render(<SimbriefLink direction="departure" icao="EGLL" destination="ENGM" />);
-        expect(screen.getByRole('link').getAttribute('href')).toContain('simbrief.com');
-        unmount();
-
-        const openApp = vi.fn();
-        setHost({ canOpenApp: () => true, openApp });
-        render(<SimbriefLink direction="departure" icao="EGLL" destination="ENGM" />);
-        fireEvent.click(screen.getByRole('button'));
-        expect(openApp).toHaveBeenCalledWith('simbrief');
-    });
-});
-
-describe('NavigraphLink', () => {
-    it('is a plain link on the website', () => {
-        render(<NavigraphLink icao="ENGM" />);
-
-        expect(fireEvent.click(screen.getByRole('link'))).toBe(true);
-    });
-
-    it('explains itself first in efbX', () => {
-        const ask = vi.fn();
-        const openLink = vi.fn();
-        setHost({ ask, openLink });
-        render(<NavigraphLink icao="ENGM" />);
-
-        expect(fireEvent.click(screen.getByRole('link'))).toBe(false);
-        expect(openLink).not.toHaveBeenCalled();
-        ask.mock.calls[0][1]();
-        expect(openLink).toHaveBeenCalledWith(expect.stringContaining('navigraph.com/airport/ENGM'));
-    });
 });
