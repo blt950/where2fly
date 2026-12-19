@@ -8,7 +8,9 @@ Flight destination finder: given a departure or arrival airport, suggests nearby
 - **Frontend:** every page is an Inertia 3 + React 19 page inside a persistent shell (`inertia.blade.php` is the only layout): search forms and results, Top List, Scenery, feedback, account settings, login, register, password reset, the lists pages, and the text pages (changelog, privacy policy, API docs), admin, and the scenery contribution and review forms. The text pages' bodies stay Blade partials in `resources/views/content`, which `ContentController` renders to HTML for `pages/Content.jsx`; edit them there. The map is MapLibre GL (WebGL2) on CARTO basemap tiles.
 - **Frontend layout:** `resources/js/pages` (Inertia pages), `resources/js/components/{shell,map,form,context,host,ui,utils}`, the card components in `resources/js/components`.
 
-Consult the `laravel-13` skill for Laravel 13-specific API/behavior questions (post-dates training data), and the `run-where2fly` skill to build/run the app, take screenshots, or run the PHP test suite.
+Consult the `laravel-13` skill for Laravel 13-specific API/behavior questions (post-dates training data), and the `run-where2fly` skill to build/run the app, take screenshots, or run the tests.
+
+Use the `vatsim-apis` skill only when writing or debugging code that fetches from VATSIM's APIs, or when fetching live data from them; other VATSIM-related work (scoring, UI, text) doesn't need it. It isn't in this repo: it syncs from the maintainer's claude.ai account (My Uploads), so update it there. Without it, the docs are at https://vatsim.dev.
 
 ## The map (MapLibre GL)
 
