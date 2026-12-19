@@ -2,7 +2,16 @@
 
 ## Status (2026-12-19)
 
-Steps 0–4 are done. The app runs in efbX DevEnv on PC and iPad against QA, and efbX accepts the remote loader, so no bundled build is needed. `npm run efbx:package` makes the zip. Left: the changelog, the umami ID, the website release, then submitting the zip.
+Steps 0–4 are done. The app runs in efbX DevEnv on PC and iPad, and efbX accepts the remote loader, so no bundled build is needed.
+
+Left to do:
+
+1. Create the umami site and set `UMAMI_WEBSITE_ID_EFBX` in production.
+2. Write the changelog.
+3. Merge and release the website, with the image rebuild (Apache's headers module) and the migrations.
+4. Check that `https://where2fly.today/efbx/boot` answers, then send efbX the zip from `npm run efbx:package` as an update of the published app.
+5. Once it is installed from efbX: check that the login and preferences survive closing the app, which DevEnv can't show.
+6. When the update is out, archive the `efbx-where2fly` repository. Remove the old app's endpoints only when `api_logs` shows no more calls to them.
 
 ### Spike results (2026-12-17, PC and iPad in DevEnv)
 
@@ -13,7 +22,7 @@ Steps 0–4 are done. The app runs in efbX DevEnv on PC and iPad against QA, and
 - The private store answers `404 app_not_installed` in DevEnv, so sign-in and preferences last only until the app closes there. Asked efbX.
 - `target="_blank"` replaces the whole app (known efbX issue). Asked efbX.
 - `openApp('simbrief', false)` switches to efbX's SimBrief app, and our app resumes where it was on return.
-- Decided: outside links stay as they are in efbX until efbX fixes them.
+- Decided: the Windy, Navigraph and SimBrief links are left out in efbX. Other outside links stay until efbX fixes them.
 
 ## Context
 
@@ -31,7 +40,7 @@ This replaces the first version of `efbx_plan.md`. It is now checked against the
 | Pages | Every page appears in EFBX, gated as on the web. Login, Register and Password reset are replaced (step 2) |
 | Sign-in | Device code + QR (RFC 8628 shape), issuing **Sanctum** tokens. Same rights as a web login, dropped after 90 days unused, revocable on /account |
 | SimBrief plan | **Nothing is prefilled.** The plan isn't read at all |
-| SimBrief button | Opens EFBX's own SimBrief app. The route is passed only once EFBX confirms how |
+| SimBrief button | Left out in EFBX, as are Windy and Navigraph |
 | Telemetry | Sentry tagged `client=efbx`; umami under its own website ID |
 | Old EFBX app | **Published.** `/api/config`, `/api/airports*` and the efbx key type stay. Removing them is a later task, outside this plan |
 | Testing inside EFBX | `qa.where2fly.today` runs this branch |
@@ -121,13 +130,9 @@ Everything keys off `X-W2F-App: efbx/<version>`. The website's behaviour doesn't
 ## Step 5: QA, documentation and release
 
 1. Deploy to QA and test in DevEnv on the PC and iPad.
-2. Update `privacy.blade.php` (the EFBX app, umami, Sentry), the changelog, `CLAUDE.md` and `efbx/README.md` (including the licence notes from `SOURCES.md`).
+2. Update `privacy.blade.php` (the EFBX app, umami, Sentry), the changelog, `CLAUDE.md` and `efbx/README.md` (the licence notes from `SOURCES.md` are no longer needed, as no website files are copied).
 3. Release the website first, then submit the zip to EFBX as an update.
 4. Archive `efbx-where2fly` once the update is out. The old endpoints stay; `api_logs` shows when old versions stop calling them.
-
-## What I need from you
-
-- Before step 5: create the umami site for EFBX (its ID goes in `UMAMI_WEBSITE_ID_EFBX`) and deploy the branch to QA.
 
 ## Verification
 
