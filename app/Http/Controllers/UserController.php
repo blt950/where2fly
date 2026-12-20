@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Laravel\Sanctum\PersonalAccessToken;
 use RyanChandler\LaravelCloudflareTurnstile\Rules\Turnstile;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class UserController extends Controller
 {
@@ -39,8 +40,16 @@ class UserController extends Controller
 
         $user = User::create($data);
         if ($user) {
-            event(new Registered($user));
             Auth::login($user);
+
+            // Sends the verification email. The account exists by now, so a mail outage must not look like a failure
+            try {
+                event(new Registered($user));
+            } catch (TransportExceptionInterface $e) {
+                report($e);
+
+                return redirect()->route('front')->with('warning', 'Your account has been created, but we couldn\'t send the verification email. Please try again in a few minutes.');
+            }
 
             return redirect()->route('front')->with('success', 'Your account has been created. Check your email to verify your account.');
         } else {
@@ -116,7 +125,13 @@ class UserController extends Controller
      */
     public function verifyResendEmail(Request $request)
     {
-        $request->user()->sendEmailVerificationNotification();
+        try {
+            $request->user()->sendEmailVerificationNotification();
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+
+            return back()->with('error', 'We couldn\'t send the verification email. Please try again later.');
+        }
 
         return back()->with('success', 'Verification link sent! Check your email to verify your account.');
     }

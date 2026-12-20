@@ -9,8 +9,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\TestCase;
 
 class UserAccountTest extends TestCase
@@ -29,6 +34,23 @@ class UserAccountTest extends TestCase
                 'error-codes' => [],
             ], 200),
         ]);
+    }
+
+    private function breakMail(): void
+    {
+        Mail::extend('broken', fn () => new class extends AbstractTransport
+        {
+            protected function doSend(SentMessage $message): void
+            {
+                throw new TransportException('530 Authentication required');
+            }
+
+            public function __toString(): string
+            {
+                return 'broken';
+            }
+        });
+        config(['mail.mailers.broken' => ['transport' => 'broken'], 'mail.default' => 'broken']);
     }
 
     // -------------------------------------------------------------------------
@@ -61,6 +83,28 @@ class UserAccountTest extends TestCase
 
         $response->assertRedirect(route('front'));
         $this->assertDatabaseHas('users', ['username' => 'testuser']);
+    }
+
+    public function test_registration_survives_a_mail_outage(): void
+    {
+        $this->fakeTurnstile();
+        $this->breakMail();
+
+        $this->post('/register', [
+            'username' => 'testuser',
+            'email' => 'testuser@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'cf-turnstile-response' => 'DUMMY',
+            'privacy_policy' => '1',
+        ])->assertRedirect(route('front'))->assertSessionHas('warning');
+
+        $this->assertAuthenticatedAs(User::firstWhere('username', 'testuser'));
+
+        // The page then offers to send it again, which says so when that fails too
+        Auth::forgetGuards();
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('alerts.verification.email', 'testuser@example.com'));
+        $this->post(route('verification.send'))->assertRedirect()->assertSessionHas('error');
     }
 
     public function test_registration_fails_with_short_password(): void
