@@ -65,6 +65,28 @@ describe('useDrawerStop', () => {
         expect(wide.result.current.stop).toBe('half');
     });
 
+    it('puts the drawer back where it was when the card closes, also after switching airports', () => {
+        const { result, rerender } = mount({ Page: Kept });
+        const show = (selectedCard) => rerender({ mode: 'sheet', Page: Kept, sceneVersion: 1, selectedCard });
+        act(() => result.current.setStop('full'));
+
+        show(7);
+        show(8);
+        expect(result.current.stop).toBe('half');
+
+        show(null);
+        expect(result.current.stop).toBe('full');
+    });
+
+    it('does not carry that over to another page opened from the card', () => {
+        const { result, rerender } = mount({ Page: Kept });
+        act(() => result.current.setStop('full'));
+        rerender({ mode: 'sheet', Page: Kept, sceneVersion: 1, selectedCard: 7 });
+
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 2, selectedCard: null });
+        expect(result.current.stop).toBe('half');
+    });
+
     it('keeps results as the search left the drawer, raised or half, but never collapsed', () => {
         const { result, rerender } = mount();
         act(() => result.current.setStop('full'));

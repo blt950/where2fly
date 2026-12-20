@@ -20,20 +20,32 @@ export const useDrawerStop = ({ mode, Page, sceneVersion, selectedCard }) => {
     // A new page, or new content on the same page (results after a search from a raised form,
     // another filter), starts at the page's own stop; so does a new layout (turning the phone)
     const [settledPage, setSettledPage] = useState({ Page, sceneVersion, mode });
-    if (Page !== settledPage.Page || sceneVersion !== settledPage.sceneVersion || mode !== settledPage.mode) {
+    const [settledFor, setSettledFor] = useState(null);
+    const [stopBefore, setStopBefore] = useState(null);
+    const newPage = Page !== settledPage.Page || sceneVersion !== settledPage.sceneVersion;
+
+    if (newPage || mode !== settledPage.mode) {
         setSettledPage({ Page, sceneVersion, mode });
+        if (newPage) {
+            setStopBefore(null);
+        }
         if (compact) {
             setStop((current) => settleTo(preferred, current));
         }
-    }
-
-    // Selecting an airport settles the drawer at half: the card shows, and so does the airport on
-    // the map (a search box raises the drawer fully, which would leave the map hidden)
-    const [settledFor, setSettledFor] = useState(null);
-    if (selectedCard !== settledFor) {
+    } else if (selectedCard !== settledFor) {
+        // An airport settles the drawer at half, so the map shows it too; closing its card puts the
+        // drawer back. Only once a new page has settled, so it's never the old page's stop.
         setSettledFor(selectedCard);
         if (compact && selectedCard) {
+            if (!settledFor) {
+                setStopBefore(stop);
+            }
             setStop('half');
+        } else if (compact && stopBefore) {
+            setStop(stopBefore);
+        }
+        if (!selectedCard) {
+            setStopBefore(null);
         }
     }
 
