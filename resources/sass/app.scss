@@ -1,4 +1,5 @@
 @use 'sass:color';
+@use 'sass:map';
 
 /*
 * Fonts: WOFF2, converted from the TTFs beside them (kept as the source; the map glyphs are built from one)
@@ -119,12 +120,12 @@ main{
     // Tablets: .container is centred at a fixed width, so the title and the API docs match it
     .page-title, #markdown{
         @include media-breakpoint-only(md) {
-            max-width: map-get($container-max-widths, md);
+            max-width: map.get($container-max-widths, md);
             margin-inline: auto;
         }
 
         @include media-breakpoint-only(lg) {
-            max-width: map-get($container-max-widths, lg);
+            max-width: map.get($container-max-widths, lg);
             margin-inline: auto;
         }
     }
