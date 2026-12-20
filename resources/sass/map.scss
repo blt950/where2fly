@@ -333,6 +333,13 @@
         pointer-events: auto;
     }
 
+    // The arrow points at the header's links, which only the wide layout has
+    a {
+        @include media-breakpoint-up(xl) {
+            display: none;
+        }
+    }
+
     i {
         line-height: inherit;
     }
