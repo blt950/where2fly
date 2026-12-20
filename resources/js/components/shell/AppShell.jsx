@@ -107,7 +107,7 @@ const AppShell = ({ children }) => {
 
                         {wide && <div ref={setWideSlot} className="shell-wide" scroll-region=""></div>}
 
-                        {Page?.showMapHint !== false && !wide && <MapHint />}
+                        {Page?.showMapHint !== false && !wide && !cardsOpen && <MapHint />}
                         <Footer />
                     </div>
                 </div>

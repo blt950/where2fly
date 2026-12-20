@@ -110,9 +110,27 @@ body.shell-compact {
         right: 0.75rem;
     }
 
-    .map-reveal,
-    .hint {
+    .map-reveal {
         display: none;
+    }
+
+    // Tablets only: a phone's strip of map is too small for it. Clear of the map's buttons, and
+    // without the arrow, as Login is in "More" here.
+    .hint {
+        top: calc(#{$header-height} + 0.75rem);
+        left: 0.75rem;
+        right: auto;
+        width: auto;
+        max-width: min(30rem, calc(100% - 4.75rem));
+        background: rgba($secondary, 0.92);
+
+        &::after {
+            display: none;
+        }
+
+        @include media-breakpoint-down(md) {
+            display: none;
+        }
     }
 
     // The layers panel opens to the left of the button column, level with its button, so the ⓘ below
@@ -399,6 +417,10 @@ body.shell-compact.shell-side {
 
     .drawer-content {
         height: 100%;
+    }
+
+    .hint {
+        display: none;
     }
 
     .map-controls {

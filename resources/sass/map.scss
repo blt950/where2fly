@@ -323,8 +323,23 @@
     color: $gray-200;
     border: 1px solid $gray-500;
 
-    @include media-breakpoint-down(xl) { 
-        display: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+
+    // Taps beside these still go to the map
+    a,
+    button {
+        pointer-events: auto;
+    }
+
+    i {
+        line-height: inherit;
+    }
+
+    .btn-close {
+        flex: none;
+        margin-left: auto;
     }
 
     &::after {

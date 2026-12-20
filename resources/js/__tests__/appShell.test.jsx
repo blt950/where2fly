@@ -220,6 +220,15 @@ describe('AppShell', () => {
             back.mockRestore();
         });
 
+        it('hides the map hint, which would lie over its card', () => {
+            visit('/scenery');
+            const { queryByTestId } = render(<AppShell><OtherPage {...page.props} /></AppShell>);
+            expect(queryByTestId('hint')).not.toBeNull();
+
+            act(() => mapProps.actions.setShowAirportIdCard(7));
+            expect(queryByTestId('hint')).toBeNull();
+        });
+
         it('is the same selection pages get from the shell context', () => {
             let shell;
             const Probe = () => { shell = useShellMap(); return null; };

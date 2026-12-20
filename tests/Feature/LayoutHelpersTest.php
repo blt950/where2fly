@@ -35,11 +35,13 @@ class LayoutHelpersTest extends TestCase
     public function test_the_map_hint_follows_the_user_and_the_feedback_hint_is_gone(): void
     {
         $this->get('/scenery')->assertInertia(fn (Assert $page) => $page
-            ->where('mapHint.text', 'Create an account to fill the map with your own scenery list.'));
+            ->where('mapHint.text', 'Create an account to fill the map with your own scenery list.')
+            ->where('mapHint.link.href', '/register'));
 
         $user = User::factory()->create(['feedback_last_read_number' => null]);
         $this->actingAs($user)->get('/scenery')->assertInertia(fn (Assert $page) => $page
-            ->where('mapHint.text', 'Create a scenery list to fill the map with your own data.'));
+            ->where('mapHint.text', 'Create a scenery list to fill the map with your own data.')
+            ->where('mapHint.link.href', '/lists/create'));
 
         UserList::create(['name' => 'Mine', 'user_id' => $user->id, 'public' => false, 'color' => '#fff']);
         $this->actingAs($user)->get('/scenery')->assertInertia(fn (Assert $page) => $page->where('mapHint', null));
