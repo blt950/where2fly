@@ -92,17 +92,13 @@ class UserController extends Controller
     }
 
     /**
-     * Verification process: Show a verification notice to the user based on the previous URL
+     * Verification process: Where the pages that need a verified email send everyone else
      *
      * @return Response
      */
-    public function verifyNotice(Request $request)
+    public function verifyNotice()
     {
-        if ($request->session()->previousUrl() === route('register')) {
-            return redirect()->route('front')->with('success', 'Your account has been created. Check your email to verify your account.');
-        } else {
-            return redirect()->route('front')->with('error', 'Please verify your account first.');
-        }
+        return redirect()->route('front')->with('error', 'Please verify your account first.');
     }
 
     /**

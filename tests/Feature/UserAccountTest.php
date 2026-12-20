@@ -85,6 +85,15 @@ class UserAccountTest extends TestCase
         $this->assertDatabaseHas('users', ['username' => 'testuser']);
     }
 
+    public function test_an_unverified_user_is_asked_to_verify_also_right_after_registering(): void
+    {
+        $this->get('/register')->assertOk();
+        $this->actingAs(User::factory()->unverified()->create());
+
+        $this->get('/lists/create')->assertRedirect(route('verification.notice'));
+        $this->get(route('verification.notice'))->assertRedirect(route('front'))->assertSessionHas('error')->assertSessionMissing('success');
+    }
+
     public function test_registration_survives_a_mail_outage(): void
     {
         $this->fakeTurnstile();
