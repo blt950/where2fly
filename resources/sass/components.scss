@@ -280,6 +280,22 @@
     }
 }
 
+// The same dot after a menu item's text, where there is no icon to pin it to
+.unread-label::after {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+    background-color: $primary;
+    border-radius: 50%;
+}
+
+.active > .unread-label::after {
+    background-color: currentcolor;
+}
+
 u-tab {
     color: $primary;
     background: $secondary;

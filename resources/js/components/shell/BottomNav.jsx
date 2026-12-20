@@ -31,7 +31,9 @@ const BottomNav = ({ onNavigate }) => {
                     <span>More</span>
                 </button>
                 <ul className="dropdown-menu dropdown-menu-end">
-                    {menuItem(feedback, `${feedback.label}${feedback.unread ? ' (new)' : ''}`)}
+                    {menuItem(feedback, feedback.unread
+                        ? <span className="unread-label">{feedback.label}<span className="visually-hidden"> (new)</span></span>
+                        : feedback.label)}
                     {account && account.items.map((item) => menuItem(item, {
                         settings: `${item.label} (${account.label})`,
                         admin: `${item.label}${account.notifications ? ` (${account.notifications})` : ''}`,
