@@ -32,4 +32,17 @@ describe('BottomNav', () => {
         expect(container.querySelector('.unread-label')).toBeNull();
         expect(screen.getByRole('link').textContent).toBe('Feedback');
     });
+
+    it('marks Admin the same way while there is something to review', () => {
+        const account = (notifications) => ({ label: 'me', notifications, items: [{ key: 'admin', label: 'Admin', href: '/admin', shell: true }] });
+        nav = { ...navWith(false), account: account(1) };
+        const { rerender } = render(<BottomNav />);
+
+        expect(screen.getByText('Admin').className).toBe('unread-label');
+
+        nav = { ...navWith(false), account: account(0) };
+        rerender(<BottomNav />);
+
+        expect(screen.getByText('Admin').className).not.toContain('unread-label');
+    });
 });

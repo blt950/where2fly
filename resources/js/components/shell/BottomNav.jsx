@@ -2,6 +2,9 @@ import { usePage } from '@inertiajs/react';
 
 import NavItem from './NavItem';
 
+// A yellow dot after the label; `detail` is what screen readers hear instead
+const withDot = (label, detail) => <span className="unread-label">{label}<span className="visually-hidden"> ({detail})</span></span>;
+
 // The compact layout's navigation, from NavigationHelper (`nav`). `onNavigate` lets the shell bring a
 // collapsed drawer back, even for the page already open
 const BottomNav = ({ onNavigate }) => {
@@ -31,12 +34,10 @@ const BottomNav = ({ onNavigate }) => {
                     <span>More</span>
                 </button>
                 <ul className="dropdown-menu dropdown-menu-end">
-                    {menuItem(feedback, feedback.unread
-                        ? <span className="unread-label">{feedback.label}<span className="visually-hidden"> (new)</span></span>
-                        : feedback.label)}
+                    {menuItem(feedback, feedback.unread ? withDot(feedback.label, 'new') : feedback.label)}
                     {account && account.items.map((item) => menuItem(item, {
                         settings: `${item.label} (${account.label})`,
-                        admin: `${item.label}${account.notifications ? ` (${account.notifications})` : ''}`,
+                        admin: account.notifications ? withDot(item.label, `${account.notifications} to review`) : item.label,
                     }[item.key] ?? item.label))}
                     {login && menuItem(login)}
                     <li><hr className="dropdown-divider" /></li>
