@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
-import { getHost } from '../components/host/host'
 
+import { getHost } from '../components/host/host';
 import { useShellMap } from '../components/shell/ShellMapContext';
 import { withSelectedAirport } from '../components/shell/selection';
 import Flag from '../components/ui/Flag';

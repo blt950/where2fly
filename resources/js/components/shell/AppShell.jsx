@@ -38,6 +38,7 @@ const AppShell = ({ children }) => {
     const mode = useLayoutMode();
     const compact = mode !== 'panel';
     const cardsOpen = Boolean(state.showAirportIdCard);
+    const cardsInDrawer = compact && cardsOpen;
     const { stop, setStop, raiseDrawer, raiseCard, openDrawerFully, onBackgroundClick } = useDrawerStop({
         mode, Page, sceneVersion: state.sceneVersion, selectedCard: state.showAirportIdCard ?? null,
     });
@@ -96,8 +97,8 @@ const AppShell = ({ children }) => {
 
                 <div className="d-flex flex-row shell-stage">
                     <Drawer mode={mode} stop={stop} onStopChange={setStop} onCoverChange={onCoverChange}
-                        cardsOpen={compact && cardsOpen}
-                        cards={<div ref={setCardSlot} className="drawer-cards" hidden={!compact || !cardsOpen}></div>}>
+                        cardsOpen={cardsInDrawer}
+                        cards={<div ref={setCardSlot} className="drawer-cards" hidden={!cardsInDrawer}></div>}>
                         <div className="drawer-page">
                             <Alerts notices={notices} />
                             {children}

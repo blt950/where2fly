@@ -1,5 +1,3 @@
-@use 'sass:map';
-
 // The Inertia shell's compact layout (below xl): a full-screen map, the panel as a drawer over
 // it, and a bottom tab bar. Everything is scoped to body.shell-compact, so the wide layout is
 // untouched. Several rules out-specify the "let the page scroll" phone rules in app.scss.
@@ -374,18 +372,9 @@ body.shell-compact {
         background: transparent;
     }
 
-    // On tablets the cards keep to the pages' .container width, and the tabs line up with them
     .card-tabs,
     .popup-card {
-        margin-inline: auto;
-
-        @include media-breakpoint-only(md) {
-            max-width: map.get($container-max-widths, md);
-        }
-
-        @include media-breakpoint-only(lg) {
-            max-width: map.get($container-max-widths, lg);
-        }
+        @include tablet-container;
     }
 }
 

@@ -43,6 +43,7 @@ const OtherPage = () => null;
 // visit keeps them
 const visit = (url, props = {}) => { page = { url, props }; };
 const last = () => mapViewRenders.at(-1);
+const handle = () => document.querySelector('.drawer-handle').getAttribute('aria-label');
 
 // jsdom answers media queries for a fixed 1024px window, which is the drawer layout
 const resizeTo = (width) => vi.stubGlobal('matchMedia', (query) => ({
@@ -78,8 +79,7 @@ describe('AppShell', () => {
     it('brings a collapsed drawer back for a new alert, once', () => {
         resizeTo(1199);
         visit('/scenery', { alerts: { messages: [] } });
-        const { container, rerender } = render(<AppShell><OtherPage /></AppShell>);
-        const handle = () => container.querySelector('.drawer-handle').getAttribute('aria-label');
+        const { rerender } = render(<AppShell><OtherPage /></AppShell>);
         const collapse = () => act(() => mapProps.onBackgroundClick());
         collapse();
         expect(handle()).toContain('collapsed');
@@ -101,8 +101,7 @@ describe('AppShell', () => {
         ListsPage.drawer = 'full';
         resizeTo(1199);
         visit('/lists');
-        const { container, rerender } = render(<AppShell><ListsPage /></AppShell>);
-        const handle = () => container.querySelector('.drawer-handle').getAttribute('aria-label');
+        const { rerender } = render(<AppShell><ListsPage /></AppShell>);
         const go = (url) => { visit(url); rerender(<AppShell><ListsPage /></AppShell>); };
         expect(handle()).toContain('fully open');
         act(() => mapProps.onBackgroundClick());

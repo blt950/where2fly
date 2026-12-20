@@ -6,7 +6,7 @@ export const COMPACT_QUERY = '(max-width: 1199.98px)';
 
 // A phone on its side: too short for a sheet over the map (header, handle, tabs and nav took 250
 // of 390px), so the drawer docks to the left at full height instead
-export const SIDE_QUERY = '(max-width: 1199.98px) and (orientation: landscape) and (max-height: 500px)';
+export const SIDE_QUERY = `${COMPACT_QUERY} and (orientation: landscape) and (max-height: 500px)`;
 
 const useMedia = (query) => {
     const [matches, setMatches] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(query).matches === true);

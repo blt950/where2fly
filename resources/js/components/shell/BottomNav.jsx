@@ -32,7 +32,7 @@ const BottomNav = ({ onNavigate, onSearchOpened }) => {
         <nav className="bottom-nav" aria-label="Main">
             {main.map((item) => (
                 <NavItem key={item.key} item={item} className="bottom-nav-tab" onClick={onNavigate}
-                    {...(item.key === 'search' ? { onSuccess: onSearchOpened } : {})}>
+                    onSuccess={item.key === 'search' ? onSearchOpened : undefined}>
                     <i className={`fa-sharp ${item.icon}`} aria-hidden="true"></i>
                     <span>{item.label}</span>
                 </NavItem>

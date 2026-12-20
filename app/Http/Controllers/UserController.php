@@ -39,22 +39,18 @@ class UserController extends Controller
         ], ['username.not_regex' => 'The username can\'t contain an @.']);
 
         $user = User::create($data);
-        if ($user) {
-            Auth::login($user);
+        Auth::login($user);
 
-            // Sends the verification email. The account exists by now, so a mail outage must not look like a failure
-            try {
-                event(new Registered($user));
-            } catch (TransportExceptionInterface $e) {
-                report($e);
+        // Sends the verification email. The account exists by now, so a mail outage must not look like a failure
+        try {
+            event(new Registered($user));
+        } catch (TransportExceptionInterface $e) {
+            report($e);
 
-                return redirect()->route('front')->with('warning', 'Your account has been created, but we couldn\'t send the verification email. Please try again in a few minutes.');
-            }
-
-            return redirect()->route('front')->with('success', 'Your account has been created. Check your email to verify your account.');
-        } else {
-            return redirect()->route('front')->with('error', 'An error occurred while creating your account. Please try again later.');
+            return redirect()->route('front')->with('warning', 'Your account has been created, but we couldn\'t send the verification email. Please try again in a few minutes.');
         }
+
+        return redirect()->route('front')->with('success', 'Your account has been created. Check your email to verify your account.');
     }
 
     /**

@@ -46,6 +46,17 @@
 
 @import 'variables';
 @import 'bootstrap/scss/bootstrap';
+
+// On tablets .container is centred at a fixed width; this lines up what sits outside one
+@mixin tablet-container {
+    @each $breakpoint in (md, lg) {
+        @include media-breakpoint-only($breakpoint) {
+            max-width: map.get($container-max-widths, $breakpoint);
+            margin-inline: auto;
+        }
+    }
+}
+
 @import "fontawesome/fontawesome.scss";
 @import "fontawesome/sharp-solid.scss";
 @import "fontawesome/sharp-regular.scss";
@@ -117,17 +128,8 @@ main{
         }
     }
 
-    // Tablets: .container is centred at a fixed width, so the title and the API docs match it
     .page-title, #markdown{
-        @include media-breakpoint-only(md) {
-            max-width: map.get($container-max-widths, md);
-            margin-inline: auto;
-        }
-
-        @include media-breakpoint-only(lg) {
-            max-width: map.get($container-max-widths, lg);
-            margin-inline: auto;
-        }
+        @include tablet-container;
     }
 
     .container{
