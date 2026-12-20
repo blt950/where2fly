@@ -32,10 +32,10 @@ class NavigationHelper
             'label' => $user->username,
             'notifications' => (int) View::shared('hasNotifications', 0),
             'items' => array_values(array_filter([
-                self::link('settings', 'Settings', self::path('user.account'), null, ['user.account'], shell: true),
-                self::link('lists', 'My Lists', self::path('list.index'), null, ['list.*'], shell: true),
-                $user->can('showAdmin', $user::class) ? self::link('admin', 'Admin', self::path('admin'), null, ['admin'], shell: true) : null,
-                self::link('logout', 'Logout', self::path('user.logout'), null, []),
+                self::link('settings', 'Settings', self::path('user.account'), 'fa-gear', ['user.account'], shell: true),
+                self::link('lists', 'My Lists', self::path('list.index'), 'fa-clipboard-list', ['list.*'], shell: true),
+                $user->can('showAdmin', $user::class) ? self::link('admin', 'Admin', self::path('admin'), 'fa-shield-halved', ['admin'], shell: true) : null,
+                self::link('logout', 'Logout', self::path('user.logout'), 'fa-right-from-bracket', []),
             ])),
         ] : null;
 

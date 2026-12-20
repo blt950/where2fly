@@ -1,9 +1,18 @@
 import { usePage } from '@inertiajs/react';
 
 import NavItem from './NavItem';
+import { assetUrl } from '../host/host';
 
 // A yellow dot after the label; `detail` is what screen readers hear instead
 const withDot = (label, detail) => <span className="unread-label">{label}<span className="visually-hidden"> ({detail})</span></span>;
+
+// An empty one keeps the labels in line. Brand icons (external) bring their own style class.
+const MenuIcon = ({ item }) => (
+    <span className="menu-icon" aria-hidden="true">
+        {item.key === 'donate' && <img src={assetUrl('/img/kofi_symbol.svg')} alt="" />}
+        {item.icon && <i className={item.external ? item.icon : `fa-sharp ${item.icon}`}></i>}
+    </span>
+);
 
 // The compact layout's navigation, from NavigationHelper (`nav`). `onNavigate` lets the shell bring a
 // collapsed drawer back, even for the page already open
@@ -12,7 +21,9 @@ const BottomNav = ({ onNavigate }) => {
 
     const menuItem = (item, label = item.label) => (
         <li key={item.key}>
-            <NavItem item={item} className={`dropdown-item${item.active ? ' active' : ''}`} onClick={onNavigate}>{label}</NavItem>
+            <NavItem item={item} className={`dropdown-item${item.active ? ' active' : ''}`} onClick={onNavigate}>
+                <MenuIcon item={item} />{label}
+            </NavItem>
         </li>
     );
 

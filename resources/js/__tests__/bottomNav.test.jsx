@@ -33,6 +33,24 @@ describe('BottomNav', () => {
         expect(screen.getByRole('link').textContent).toBe('Feedback');
     });
 
+    it('shows each item\'s own icon, hidden from screen readers', () => {
+        nav = {
+            ...navWith(false),
+            community: [
+                { key: 'discord', label: 'Discord', href: 'https://discord.test', icon: 'fab fa-discord', external: true },
+                { key: 'donate', label: 'Buy me a coffee', href: 'https://ko-fi.test', icon: null, external: true },
+            ],
+        };
+        nav.feedback.icon = 'fa-message';
+        render(<BottomNav />);
+        const icon = (label) => screen.getByText(label).closest('a').querySelector('.menu-icon');
+
+        expect(icon('Feedback').querySelector('i').className).toBe('fa-sharp fa-message');
+        expect(icon('Discord').querySelector('i').className).toBe('fab fa-discord');
+        expect(icon('Buy me a coffee').querySelector('img').getAttribute('src')).toBe('/img/kofi_symbol.svg');
+        expect(icon('Feedback').getAttribute('aria-hidden')).toBe('true');
+    });
+
     it('marks Admin the same way while there is something to review', () => {
         const account = (notifications) => ({ label: 'me', notifications, items: [{ key: 'admin', label: 'Admin', href: '/admin', shell: true }] });
         nav = { ...navWith(false), account: account(1) };
