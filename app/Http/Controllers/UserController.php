@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Laravel\Sanctum\PersonalAccessToken;
 use RyanChandler\LaravelCloudflareTurnstile\Rules\Turnstile;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class UserController extends Controller
 {
@@ -38,14 +39,18 @@ class UserController extends Controller
         ], ['username.not_regex' => 'The username can\'t contain an @.']);
 
         $user = User::create($data);
-        if ($user) {
-            event(new Registered($user));
-            Auth::login($user);
+        Auth::login($user);
 
-            return redirect()->route('front')->with('success', 'Your account has been created. Check your email to verify your account.');
-        } else {
-            return redirect()->route('front')->with('error', 'An error occurred while creating your account. Please try again later.');
+        // Sends the verification email. The account exists by now, so a mail outage must not look like a failure
+        try {
+            event(new Registered($user));
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+
+            return redirect()->route('front')->with('warning', 'Your account has been created, but we couldn\'t send the verification email. Please try again in a few minutes.');
         }
+
+        return redirect()->route('front')->with('success', 'Your account has been created. Check your email to verify your account.');
     }
 
     /**
@@ -83,17 +88,13 @@ class UserController extends Controller
     }
 
     /**
-     * Verification process: Show a verification notice to the user based on the previous URL
+     * Verification process: Where the pages that need a verified email send everyone else
      *
      * @return Response
      */
-    public function verifyNotice(Request $request)
+    public function verifyNotice()
     {
-        if ($request->session()->previousUrl() === route('register')) {
-            return redirect()->route('front')->with('success', 'Your account has been created. Check your email to verify your account.');
-        } else {
-            return redirect()->route('front')->with('error', 'Please verify your account first.');
-        }
+        return redirect()->route('front')->with('error', 'Please verify your account first.');
     }
 
     /**
@@ -116,7 +117,13 @@ class UserController extends Controller
      */
     public function verifyResendEmail(Request $request)
     {
-        $request->user()->sendEmailVerificationNotification();
+        try {
+            $request->user()->sendEmailVerificationNotification();
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+
+            return back()->with('error', 'We couldn\'t send the verification email. Please try again later.');
+        }
 
         return back()->with('success', 'Verification link sent! Check your email to verify your account.');
     }

@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 
 import CrashFeedback from '../components/feedback/CrashFeedback';
-import PageTitle from '../components/ui/PageTitle';
+import ErrorIcon from '../components/ui/ErrorIcon';
 
 const MESSAGES = {
     403: ['Not allowed', 'You don\'t have access to this page.'],
@@ -19,12 +19,17 @@ const ErrorPage = ({ status, sentryEventId = null }) => {
     return (
         <>
             <Head title={title} />
-            <PageTitle title={title} subtitle={`Error ${status}`} />
 
-            <div className="container">
+            <div className="container error-page">
+                <ErrorIcon status={status} />
+
+                <h1 className="error-headline">
+                    <span className="error-code">{status}</span>
+                    <span>{title}</span>
+                </h1>
                 <p>{message}</p>
-                <Link href={route('front')} className="btn btn-outline-primary">
-                    <i className="fa-sharp fa-search" aria-hidden="true"></i> Find a destination
+                <Link href={route('front')} className="btn btn-primary">
+                    <i className="fa-sharp fa-search" aria-hidden="true"></i> Go to search
                 </Link>
 
                 {status === 500 && <CrashFeedback eventId={sentryEventId} />}

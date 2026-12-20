@@ -65,6 +65,74 @@ describe('useDrawerStop', () => {
         expect(wide.result.current.stop).toBe('half');
     });
 
+    it('puts the drawer back where it was when the card closes, also after switching airports', () => {
+        const { result, rerender } = mount({ Page: Kept });
+        const show = (selectedCard) => rerender({ mode: 'sheet', Page: Kept, sceneVersion: 1, selectedCard });
+        act(() => result.current.setStop('full'));
+
+        show(7);
+        show(8);
+        expect(result.current.stop).toBe('half');
+
+        show(null);
+        expect(result.current.stop).toBe('full');
+    });
+
+    it('shows the page when its own nav link closes a card opened over a collapsed drawer', () => {
+        const { result, rerender } = mount();
+        act(() => result.current.onBackgroundClick());
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: 7 });
+
+        act(() => result.current.raiseDrawer());
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('half');
+    });
+
+    it('brings a collapsed card back at half on any page, and still restores the stop before it', () => {
+        const { result, rerender } = mount({ Page: Text });
+        act(() => result.current.onBackgroundClick());
+        rerender({ mode: 'sheet', Page: Text, sceneVersion: 1, selectedCard: 7 });
+        act(() => result.current.onBackgroundClick());
+
+        act(() => result.current.raiseCard());
+        expect(result.current.stop).toBe('half');
+
+        rerender({ mode: 'sheet', Page: Text, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('peek');
+    });
+
+    it('leaves the drawer alone between the search form\'s tabs', () => {
+        const Flights = () => null;
+        const Arrival = () => null;
+        Flights.drawerGroup = Arrival.drawerGroup = 'search';
+        const { result, rerender } = mount({ Page: Arrival });
+        act(() => result.current.setStop('full'));
+
+        rerender({ mode: 'sheet', Page: Flights, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('full');
+
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('half');
+    });
+
+    it('opens fully on request, also while the card it closes has yet to go', () => {
+        const { result, rerender } = mount();
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: 7 });
+
+        act(() => result.current.openDrawerFully());
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('full');
+    });
+
+    it('does not carry that over to another page opened from the card', () => {
+        const { result, rerender } = mount({ Page: Kept });
+        act(() => result.current.setStop('full'));
+        rerender({ mode: 'sheet', Page: Kept, sceneVersion: 1, selectedCard: 7 });
+
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 2, selectedCard: null });
+        expect(result.current.stop).toBe('half');
+    });
+
     it('keeps results as the search left the drawer, raised or half, but never collapsed', () => {
         const { result, rerender } = mount();
         act(() => result.current.setStop('full'));

@@ -14,15 +14,20 @@ const near = (a, b) => Math.abs(a - b) < 0.0005;
 const isUsablePosition = (lat, lon) => Math.abs(lat) <= 90 && Math.abs(lon) <= 180
     && !(near(lat, 0) && (near(lon, 0) || near(lon, 90)));
 
-// Our own config.json (efbX fills it in) names the app's folder, half of the private store's key
-export const loadAppFolder = async (mainUrl, fetchImpl = fetch) => {
+// The app's folder, half of the private store's key: the name in our config.json (efbX fills it in),
+// then the one we run from. In DevEnv only the second is right: it has an `efbx_dev_` prefix.
+export const loadAppFolders = async (mainUrl, fetchImpl = fetch) => {
+    const folders = [decodeURIComponent(new URL(mainUrl).pathname.split('/').at(-2) ?? '')];
+
     try {
         const config = await (await fetchImpl(new URL('json/config.json', mainUrl), { cache: 'no-store' })).json();
 
-        return config.appfolder ?? config.appFolder ?? null;
+        folders.unshift(config.appfolder ?? config.appFolder);
     } catch {
-        return null;
+        // The address alone will do
     }
+
+    return [...new Set(folders.filter(Boolean))];
 };
 
 // The other half. The same read as efbX's own getUserID()
@@ -55,10 +60,24 @@ const memoryStore = () => {
     };
 };
 
-// Without a user or folder, the sign-in and preferences last until the app closes
-export const openStore = ({ appFolder, userId, fetchImpl }) => (appFolder && userId
-    ? createPrivateStore({ appFolder, userId, ...(fetchImpl ? { fetchImpl } : {}) })
-    : memoryStore());
+// efbX's answer for a folder it doesn't know
+const UNKNOWN_FOLDER = 'app_not_installed';
+
+// The store of the first folder efbX knows. Without one, or without a user, the sign-in and
+// preferences last until the app closes.
+export const openStore = async ({ appFolders, userId, fetchImpl }) => {
+    for (const appFolder of userId ? appFolders : []) {
+        const store = createPrivateStore({ appFolder, userId, ...(fetchImpl ? { fetchImpl } : {}) });
+        const error = await store.get('token').then(() => null, (reason) => reason);
+
+        // Any other error may pass, and the folder is right
+        if (error?.message !== UNKNOWN_FOLDER) { return store; }
+    }
+
+    console.warn('[w2f] efbX has no private store for this app, so nothing is kept after it closes:', { appFolders, userFound: Boolean(userId) });
+
+    return memoryStore();
+};
 
 export const createShell = (win = window) => {
     const read = (reader) => {

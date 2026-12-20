@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 
+import { getHost } from '../components/host/host';
 import { useShellMap } from '../components/shell/ShellMapContext';
 import { withSelectedAirport } from '../components/shell/selection';
 import Flag from '../components/ui/Flag';
@@ -32,12 +33,14 @@ const SearchActions = ({ query }) => (
             onClick={() => router.post(route('search.edit'), query)}>
             <i className="fa-sharp fa-pencil"></i> Edit filters
         </button>
-        <button id="bookmarkBtn" type="button" className="btn btn-sm btn-outline-warning mb-1" onClick={() => {
-            trackInteraction('Bookmark search');
-            alert('To save these search filters, manually bookmark this page in your browser.');
-        }}>
-            <i className="fa-sharp fa-bookmark"></i> Bookmark search
-        </button>
+        {getHost().name === 'web' && (
+            <button id="bookmarkBtn" type="button" className="btn btn-sm btn-outline-warning mb-1" onClick={() => {
+                trackInteraction('Bookmark search');
+                alert('To save these search filters, manually bookmark this page in your browser.');
+            }}>
+                <i className="fa-sharp fa-bookmark"></i> Bookmark search
+            </button>
+        )}
     </div>
 );
 

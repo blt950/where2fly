@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * The hint over the map, if any, decided once; shell/MapHint.jsx only lays it out, and a page
- * can still opt out of showing it (search results, Top List).
+ * can still opt out of showing it (search results, Top List). `key` is what dismissing remembers.
  */
 class MapHintHelper
 {
@@ -15,11 +15,21 @@ class MapHintHelper
         $user = Auth::user();
 
         if (! $user) {
-            return ['icon' => 'fa-lightbulb-on', 'text' => 'Create an account to fill the map with your own scenery list.'];
+            return [
+                'key' => 'register',
+                'icon' => 'fa-lightbulb-on',
+                'text' => 'Create an account to fill the map with your own scenery list.',
+                'link' => ['label' => 'Register', 'href' => route('register', absolute: false)],
+            ];
         }
 
         if ($user->lists()->doesntExist()) {
-            return ['icon' => 'fa-lightbulb-on', 'text' => 'Create a scenery list to fill the map with your own data.'];
+            return [
+                'key' => 'first-list',
+                'icon' => 'fa-lightbulb-on',
+                'text' => 'Create a scenery list to fill the map with your own data.',
+                'link' => ['label' => 'Create list', 'href' => route('list.create', absolute: false)],
+            ];
         }
 
         return null;

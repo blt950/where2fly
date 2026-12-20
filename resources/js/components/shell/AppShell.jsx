@@ -38,18 +38,18 @@ const AppShell = ({ children }) => {
     const mode = useLayoutMode();
     const compact = mode !== 'panel';
     const cardsOpen = Boolean(state.showAirportIdCard);
-    const { stop, setStop, raiseDrawer, onBackgroundClick } = useDrawerStop({
+    const cardsInDrawer = compact && cardsOpen;
+    const { stop, setStop, raiseDrawer, raiseCard, openDrawerFully, onBackgroundClick } = useDrawerStop({
         mode, Page, sceneVersion: state.sceneVersion, selectedCard: state.showAirportIdCard ?? null,
     });
 
-    // Selecting an airport also brings a collapsed drawer back, even the airport already selected,
-    // whose URL (and so card) doesn't change
+    // Selecting the airport already selected changes no card, so a collapsed drawer is brought back
+    // here. A new one's card does it itself, once useDrawerStop has noted where the drawer was.
     const select = useCallback((icao) => {
-        if (icao) {
-            raiseDrawer();
+        if (!selectInUrl(icao) && icao) {
+            raiseCard();
         }
-        selectInUrl(icao);
-    }, [raiseDrawer, selectInUrl]);
+    }, [raiseCard, selectInUrl]);
     const mapActions = useMemo(() => ({ ...actions, setFocusAirport: select }), [actions, select]);
     const { getInsets, onCoverChange, registerCards, registerFooter, registerHeader, mapRef } = useMapInsets(mode);
     const [cardSlot, setCardSlot] = useState(null);
@@ -74,6 +74,16 @@ const AppShell = ({ children }) => {
 
     const { notices, onAirportNotFound } = useMissingAirport(page.component, state.focusAirport);
 
+    // An alert in a collapsed drawer would go unseen. Every answer from the server brings a new
+    // `messages`, while selecting an airport keeps it, so one message raises the drawer only once.
+    const messages = page.props.alerts?.messages;
+    const notice = notices[0]?.text;
+    useEffect(() => {
+        if (messages?.length || notice) {
+            raiseDrawer();
+        }
+    }, [messages, notice, raiseDrawer]);
+
     const shellMap = useMemo(() => ({
         focusAirport: state.focusAirport,
         setFocusAirport: select,
@@ -86,13 +96,13 @@ const AppShell = ({ children }) => {
                 <Menu />
 
                 <div className="d-flex flex-row shell-stage">
-                    <Drawer mode={mode} stop={stop} onStopChange={setStop} onCoverChange={onCoverChange}>
-                        {/* Kept mounted while the cards show, so the page keeps its state and scroll */}
-                        <div className="drawer-page" hidden={compact && cardsOpen}>
+                    <Drawer mode={mode} stop={stop} onStopChange={setStop} onCoverChange={onCoverChange}
+                        cardsOpen={cardsInDrawer}
+                        cards={<div ref={setCardSlot} className="drawer-cards" hidden={!cardsInDrawer}></div>}>
+                        <div className="drawer-page">
                             <Alerts notices={notices} />
                             {children}
                         </div>
-                        <div ref={setCardSlot} className="drawer-cards" hidden={!compact || !cardsOpen}></div>
                     </Drawer>
 
                     <div className="shell-map">
@@ -107,12 +117,12 @@ const AppShell = ({ children }) => {
 
                         {wide && <div ref={setWideSlot} className="shell-wide" scroll-region=""></div>}
 
-                        {Page?.showMapHint !== false && !wide && <MapHint />}
+                        {Page?.showMapHint !== false && !wide && !cardsOpen && <MapHint />}
                         <Footer />
                     </div>
                 </div>
 
-                {compact && <BottomNav onNavigate={raiseDrawer} />}
+                {compact && <BottomNav onNavigate={raiseDrawer} onSearchOpened={openDrawerFully} />}
 
                 <div className="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</div>
             </MapLayoutContext.Provider>

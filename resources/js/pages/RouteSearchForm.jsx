@@ -80,4 +80,6 @@ const RouteSearchForm = ({ old }) => {
     );
 };
 
+RouteSearchForm.drawerGroup = 'search';
+
 export default RouteSearchForm;

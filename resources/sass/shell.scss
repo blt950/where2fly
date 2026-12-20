@@ -1,4 +1,4 @@
-// The Inertia shell's compact layout (below lg): a full-screen map, the panel as a drawer over
+// The Inertia shell's compact layout (below xl): a full-screen map, the panel as a drawer over
 // it, and a bottom tab bar. Everything is scoped to body.shell-compact, so the wide layout is
 // untouched. Several rules out-specify the "let the page scroll" phone rules in app.scss.
 // `overflow: clip`, not hidden: a hidden box can still be scrolled by scrollIntoView, which
@@ -63,9 +63,7 @@ body.shell-compact {
         }
     }
 
-    .navbar-toggler,
-    #navbarMenu,
-    .menu-overlay {
+    #navbarMenu {
         display: none !important;
     }
 
@@ -110,9 +108,29 @@ body.shell-compact {
         right: 0.75rem;
     }
 
-    .map-reveal,
-    .hint {
+    .map-reveal {
         display: none;
+    }
+
+    // Tablets only: a phone's strip of map is too small for it. In the header's row, between the logo
+    // and the donate button, and without the arrow, as Login is in "More" here.
+    .hint {
+        top: 0.6rem;
+        left: 0;
+        right: 0;
+        width: fit-content;
+        max-width: min(35rem, calc(100% - 22rem));
+        margin-inline: auto;
+        padding: 0.5rem 0.75rem;
+        background: rgba($secondary, 0.92);
+
+        &::after {
+            display: none;
+        }
+
+        @include media-breakpoint-down(md) {
+            display: none;
+        }
     }
 
     // The layers panel opens to the left of the button column, level with its button, so the ⓘ below
@@ -222,14 +240,24 @@ body.shell-compact {
     }
 
     // Sized to the visible part, so the last row can always be scrolled into view
-    .drawer-body {
+    .drawer-content {
+        position: relative;
         height: calc(100% - var(--drawer-y, 50%) - #{$drawer-handle-height});
+    }
+
+    .drawer-body {
+        height: 100%;
         overflow-y: auto;
         overscroll-behavior: contain;
 
         .title {
             padding-top: 0;
         }
+    }
+
+    // Under the cards: out of sight and out of reach, but still scrolled where it was
+    .drawer-body-covered {
+        visibility: hidden;
     }
 
     // A wide page's content (feedback) sits in the drawer here, at its full width
@@ -258,8 +286,9 @@ body.shell-compact {
     // The airport, flights and scenery cards as tabs inside the drawer. The tab bar stays put
     // and the panel scrolls under it. Not position: sticky, which inside the transformed drawer
     // gets composited onto the map as a black band.
-    .drawer-cards:not([hidden]) {
-        height: 100%;
+    .drawer-cards {
+        position: absolute;
+        inset: 0;
     }
 
     .card-tabs-host {
@@ -275,11 +304,10 @@ body.shell-compact {
         border-bottom: 1px solid $gray-700;
     }
 
-    // In the handle's row, left of the grip, so the tabs get the drawer's full width. The drawer's
-    // transform makes it the containing block, and the button sits above the handle.
+    // In the handle's row above the cards, left of the grip, so the tabs get the drawer's full width
     .card-tabs-back {
         position: absolute;
-        top: 0;
+        top: -$drawer-handle-height;
         left: 0.5rem;
         width: 2.75rem;
         height: $drawer-handle-height;
@@ -343,6 +371,11 @@ body.shell-compact {
         display: block;
         background: transparent;
     }
+
+    .card-tabs,
+    .popup-card {
+        @include tablet-container;
+    }
 }
 
 // A phone on its side (useLayoutMode 'side'): too short for a sheet, so the drawer docks left at
@@ -373,8 +406,12 @@ body.shell-compact.shell-side {
         box-shadow: 8px 0 24px rgba(0, 0, 0, 0.45);
     }
 
-    .drawer-body {
+    .drawer-content {
         height: 100%;
+    }
+
+    .hint {
+        display: none;
     }
 
     .map-controls {
@@ -448,12 +485,12 @@ body.shell-compact.shell-side {
     }
 }
 
-// The bottom nav, below lg: in flow at the bottom of the compact shell
+// The bottom nav, below xl like COMPACT_QUERY: in flow at the bottom of the compact shell
 .bottom-nav {
     display: none;
 }
 
-@include media-breakpoint-down(lg) {
+@include media-breakpoint-down(xl) {
     .bottom-nav {
         display: flex;
         flex: none;
@@ -529,6 +566,13 @@ body.shell-compact.shell-side {
                 color: $black;
                 background: $primary;
             }
+        }
+
+        .menu-icon {
+            display: inline-block;
+            width: 1.25rem;
+            margin-right: 0.75rem;
+            text-align: center;
         }
 
         .dropdown-divider {

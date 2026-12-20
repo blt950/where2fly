@@ -327,4 +327,6 @@ const SearchForm = ({
     );
 };
 
+SearchForm.drawerGroup = 'search';
+
 export default SearchForm;

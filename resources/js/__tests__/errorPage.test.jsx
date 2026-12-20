@@ -21,6 +21,13 @@ afterEach(() => {
 });
 
 describe('Error page', () => {
+    it('shows the code, the title and a way back to the search', () => {
+        render(<ErrorPage status={404} />);
+
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('404Page not found');
+        expect(screen.getByRole('link', { name: 'Go to search' }).getAttribute('href')).toBe('front');
+    });
+
     it('asks what happened under a 500, and attaches it to the crash\'s Sentry event', async () => {
         render(<ErrorPage status={500} sentryEventId="abc123" />);
 

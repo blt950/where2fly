@@ -3,10 +3,6 @@
     height: calc(100dvh - $header-height);
     width: calc(100vw - $sidebar-width);
 
-    @include media-breakpoint-down(lg) { 
-        width: calc(100vw - $sidebar-width-min);
-    }
-
     @include media-breakpoint-down(md) { 
         display: none;
     }
@@ -39,11 +35,6 @@
     pointer-events: none;
 
     animation: map-reveal 1200ms ease forwards;
-
-    @include media-breakpoint-down(lg) {
-        left: $sidebar-width-min;
-        width: calc(100vw - $sidebar-width-min);
-    }
 
     @include media-breakpoint-down(md) {
         display: none;
@@ -228,11 +219,6 @@
         z-index: 500;
         pointer-events: none;
 
-        @include media-breakpoint-down(lg) { 
-            width: 300px;
-            left: calc($sidebar-width-min + 1rem);
-        }
-
         @include media-breakpoint-down(md) { 
             display: none;
         }
@@ -337,8 +323,30 @@
     color: $gray-200;
     border: 1px solid $gray-500;
 
-    @include media-breakpoint-down(xl) { 
-        display: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+
+    // Taps beside these still go to the map
+    a,
+    button {
+        pointer-events: auto;
+    }
+
+    // The arrow points at the header's links, which only the wide layout has
+    a {
+        @include media-breakpoint-up(xl) {
+            display: none;
+        }
+    }
+
+    i {
+        line-height: inherit;
+    }
+
+    .btn-close {
+        flex: none;
+        margin-left: auto;
     }
 
     &::after {

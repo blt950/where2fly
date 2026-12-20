@@ -14,6 +14,7 @@ vi.mock('../components/shell/Menu', () => ({ default: () => null }));
 vi.mock('../components/utils/tooltips', () => ({ installTooltips: () => () => {} }));
 let notices = [];
 vi.mock('../components/shell/Alerts', () => ({ default: (props) => { notices = props.notices; return null; } }));
+vi.mock('../components/shell/BottomNav', () => ({ default: () => <nav data-testid="bottom-nav" /> }));
 vi.mock('../components/shell/Footer', () => ({ default: () => null }));
 vi.mock('../components/shell/MapHint', () => ({ default: () => <div data-testid="hint" /> }));
 vi.mock('../components/map/MapView', () => ({
@@ -42,19 +43,83 @@ const OtherPage = () => null;
 // visit keeps them
 const visit = (url, props = {}) => { page = { url, props }; };
 const last = () => mapViewRenders.at(-1);
+const handle = () => document.querySelector('.drawer-handle').getAttribute('aria-label');
+
+// jsdom answers media queries for a fixed 1024px window, which is the drawer layout
+const resizeTo = (width) => vi.stubGlobal('matchMedia', (query) => ({
+    matches: width <= Number(query.match(/max-width: ([\d.]+)px/)?.[1]) && !query.includes('landscape'),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+}));
 
 beforeEach(() => {
+    resizeTo(1280);
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     window.history.replaceState(null, '', '/');
 });
 
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     mapViewMounts.mockClear();
     mapViewRenders.length = 0;
     Object.values(router).forEach((fn) => fn.mockClear());
 });
 
 describe('AppShell', () => {
+    it.each([[1199, true], [1200, false]])('at %ipx, has the drawer and the bottom nav: %s', (width, drawer) => {
+        resizeTo(width);
+        visit('/top');
+        const { queryByTestId } = render(<AppShell><TopPage /></AppShell>);
+
+        expect(document.body.classList.contains('shell-compact')).toBe(drawer);
+        expect(queryByTestId('bottom-nav') !== null).toBe(drawer);
+    });
+
+    it('brings a collapsed drawer back for a new alert, once', () => {
+        resizeTo(1199);
+        visit('/scenery', { alerts: { messages: [] } });
+        const { rerender } = render(<AppShell><OtherPage /></AppShell>);
+        const collapse = () => act(() => mapProps.onBackgroundClick());
+        collapse();
+        expect(handle()).toContain('collapsed');
+
+        const alerts = { messages: [{ key: 'error', variant: 'danger', text: 'Please verify your account first.' }] };
+        visit('/scenery', { alerts });
+        rerender(<AppShell><OtherPage /></AppShell>);
+        expect(handle()).toContain('half open');
+
+        // The same answer, e.g. with an airport selected since
+        collapse();
+        visit('/scenery?airport=EGLL', { alerts });
+        rerender(<AppShell><OtherPage /></AppShell>);
+        expect(handle()).toContain('collapsed');
+    });
+
+    it('collapses the drawer again after a card opened from the map, on a page that opens it fully', () => {
+        const ListsPage = () => null;
+        ListsPage.drawer = 'full';
+        resizeTo(1199);
+        visit('/lists');
+        const { rerender } = render(<AppShell><ListsPage /></AppShell>);
+        const go = (url) => { visit(url); rerender(<AppShell><ListsPage /></AppShell>); };
+        expect(handle()).toContain('fully open');
+        act(() => mapProps.onBackgroundClick());
+
+        act(() => mapProps.actions.setFocusAirport('ESSA'));
+        go('/lists?airport=ESSA');
+        act(() => mapProps.actions.set({ showAirportIdCard: 7 }));
+        expect(handle()).toContain('half open');
+
+        // Tapping the selected airport again brings its card back
+        act(() => mapProps.onBackgroundClick());
+        act(() => mapProps.actions.setFocusAirport('ESSA'));
+        expect(handle()).toContain('half open');
+
+        go('/lists');
+        expect(handle()).toContain('collapsed');
+    });
+
     it('keeps one map across visits and hands it each page\'s scene', () => {
         visit('/top', { continent: null });
         const { rerender } = render(<AppShell><TopPage {...page.props} /></AppShell>);
@@ -198,6 +263,15 @@ describe('AppShell', () => {
             expect(back).not.toHaveBeenCalled();
             expect(router.replace).toHaveBeenCalledWith(expect.objectContaining({ url: '/top' }));
             back.mockRestore();
+        });
+
+        it('hides the map hint, which would lie over its card', () => {
+            visit('/scenery');
+            const { queryByTestId } = render(<AppShell><OtherPage {...page.props} /></AppShell>);
+            expect(queryByTestId('hint')).not.toBeNull();
+
+            act(() => mapProps.actions.setShowAirportIdCard(7));
+            expect(queryByTestId('hint')).toBeNull();
         });
 
         it('is the same selection pages get from the shell context', () => {

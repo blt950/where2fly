@@ -2,21 +2,37 @@ import { usePage } from '@inertiajs/react';
 
 import NavItem from './NavItem';
 
+// Community links left out of the menu, to keep it short
+const LEFT_OUT = ['github', 'donate'];
+
+// A yellow dot after the label; `detail` is what screen readers hear instead
+const withDot = (label, detail) => <span className="unread-label">{label}<span className="visually-hidden"> ({detail})</span></span>;
+
+// An empty one keeps the labels in line. Brand icons (external) bring their own style class.
+const MenuIcon = ({ item }) => (
+    <span className="menu-icon" aria-hidden="true">
+        {item.icon && <i className={item.external ? item.icon : `fa-sharp ${item.icon}`}></i>}
+    </span>
+);
+
 // The compact layout's navigation, from NavigationHelper (`nav`). `onNavigate` lets the shell bring a
-// collapsed drawer back, even for the page already open
-const BottomNav = ({ onNavigate }) => {
+// collapsed drawer back, even for the page already open; `onSearchOpened` opens it fully for the form
+const BottomNav = ({ onNavigate, onSearchOpened }) => {
     const { main, feedback, account, login, community, info, moreActive, version } = usePage().props.nav;
 
     const menuItem = (item, label = item.label) => (
         <li key={item.key}>
-            <NavItem item={item} className={`dropdown-item${item.active ? ' active' : ''}`} onClick={onNavigate}>{label}</NavItem>
+            <NavItem item={item} className={`dropdown-item${item.active ? ' active' : ''}`} onClick={onNavigate}>
+                <MenuIcon item={item} />{label}
+            </NavItem>
         </li>
     );
 
     return (
         <nav className="bottom-nav" aria-label="Main">
             {main.map((item) => (
-                <NavItem key={item.key} item={item} className="bottom-nav-tab" onClick={onNavigate}>
+                <NavItem key={item.key} item={item} className="bottom-nav-tab" onClick={onNavigate}
+                    onSuccess={item.key === 'search' ? onSearchOpened : undefined}>
                     <i className={`fa-sharp ${item.icon}`} aria-hidden="true"></i>
                     <span>{item.label}</span>
                 </NavItem>
@@ -31,15 +47,15 @@ const BottomNav = ({ onNavigate }) => {
                     <span>More</span>
                 </button>
                 <ul className="dropdown-menu dropdown-menu-end">
-                    {menuItem(feedback, `${feedback.label}${feedback.unread ? ' (new)' : ''}`)}
+                    {community.filter((item) => !LEFT_OUT.includes(item.key)).map((item) => menuItem(item))}
+                    <li><hr className="dropdown-divider" /></li>
                     {account && account.items.map((item) => menuItem(item, {
                         settings: `${item.label} (${account.label})`,
-                        admin: `${item.label}${account.notifications ? ` (${account.notifications})` : ''}`,
+                        admin: account.notifications ? withDot(item.label, `${account.notifications} to review`) : item.label,
                     }[item.key] ?? item.label))}
                     {login && menuItem(login)}
                     <li><hr className="dropdown-divider" /></li>
-                    {community.map((item) => menuItem(item))}
-                    <li><hr className="dropdown-divider" /></li>
+                    {menuItem(feedback, feedback.unread ? withDot(feedback.label, 'new') : feedback.label)}
                     {info.map((item) => menuItem(item))}
                     <li><span className="dropdown-item-text text-white-50 small">{version}</span></li>
                 </ul>

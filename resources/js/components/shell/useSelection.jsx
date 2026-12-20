@@ -38,6 +38,7 @@ export const restoreSelectionInPlace = () => window.addEventListener('popstate',
 
 // Opening a card pushes a history entry (Back closes it), switching replaces it, and closing steps
 // back off a pushed entry, or replaces a card that came with the URL: see CLAUDE.md, "The map".
+// The returned `select` says whether the selection changed.
 export const useSelection = (page, state, actions) => {
     const selected = selectedAirportIn(page.url);
     livePage = page;
@@ -48,7 +49,7 @@ export const useSelection = (page, state, actions) => {
         const next = icao || null;
 
         if (next === was) {
-            return;
+            return false;
         }
 
         const visit = { url: withSelectedAirport(url, next), preserveState: true, preserveScroll: true };
@@ -64,6 +65,8 @@ export const useSelection = (page, state, actions) => {
         } else {
             router.replace(visit);
         }
+
+        return true;
     }, []);
 
     // Also re-applied after a new scene, which starts with nothing focused. No selection closes

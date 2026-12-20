@@ -6,7 +6,7 @@ import { route } from 'ziggy-js';
 import { setHost } from './components/host/host';
 import { pathToVisit } from './efbx/links';
 import { loadPreferences } from './efbx/preferences';
-import { createShell, loadAppFolder, loadUserId, openStore } from './efbx/shell';
+import { createShell, loadAppFolders, loadUserId, openStore } from './efbx/shell';
 import { createTransport } from './efbx/transport';
 
 const TOKEN_KEY = 'token';
@@ -37,8 +37,8 @@ const addMeta = (name, content) => {
 
 const start = async () => {
     const shell = createShell();
-    const [appFolder, userId] = await Promise.all([loadAppFolder(mainUrl), loadUserId(window.top)]);
-    const store = openStore({ appFolder, userId });
+    const [appFolders, userId] = await Promise.all([loadAppFolders(mainUrl), loadUserId(window.top)]);
+    const store = await openStore({ appFolders, userId });
     const [preferences, token] = await Promise.all([loadPreferences(store), store.get(TOKEN_KEY).catch(() => null)]);
 
     const transport = createTransport({
@@ -63,7 +63,7 @@ const start = async () => {
         signIn: async (next) => {
             transport.setToken(next);
             // Not saved: signed in until the app closes
-            await store.set(TOKEN_KEY, next).catch(() => {});
+            await store.set(TOKEN_KEY, next).catch((error) => console.warn('[w2f] sign-in not saved:', error));
         },
         getPosition: shell.getPosition,
         onActiveChange: shell.onActiveChange,

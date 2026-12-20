@@ -1,4 +1,5 @@
 @use 'sass:color';
+@use 'sass:map';
 
 /*
 * Fonts: WOFF2, converted from the TTFs beside them (kept as the source; the map glyphs are built from one)
@@ -45,6 +46,17 @@
 
 @import 'variables';
 @import 'bootstrap/scss/bootstrap';
+
+// On tablets .container is centred at a fixed width; this lines up what sits outside one
+@mixin tablet-container {
+    @each $breakpoint in (md, lg) {
+        @include media-breakpoint-only($breakpoint) {
+            max-width: map.get($container-max-widths, $breakpoint);
+            margin-inline: auto;
+        }
+    }
+}
+
 @import "fontawesome/fontawesome.scss";
 @import "fontawesome/sharp-solid.scss";
 @import "fontawesome/sharp-regular.scss";
@@ -95,10 +107,6 @@ main{
 
     background: $secondary;
 
-    @include media-breakpoint-down(lg) { 
-        width: $sidebar-width-min;
-    }
-
     @include media-breakpoint-down(md) { 
         width: 100%;
     }
@@ -120,12 +128,8 @@ main{
         }
     }
 
-    // Tablets in portrait: .container is centred at a fixed width, so the title and the API docs match it
     .page-title, #markdown{
-        @include media-breakpoint-only(md) {
-            max-width: map-get($container-max-widths, md);
-            margin-inline: auto;
-        }
+        @include tablet-container;
     }
 
     .container{
@@ -203,10 +207,6 @@ footer{
     align-items: center;
     justify-content: space-between;
     column-gap: 1rem;
-
-    @include media-breakpoint-down(lg) { 
-        display: none;
-    }
 }
 
 .font-size-1rem {

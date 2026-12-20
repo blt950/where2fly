@@ -280,6 +280,22 @@
     }
 }
 
+// The same dot after a menu item's text, where there is no icon to pin it to
+.unread-label::after {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+    background-color: $primary;
+    border-radius: 50%;
+}
+
+.active > .unread-label::after {
+    background-color: currentcolor;
+}
+
 u-tab {
     color: $primary;
     background: $secondary;
@@ -388,4 +404,65 @@ u-tab[aria-selected="true"] {
     font-size: 2rem;
     font-weight: bold;
     letter-spacing: .15em;
+}
+
+// The error page (pages/Error.jsx); the Blade fallback in views/errors has its own copy of this look
+.error-page {
+    text-align: center;
+
+    .crash-feedback {
+        text-align: left;
+    }
+}
+
+.error-headline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    font-size: 1.5rem;
+}
+
+.error-code {
+    margin-right: 1rem;
+    padding-right: 1rem;
+    border-right: 1px solid $gray;
+    color: $primary;
+    font-size: 2.25rem;
+    line-height: 1;
+}
+
+.error-icon {
+    display: block;
+    width: 100%;
+    max-width: 18rem;
+    margin: 1rem auto 2rem;
+    fill: none;
+    stroke: $gray;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.error-icon-trail {
+    stroke-dasharray: 5 6;
+}
+
+.error-icon-plane {
+    stroke: $primary;
+}
+
+.error-icon-mark {
+    stroke-width: 1.4;
+}
+
+.error-icon-debris {
+    fill: $gray;
+    stroke: none;
+}
+
+// A phone on its side: small enough that the button stays in view
+.shell-side .error-icon {
+    max-width: 10rem;
+    margin: 0 auto 1rem;
 }
