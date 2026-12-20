@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Foundation\Vite;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Vite;
 use Tighten\Ziggy\Ziggy;
 
 /**
@@ -21,7 +21,7 @@ class EfbxBootController extends Controller
         return response()->json([
             'version' => $inertia->version($request),
             'appVersion' => config('app.version'),
-            'script' => Vite::asset(self::ENTRY),
+            'script' => $this->builtScript(),
             'ziggy' => (new Ziggy)->toArray(),
             'sentry' => [
                 'dsn' => config('sentry.dsn'),
@@ -30,5 +30,14 @@ class EfbxBootController extends Controller
             ],
             'umami' => config('umami.website_id_efbx'),
         ])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Always the build, also while `npm run dev` runs: the dev server's script needs a preamble that
+     * only the website's HTML has, and its 127.0.0.1 address is out of an iPad's reach
+     */
+    private function builtScript(): string
+    {
+        return (new Vite)->useHotFile(storage_path('framework/no-vite-hot-file'))->asset(self::ENTRY);
     }
 }

@@ -68,6 +68,7 @@ npm run build
 npm run efbx:dev                                # uses http://localhost:8080
 npm run efbx:dev -- https://qa.where2fly.today  # or another site
 ```
+The app always loads the built version, so run `npm run build` after a change, also while `npm run dev` is running.
 
 **Build the zip** into `efbx/dist`:
 ```sh

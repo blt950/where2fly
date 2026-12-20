@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -383,6 +384,18 @@ class EfbxAppTest extends TestCase
 
         // The version has to be the one the first page is checked against
         $this->app('GET', '/top', headers: ['X-Inertia' => 'true', 'X-Inertia-Version' => $boot->json('version')])->assertOk();
+    }
+
+    public function test_boot_gives_the_build_also_while_the_dev_server_runs(): void
+    {
+        $hot = tempnam(sys_get_temp_dir(), 'hot');
+        file_put_contents($hot, 'http://127.0.0.1:5173');
+        Vite::useHotFile($hot);
+
+        $script = $this->get('/efbx/boot')->assertOk()->json('script');
+        unlink($hot);
+
+        $this->assertMatchesRegularExpression('#/build/assets/efbx-[^/]+\.js$#', $script);
     }
 
     public function test_a_device_is_named_after_its_platform(): void
