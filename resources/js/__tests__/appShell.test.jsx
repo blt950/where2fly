@@ -75,6 +75,27 @@ describe('AppShell', () => {
         expect(queryByTestId('bottom-nav') !== null).toBe(drawer);
     });
 
+    it('brings a collapsed drawer back for a new alert, once', () => {
+        resizeTo(1199);
+        visit('/scenery', { alerts: { messages: [] } });
+        const { container, rerender } = render(<AppShell><OtherPage /></AppShell>);
+        const handle = () => container.querySelector('.drawer-handle').getAttribute('aria-label');
+        const collapse = () => act(() => mapProps.onBackgroundClick());
+        collapse();
+        expect(handle()).toContain('collapsed');
+
+        const alerts = { messages: [{ key: 'error', variant: 'danger', text: 'Please verify your account first.' }] };
+        visit('/scenery', { alerts });
+        rerender(<AppShell><OtherPage /></AppShell>);
+        expect(handle()).toContain('half open');
+
+        // The same answer, e.g. with an airport selected since
+        collapse();
+        visit('/scenery?airport=EGLL', { alerts });
+        rerender(<AppShell><OtherPage /></AppShell>);
+        expect(handle()).toContain('collapsed');
+    });
+
     it('keeps one map across visits and hands it each page\'s scene', () => {
         visit('/top', { continent: null });
         const { rerender } = render(<AppShell><TopPage {...page.props} /></AppShell>);

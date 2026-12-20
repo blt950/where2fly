@@ -74,6 +74,16 @@ const AppShell = ({ children }) => {
 
     const { notices, onAirportNotFound } = useMissingAirport(page.component, state.focusAirport);
 
+    // An alert in a collapsed drawer would go unseen. Every answer from the server brings a new
+    // `messages`, while selecting an airport keeps it, so one message raises the drawer only once.
+    const messages = page.props.alerts?.messages;
+    const notice = notices[0]?.text;
+    useEffect(() => {
+        if (messages?.length || notice) {
+            raiseDrawer();
+        }
+    }, [messages, notice, raiseDrawer]);
+
     const shellMap = useMemo(() => ({
         focusAirport: state.focusAirport,
         setFocusAirport: select,
