@@ -117,11 +117,11 @@ body.shell-compact {
     // Tablets only: a phone's strip of map is too small for it. In the header's row, between the logo
     // and the donate button, and without the arrow, as Login is in "More" here.
     .hint {
-        top: 0.8rem;
+        top: 0.6rem;
         left: 0;
         right: 0;
         width: fit-content;
-        max-width: min(30rem, calc(100% - 22rem));
+        max-width: min(35rem, calc(100% - 22rem));
         margin-inline: auto;
         padding: 0.5rem 0.75rem;
         background: rgba($secondary, 0.92);
