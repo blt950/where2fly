@@ -86,13 +86,13 @@ const AppShell = ({ children }) => {
                 <Menu />
 
                 <div className="d-flex flex-row shell-stage">
-                    <Drawer mode={mode} stop={stop} onStopChange={setStop} onCoverChange={onCoverChange}>
-                        {/* Kept mounted while the cards show, so the page keeps its state and scroll */}
-                        <div className="drawer-page" hidden={compact && cardsOpen}>
+                    <Drawer mode={mode} stop={stop} onStopChange={setStop} onCoverChange={onCoverChange}
+                        cardsOpen={compact && cardsOpen}
+                        cards={<div ref={setCardSlot} className="drawer-cards" hidden={!compact || !cardsOpen}></div>}>
+                        <div className="drawer-page">
                             <Alerts notices={notices} />
                             {children}
                         </div>
-                        <div ref={setCardSlot} className="drawer-cards" hidden={!compact || !cardsOpen}></div>
                     </Drawer>
 
                     <div className="shell-map">

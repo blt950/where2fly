@@ -220,14 +220,24 @@ body.shell-compact {
     }
 
     // Sized to the visible part, so the last row can always be scrolled into view
-    .drawer-body {
+    .drawer-content {
+        position: relative;
         height: calc(100% - var(--drawer-y, 50%) - #{$drawer-handle-height});
+    }
+
+    .drawer-body {
+        height: 100%;
         overflow-y: auto;
         overscroll-behavior: contain;
 
         .title {
             padding-top: 0;
         }
+    }
+
+    // Under the cards: out of sight and out of reach, but still scrolled where it was
+    .drawer-body-covered {
+        visibility: hidden;
     }
 
     // A wide page's content (feedback) sits in the drawer here, at its full width
@@ -256,8 +266,9 @@ body.shell-compact {
     // The airport, flights and scenery cards as tabs inside the drawer. The tab bar stays put
     // and the panel scrolls under it. Not position: sticky, which inside the transformed drawer
     // gets composited onto the map as a black band.
-    .drawer-cards:not([hidden]) {
-        height: 100%;
+    .drawer-cards {
+        position: absolute;
+        inset: 0;
     }
 
     .card-tabs-host {
@@ -273,11 +284,10 @@ body.shell-compact {
         border-bottom: 1px solid $gray-700;
     }
 
-    // In the handle's row, left of the grip, so the tabs get the drawer's full width. The drawer's
-    // transform makes it the containing block, and the button sits above the handle.
+    // In the handle's row above the cards, left of the grip, so the tabs get the drawer's full width
     .card-tabs-back {
         position: absolute;
-        top: 0;
+        top: -$drawer-handle-height;
         left: 0.5rem;
         width: 2.75rem;
         height: $drawer-handle-height;
@@ -371,7 +381,7 @@ body.shell-compact.shell-side {
         box-shadow: 8px 0 24px rgba(0, 0, 0, 0.45);
     }
 
-    .drawer-body {
+    .drawer-content {
         height: 100%;
     }
 

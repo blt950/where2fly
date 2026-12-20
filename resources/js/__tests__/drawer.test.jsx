@@ -42,6 +42,15 @@ const pointer = (target, type, clientY, timeStamp) => {
 };
 
 describe('Drawer', () => {
+    it('lays the cards over the content without hiding it, which would lose its scroll position', () => {
+        const { container } = renderDrawer({ cardsOpen: true, cards: <div id="cards" /> });
+        const body = container.querySelector('.drawer-body');
+
+        expect(body.classList.contains('drawer-body-covered')).toBe(true);
+        expect(container.querySelector('#row').closest('[hidden]')).toBeNull();
+        expect(body.contains(container.querySelector('#cards'))).toBe(false);
+    });
+
     it('rests at the stop it is given and reports what it covers', () => {
         const { container, onCoverChange } = renderDrawer();
 

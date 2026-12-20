@@ -19,7 +19,7 @@ const scrolledToTop = (target, root) => {
 
 // Everything that moves the sheet between its stops: a drag on the handle (pointer events), a
 // drag or a wheel on the content, a tap or a key on the handle. Returns the handle's props.
-export const useDrawerGestures = ({ sheet, stop, offsets, onStopChange, mainRef, handleRef, bodyRef }) => {
+export const useDrawerGestures = ({ sheet, stop, offsets, onStopChange, mainRef, handleRef, contentRef }) => {
     const y = sheet ? offsets[stop] : 0;
 
     const place = (offset) => mainRef.current.style.setProperty('--drawer-y', `${offset}px`);
@@ -98,7 +98,7 @@ export const useDrawerGestures = ({ sheet, stop, offsets, onStopChange, mainRef,
             return undefined;
         }
 
-        const body = bodyRef.current;
+        const content = contentRef.current;
         let touch = null;
 
         const onStart = (event) => {
@@ -157,20 +157,20 @@ export const useDrawerGestures = ({ sheet, stop, offsets, onStopChange, mainRef,
             onStopChangeRef.current(step);
         };
 
-        body.addEventListener('wheel', onWheel, { passive: false });
-        body.addEventListener('touchstart', onStart, { passive: true });
-        body.addEventListener('touchmove', onMove, { passive: false });
-        body.addEventListener('touchend', onEnd);
-        body.addEventListener('touchcancel', onEnd);
+        content.addEventListener('wheel', onWheel, { passive: false });
+        content.addEventListener('touchstart', onStart, { passive: true });
+        content.addEventListener('touchmove', onMove, { passive: false });
+        content.addEventListener('touchend', onEnd);
+        content.addEventListener('touchcancel', onEnd);
 
         return () => {
-            body.removeEventListener('wheel', onWheel);
-            body.removeEventListener('touchstart', onStart);
-            body.removeEventListener('touchmove', onMove);
-            body.removeEventListener('touchend', onEnd);
-            body.removeEventListener('touchcancel', onEnd);
+            content.removeEventListener('wheel', onWheel);
+            content.removeEventListener('touchstart', onStart);
+            content.removeEventListener('touchmove', onMove);
+            content.removeEventListener('touchend', onEnd);
+            content.removeEventListener('touchcancel', onEnd);
         };
-    }, [sheet, bodyRef, mainRef]);
+    }, [sheet, contentRef, mainRef]);
 
     // Pointer taps are handled above; a click without a pointer (detail 0) is the keyboard
     const onClick = (event) => {
