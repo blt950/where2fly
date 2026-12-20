@@ -56,7 +56,7 @@ const ListForm = ({ list, simulators, canMakePublic, old }) => {
                     <div className="mb-3">
                         <label htmlFor="airports" className="form-label">Airports</label>
                         <small className="form-text text-white-50"> Separate airports by new line</small>
-                        <textarea className="form-control h-100" id="airports" rows="8" required
+                        <textarea className="form-control h-100" id="airports" rows="8" autoComplete="off" required
                             value={data.airports} onChange={(e) => setData('airports', e.target.value)}></textarea>
                         <FieldError message={errors.airports} />
                     </div>
