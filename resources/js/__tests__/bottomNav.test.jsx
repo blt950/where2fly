@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 let nav;
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: { nav } }),
-    Link: ({ children, href }) => <a href={href}>{children}</a>,
+    Link: ({ children, href, onSuccess }) => <a href={href} onClick={(event) => { event.preventDefault(); onSuccess?.(); }}>{children}</a>,
 }));
 
 const { default: BottomNav } = await import('../components/shell/BottomNav');
@@ -51,6 +51,18 @@ describe('BottomNav', () => {
         expect(screen.queryByText('GitHub')).toBeNull();
         expect(screen.queryByText('Buy me a coffee')).toBeNull();
         expect(icon('Feedback').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('reports an opened search form, and no other page', () => {
+        const link = (key, label) => ({ key, label, href: `/${key}`, shell: true });
+        nav = { ...navWith(false), main: [link('search', 'Search'), link('top', 'Top List')] };
+        const onSearchOpened = vi.fn();
+        render(<BottomNav onSearchOpened={onSearchOpened} />);
+
+        fireEvent.click(screen.getByText('Top List'));
+        expect(onSearchOpened).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText('Search'));
+        expect(onSearchOpened).toHaveBeenCalledTimes(1);
     });
 
     it('marks Admin the same way while there is something to review', () => {

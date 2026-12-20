@@ -38,7 +38,7 @@ const AppShell = ({ children }) => {
     const mode = useLayoutMode();
     const compact = mode !== 'panel';
     const cardsOpen = Boolean(state.showAirportIdCard);
-    const { stop, setStop, raiseDrawer, onBackgroundClick } = useDrawerStop({
+    const { stop, setStop, raiseDrawer, openDrawerFully, onBackgroundClick } = useDrawerStop({
         mode, Page, sceneVersion: state.sceneVersion, selectedCard: state.showAirportIdCard ?? null,
     });
 
@@ -122,7 +122,7 @@ const AppShell = ({ children }) => {
                     </div>
                 </div>
 
-                {compact && <BottomNav onNavigate={raiseDrawer} />}
+                {compact && <BottomNav onNavigate={raiseDrawer} onSearchOpened={openDrawerFully} />}
 
                 <div className="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</div>
             </MapLayoutContext.Provider>

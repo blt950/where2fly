@@ -78,6 +78,29 @@ describe('useDrawerStop', () => {
         expect(result.current.stop).toBe('full');
     });
 
+    it('leaves the drawer alone between the search form\'s tabs', () => {
+        const Flights = () => null;
+        const Arrival = () => null;
+        Flights.drawerGroup = Arrival.drawerGroup = 'search';
+        const { result, rerender } = mount({ Page: Arrival });
+        act(() => result.current.setStop('full'));
+
+        rerender({ mode: 'sheet', Page: Flights, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('full');
+
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('half');
+    });
+
+    it('opens fully on request, also while the card it closes has yet to go', () => {
+        const { result, rerender } = mount();
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: 7 });
+
+        act(() => result.current.openDrawerFully());
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('full');
+    });
+
     it('does not carry that over to another page opened from the card', () => {
         const { result, rerender } = mount({ Page: Kept });
         act(() => result.current.setStop('full'));

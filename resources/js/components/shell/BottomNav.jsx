@@ -16,8 +16,8 @@ const MenuIcon = ({ item }) => (
 );
 
 // The compact layout's navigation, from NavigationHelper (`nav`). `onNavigate` lets the shell bring a
-// collapsed drawer back, even for the page already open
-const BottomNav = ({ onNavigate }) => {
+// collapsed drawer back, even for the page already open; `onSearchOpened` opens it fully for the form
+const BottomNav = ({ onNavigate, onSearchOpened }) => {
     const { main, feedback, account, login, community, info, moreActive, version } = usePage().props.nav;
 
     const menuItem = (item, label = item.label) => (
@@ -31,7 +31,8 @@ const BottomNav = ({ onNavigate }) => {
     return (
         <nav className="bottom-nav" aria-label="Main">
             {main.map((item) => (
-                <NavItem key={item.key} item={item} className="bottom-nav-tab" onClick={onNavigate}>
+                <NavItem key={item.key} item={item} className="bottom-nav-tab" onClick={onNavigate}
+                    {...(item.key === 'search' ? { onSuccess: onSearchOpened } : {})}>
                     <i className={`fa-sharp ${item.icon}`} aria-hidden="true"></i>
                     <span>{item.label}</span>
                 </NavItem>

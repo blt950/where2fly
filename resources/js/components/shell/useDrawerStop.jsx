@@ -4,6 +4,8 @@ import { useCallback, useRef, useState } from 'react';
 // in (text pages, account, lists, feedback); 'keep' for results, which stay as the search left them
 // (a collapsed drawer comes back to half); half otherwise.
 export const preferredStop = (Page) => Page?.drawer ?? 'half';
+// The search forms are one page to the user: switching between their tabs leaves the drawer alone
+const sameForm = (Page, previous) => Boolean(Page?.drawerGroup) && Page.drawerGroup === previous?.drawerGroup;
 const settleTo = (preferred, current) => (preferred !== 'keep' ? preferred : current === 'peek' ? 'half' : current);
 
 // Where the compact layout's drawer rests (drawerStops.js), as the page and the selection ask.
@@ -30,7 +32,8 @@ export const useDrawerStop = ({ mode, Page, sceneVersion, selectedCard }) => {
             setStopBefore(null);
         }
         if (compact) {
-            setStop((current) => settleTo(preferred, current));
+            const keep = newPage && sameForm(Page, settledPage.Page);
+            setStop((current) => settleTo(keep ? 'keep' : preferred, current));
         }
     } else if (selectedCard !== settledFor) {
         // An airport settles the drawer at half, so the map shows it too; closing its card puts the
@@ -52,6 +55,13 @@ export const useDrawerStop = ({ mode, Page, sceneVersion, selectedCard }) => {
     // A collapsed drawer comes back: the bottom nav, or a tap on the airport already selected
     const raiseDrawer = useCallback(() => setStop((current) => (current === 'peek' ? settleTo(preferred, current) : current)), [preferred]);
 
+    // For after a visit, once the page has settled the drawer at its own stop. An airport card closed
+    // by that visit can still be about to put the drawer back, so that stop changes too.
+    const openDrawerFully = useCallback(() => {
+        setStop('full');
+        setStopBefore((before) => before && 'full');
+    }, []);
+
     // Tapping the map itself gets a sheet out of the way
     const onBackgroundClick = useCallback(() => {
         if (currentMode.current === 'sheet') {
@@ -59,5 +69,5 @@ export const useDrawerStop = ({ mode, Page, sceneVersion, selectedCard }) => {
         }
     }, []);
 
-    return { stop, setStop, raiseDrawer, onBackgroundClick };
+    return { stop, setStop, raiseDrawer, openDrawerFully, onBackgroundClick };
 };
