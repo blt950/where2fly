@@ -38,18 +38,17 @@ const AppShell = ({ children }) => {
     const mode = useLayoutMode();
     const compact = mode !== 'panel';
     const cardsOpen = Boolean(state.showAirportIdCard);
-    const { stop, setStop, raiseDrawer, openDrawerFully, onBackgroundClick } = useDrawerStop({
+    const { stop, setStop, raiseDrawer, raiseCard, openDrawerFully, onBackgroundClick } = useDrawerStop({
         mode, Page, sceneVersion: state.sceneVersion, selectedCard: state.showAirportIdCard ?? null,
     });
 
-    // Selecting an airport also brings a collapsed drawer back, even the airport already selected,
-    // whose URL (and so card) doesn't change
+    // Selecting the airport already selected changes no card, so a collapsed drawer is brought back
+    // here. A new one's card does it itself, once useDrawerStop has noted where the drawer was.
     const select = useCallback((icao) => {
-        if (icao) {
-            raiseDrawer();
+        if (!selectInUrl(icao) && icao) {
+            raiseCard();
         }
-        selectInUrl(icao);
-    }, [raiseDrawer, selectInUrl]);
+    }, [raiseCard, selectInUrl]);
     const mapActions = useMemo(() => ({ ...actions, setFocusAirport: select }), [actions, select]);
     const { getInsets, onCoverChange, registerCards, registerFooter, registerHeader, mapRef } = useMapInsets(mode);
     const [cardSlot, setCardSlot] = useState(null);

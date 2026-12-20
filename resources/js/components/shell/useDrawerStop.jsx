@@ -52,11 +52,19 @@ export const useDrawerStop = ({ mode, Page, sceneVersion, selectedCard }) => {
         }
     }
 
-    // A collapsed drawer comes back: the bottom nav, or a tap on the airport already selected
-    const raiseDrawer = useCallback(() => setStop((current) => (current === 'peek' ? settleTo(preferred, current) : current)), [preferred]);
+    // A collapsed drawer comes back for the page: the bottom nav, or a new alert. An open airport
+    // card can still be about to put the drawer back, so that stop changes too.
+    const raiseDrawer = useCallback(() => {
+        const raise = (current) => (current === 'peek' ? settleTo(preferred, current) : current);
+        setStop(raise);
+        setStopBefore(raise);
+    }, [preferred]);
 
-    // For after a visit, once the page has settled the drawer at its own stop. An airport card closed
-    // by that visit can still be about to put the drawer back, so that stop changes too.
+    // It comes back for the airport card already open, which rests at half on every page
+    const raiseCard = useCallback(() => setStop((current) => (current === 'peek' ? 'half' : current)), []);
+
+    // For after a visit, once the page has settled the drawer at its own stop; a card closed by that
+    // visit is as above
     const openDrawerFully = useCallback(() => {
         setStop('full');
         setStopBefore((before) => before && 'full');
@@ -69,5 +77,5 @@ export const useDrawerStop = ({ mode, Page, sceneVersion, selectedCard }) => {
         }
     }, []);
 
-    return { stop, setStop, raiseDrawer, openDrawerFully, onBackgroundClick };
+    return { stop, setStop, raiseDrawer, raiseCard, openDrawerFully, onBackgroundClick };
 };

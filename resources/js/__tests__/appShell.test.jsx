@@ -96,6 +96,31 @@ describe('AppShell', () => {
         expect(handle()).toContain('collapsed');
     });
 
+    it('collapses the drawer again after a card opened from the map, on a page that opens it fully', () => {
+        const ListsPage = () => null;
+        ListsPage.drawer = 'full';
+        resizeTo(1199);
+        visit('/lists');
+        const { container, rerender } = render(<AppShell><ListsPage /></AppShell>);
+        const handle = () => container.querySelector('.drawer-handle').getAttribute('aria-label');
+        const go = (url) => { visit(url); rerender(<AppShell><ListsPage /></AppShell>); };
+        expect(handle()).toContain('fully open');
+        act(() => mapProps.onBackgroundClick());
+
+        act(() => mapProps.actions.setFocusAirport('ESSA'));
+        go('/lists?airport=ESSA');
+        act(() => mapProps.actions.set({ showAirportIdCard: 7 }));
+        expect(handle()).toContain('half open');
+
+        // Tapping the selected airport again brings its card back
+        act(() => mapProps.onBackgroundClick());
+        act(() => mapProps.actions.setFocusAirport('ESSA'));
+        expect(handle()).toContain('half open');
+
+        go('/lists');
+        expect(handle()).toContain('collapsed');
+    });
+
     it('keeps one map across visits and hands it each page\'s scene', () => {
         visit('/top', { continent: null });
         const { rerender } = render(<AppShell><TopPage {...page.props} /></AppShell>);

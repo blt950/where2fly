@@ -78,6 +78,29 @@ describe('useDrawerStop', () => {
         expect(result.current.stop).toBe('full');
     });
 
+    it('shows the page when its own nav link closes a card opened over a collapsed drawer', () => {
+        const { result, rerender } = mount();
+        act(() => result.current.onBackgroundClick());
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: 7 });
+
+        act(() => result.current.raiseDrawer());
+        rerender({ mode: 'sheet', Page: Form, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('half');
+    });
+
+    it('brings a collapsed card back at half on any page, and still restores the stop before it', () => {
+        const { result, rerender } = mount({ Page: Text });
+        act(() => result.current.onBackgroundClick());
+        rerender({ mode: 'sheet', Page: Text, sceneVersion: 1, selectedCard: 7 });
+        act(() => result.current.onBackgroundClick());
+
+        act(() => result.current.raiseCard());
+        expect(result.current.stop).toBe('half');
+
+        rerender({ mode: 'sheet', Page: Text, sceneVersion: 1, selectedCard: null });
+        expect(result.current.stop).toBe('peek');
+    });
+
     it('leaves the drawer alone between the search form\'s tabs', () => {
         const Flights = () => null;
         const Arrival = () => null;
