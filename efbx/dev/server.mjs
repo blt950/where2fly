@@ -9,6 +9,9 @@ const port = Number(process.env.PORT ?? 5600);
 const root = resolve(import.meta.dirname, '..');
 // Like efbX's, but gone when this stops
 const store = new Map();
+// As in DevEnv: the folder has a prefix that config.json's name lacks, and the store knows only the folder
+const name = 'where2fly';
+const folder = `efbx_dev_${name}`;
 
 const json = (response, body, status = 200) => {
     response.writeHead(status, { 'Content-Type': 'application/json' });
@@ -21,6 +24,8 @@ const html = async (response, file) => {
 };
 
 const privateStore = ({ appFolder, userId, action, key, value }) => {
+    if (appFolder !== folder) { return { ok: false, error: 'app_not_installed' }; }
+
     const id = JSON.stringify([appFolder, userId, key]);
 
     switch (action) {
@@ -35,14 +40,16 @@ createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://efbx');
 
     if (pathname === '/') { return html(response, 'dev/shell.html'); }
-    if (pathname === '/efbFiles/where2fly/main.html') { return html(response, 'main.html'); }
-    if (pathname === '/efbFiles/where2fly/json/config.json') { return json(response, { appfolder: 'where2fly', appID: 'DEV', initSrc: 'main.html' }); }
+    if (pathname === `/${folder}/main.html`) { return html(response, 'main.html'); }
+    if (pathname === `/${folder}/json/config.json`) { return json(response, { appfolder: name, appID: 'DEV', initSrc: 'main.html' }); }
     if (pathname === '/efbx/settings/get') { return json(response, { root: { loggedInUserID: 42 } }); }
     if (pathname === '/efbx/private-store' && request.method === 'POST') {
         const chunks = [];
         for await (const chunk of request) { chunks.push(chunk); }
 
-        return json(response, privateStore(JSON.parse(Buffer.concat(chunks).toString())));
+        const answer = privateStore(JSON.parse(Buffer.concat(chunks).toString()));
+
+        return json(response, answer, answer.ok ? 200 : 404);
     }
 
     // efbX's server doesn't know our pages' addresses either

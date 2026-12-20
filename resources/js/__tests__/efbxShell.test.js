@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hideOrigin } from '../efbx/analytics';
 import { pathToVisit } from '../efbx/links';
 import { loadPreferences } from '../efbx/preferences';
-import { createShell, loadAppFolder, loadUserId, openStore } from '../efbx/shell';
+import { createShell, loadAppFolders, loadUserId, openStore } from '../efbx/shell';
 
 const answer = (body) => vi.fn(async () => new Response(JSON.stringify(body)));
 const offline = vi.fn(async () => { throw new Error('offline'); });
@@ -65,18 +65,46 @@ describe('efbX telling the app', () => {
 
 describe('the private store key', () => {
     it('needs the folder and the user', async () => {
-        expect(await loadAppFolder('http://efbx/main.html', answer({ appfolder: 'w2f' }))).toBe('w2f');
-        expect(await loadAppFolder('http://efbx/main.html', offline)).toBeNull();
+        expect(await loadAppFolders('http://efbx/efbx_dev_w2f/main.html', answer({ appfolder: 'w2f' }))).toEqual(['w2f', 'efbx_dev_w2f']);
+        expect(await loadAppFolders('http://efbx/w2f/main.html', answer({ appfolder: 'w2f' }))).toEqual(['w2f']);
+        expect(await loadAppFolders('http://efbx/w2f/main.html', offline)).toEqual(['w2f']);
+        expect(await loadAppFolders('http://efbx/main.html', offline)).toEqual([]);
         expect(await loadUserId({}, answer({ root: { loggedInUserID: 42 } }))).toBe('42');
         expect(await loadUserId({ userID: 7 }, offline)).toBe('7');
         expect(await loadUserId({}, answer({ root: { loggedInUserID: ' ' } }))).toBeNull();
     });
 
-    it('falls back to memory without them', async () => {
-        const store = openStore({ appFolder: null, userId: '42' });
-        await store.set('token', 'abc');
+    // As DevEnv answers: config.json has the name without its prefix
+    const devEnv = (status = 404, error = 'app_not_installed') => vi.fn(async (url, { body }) => {
+        const known = JSON.parse(body).appFolder === 'efbx_dev_w2f';
+
+        return { ok: known, status: known ? 200 : status, json: async () => (known ? { ok: true, found: true, value: 'abc' } : { ok: false, error }) };
+    });
+
+    it('uses the folder efbX knows', async () => {
+        const store = await openStore({ appFolders: ['w2f', 'efbx_dev_w2f'], userId: '42', fetchImpl: devEnv() });
 
         expect(await store.get('token')).toBe('abc');
+    });
+
+    it('stays with the first folder when the store only fails for now', async () => {
+        const store = await openStore({ appFolders: ['w2f', 'efbx_dev_w2f'], userId: '42', fetchImpl: devEnv(500, 'busy') });
+
+        await expect(store.get('token')).rejects.toThrow('busy');
+    });
+
+    it('falls back to memory without a user or a folder efbX knows, and says so', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        for (const options of [{ appFolders: [], userId: '42' }, { appFolders: ['w2f'], userId: null }, { appFolders: ['w2f'], userId: '42', fetchImpl: devEnv() }]) {
+            const store = await openStore(options);
+            await store.set('token', 'abc');
+
+            expect(await store.get('token')).toBe('abc');
+        }
+
+        expect(warn).toHaveBeenCalledTimes(3);
+        warn.mockRestore();
     });
 });
 
