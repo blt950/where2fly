@@ -18,7 +18,7 @@ class NavigationHelper
 
         $main = [
             self::link('search', 'Search', self::path('front'), 'fa-search', ['front*', 'search*'], shell: true),
-            self::link('top', 'Top List', self::path('top'), 'fa-list', ['top*'], shell: true),
+            self::link('top', 'Top List', self::path('top'), 'fa-star', ['top*'], shell: true),
             self::link('scenery', 'Scenery', self::path('scenery'), 'fa-map', ['scenery', 'scenery.filtered'], shell: true),
         ];
 

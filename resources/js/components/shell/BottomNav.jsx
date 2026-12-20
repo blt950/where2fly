@@ -1,7 +1,9 @@
 import { usePage } from '@inertiajs/react';
 
 import NavItem from './NavItem';
-import { assetUrl } from '../host/host';
+
+// Community links left out of the menu, to keep it short
+const LEFT_OUT = ['github', 'donate'];
 
 // A yellow dot after the label; `detail` is what screen readers hear instead
 const withDot = (label, detail) => <span className="unread-label">{label}<span className="visually-hidden"> ({detail})</span></span>;
@@ -9,7 +11,6 @@ const withDot = (label, detail) => <span className="unread-label">{label}<span c
 // An empty one keeps the labels in line. Brand icons (external) bring their own style class.
 const MenuIcon = ({ item }) => (
     <span className="menu-icon" aria-hidden="true">
-        {item.key === 'donate' && <img src={assetUrl('/img/kofi_symbol.svg')} alt="" />}
         {item.icon && <i className={item.external ? item.icon : `fa-sharp ${item.icon}`}></i>}
     </span>
 );
@@ -45,15 +46,15 @@ const BottomNav = ({ onNavigate }) => {
                     <span>More</span>
                 </button>
                 <ul className="dropdown-menu dropdown-menu-end">
-                    {menuItem(feedback, feedback.unread ? withDot(feedback.label, 'new') : feedback.label)}
+                    {community.filter((item) => !LEFT_OUT.includes(item.key)).map((item) => menuItem(item))}
+                    <li><hr className="dropdown-divider" /></li>
                     {account && account.items.map((item) => menuItem(item, {
                         settings: `${item.label} (${account.label})`,
                         admin: account.notifications ? withDot(item.label, `${account.notifications} to review`) : item.label,
                     }[item.key] ?? item.label))}
                     {login && menuItem(login)}
                     <li><hr className="dropdown-divider" /></li>
-                    {community.map((item) => menuItem(item))}
-                    <li><hr className="dropdown-divider" /></li>
+                    {menuItem(feedback, feedback.unread ? withDot(feedback.label, 'new') : feedback.label)}
                     {info.map((item) => menuItem(item))}
                     <li><span className="dropdown-item-text text-white-50 small">{version}</span></li>
                 </ul>
