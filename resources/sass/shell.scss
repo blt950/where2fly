@@ -1,4 +1,4 @@
-// The Inertia shell's compact layout (below lg): a full-screen map, the panel as a drawer over
+// The Inertia shell's compact layout (below xl): a full-screen map, the panel as a drawer over
 // it, and a bottom tab bar. Everything is scoped to body.shell-compact, so the wide layout is
 // untouched. Several rules out-specify the "let the page scroll" phone rules in app.scss.
 // `overflow: clip`, not hidden: a hidden box can still be scrolled by scrollIntoView, which
@@ -63,9 +63,7 @@ body.shell-compact {
         }
     }
 
-    .navbar-toggler,
-    #navbarMenu,
-    .menu-overlay {
+    #navbarMenu {
         display: none !important;
     }
 
@@ -448,12 +446,12 @@ body.shell-compact.shell-side {
     }
 }
 
-// The bottom nav, below lg: in flow at the bottom of the compact shell
+// The bottom nav, below xl like COMPACT_QUERY: in flow at the bottom of the compact shell
 .bottom-nav {
     display: none;
 }
 
-@include media-breakpoint-down(lg) {
+@include media-breakpoint-down(xl) {
     .bottom-nav {
         display: flex;
         flex: none;

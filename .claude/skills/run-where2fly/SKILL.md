@@ -132,7 +132,7 @@ test re-runs `migrate:fresh`): fix `TestAirportSeeder` first.
   before a screenshot. Judge the map itself with `screenshot-element #map`,
   since full-page screenshots can dim it.
 - **The driver's viewport is fixed at 1400×900.** The phone/tablet layout
-  (below 992px: drawer, bottom nav) needs its own script with
+  (below 1200px: drawer, bottom nav) needs its own script with
   `browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true,
   hasTouch: true })`, using the Playwright installed in this directory.
 - **Stale PHP after a container rebuild.** `container/configs/php.ini` sets

@@ -3,10 +3,6 @@
     height: calc(100dvh - $header-height);
     width: calc(100vw - $sidebar-width);
 
-    @include media-breakpoint-down(lg) { 
-        width: calc(100vw - $sidebar-width-min);
-    }
-
     @include media-breakpoint-down(md) { 
         display: none;
     }
@@ -39,11 +35,6 @@
     pointer-events: none;
 
     animation: map-reveal 1200ms ease forwards;
-
-    @include media-breakpoint-down(lg) {
-        left: $sidebar-width-min;
-        width: calc(100vw - $sidebar-width-min);
-    }
 
     @include media-breakpoint-down(md) {
         display: none;
@@ -227,11 +218,6 @@
 
         z-index: 500;
         pointer-events: none;
-
-        @include media-breakpoint-down(lg) { 
-            width: 300px;
-            left: calc($sidebar-width-min + 1rem);
-        }
 
         @include media-breakpoint-down(md) { 
             display: none;

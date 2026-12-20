@@ -14,6 +14,7 @@ vi.mock('../components/shell/Menu', () => ({ default: () => null }));
 vi.mock('../components/utils/tooltips', () => ({ installTooltips: () => () => {} }));
 let notices = [];
 vi.mock('../components/shell/Alerts', () => ({ default: (props) => { notices = props.notices; return null; } }));
+vi.mock('../components/shell/BottomNav', () => ({ default: () => <nav data-testid="bottom-nav" /> }));
 vi.mock('../components/shell/Footer', () => ({ default: () => null }));
 vi.mock('../components/shell/MapHint', () => ({ default: () => <div data-testid="hint" /> }));
 vi.mock('../components/map/MapView', () => ({
@@ -43,18 +44,37 @@ const OtherPage = () => null;
 const visit = (url, props = {}) => { page = { url, props }; };
 const last = () => mapViewRenders.at(-1);
 
+// jsdom answers media queries for a fixed 1024px window, which is the drawer layout
+const resizeTo = (width) => vi.stubGlobal('matchMedia', (query) => ({
+    matches: width <= Number(query.match(/max-width: ([\d.]+)px/)?.[1]) && !query.includes('landscape'),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+}));
+
 beforeEach(() => {
+    resizeTo(1280);
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     window.history.replaceState(null, '', '/');
 });
 
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     mapViewMounts.mockClear();
     mapViewRenders.length = 0;
     Object.values(router).forEach((fn) => fn.mockClear());
 });
 
 describe('AppShell', () => {
+    it.each([[1199, true], [1200, false]])('at %ipx, has the drawer and the bottom nav: %s', (width, drawer) => {
+        resizeTo(width);
+        visit('/top');
+        const { queryByTestId } = render(<AppShell><TopPage /></AppShell>);
+
+        expect(document.body.classList.contains('shell-compact')).toBe(drawer);
+        expect(queryByTestId('bottom-nav') !== null).toBe(drawer);
+    });
+
     it('keeps one map across visits and hands it each page\'s scene', () => {
         visit('/top', { continent: null });
         const { rerender } = render(<AppShell><TopPage {...page.props} /></AppShell>);

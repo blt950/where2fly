@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 
-// Below Bootstrap's lg: the drawer layout. Tablets get it too, as the card stack would cover most
-// of a narrow map.
-export const COMPACT_QUERY = '(max-width: 991.98px)';
+// Below Bootstrap's xl, where the header's links no longer fit: the drawer layout, tablets included.
+// The bottom nav's styles in shell.scss use the same breakpoint.
+export const COMPACT_QUERY = '(max-width: 1199.98px)';
 
 // A phone on its side: too short for a sheet over the map (header, handle, tabs and nav took 250
 // of 390px), so the drawer docks to the left at full height instead
-export const SIDE_QUERY = '(max-width: 991.98px) and (orientation: landscape) and (max-height: 500px)';
+export const SIDE_QUERY = '(max-width: 1199.98px) and (orientation: landscape) and (max-height: 500px)';
 
 const useMedia = (query) => {
     const [matches, setMatches] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(query).matches === true);

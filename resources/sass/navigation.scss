@@ -96,52 +96,7 @@
         }
     }
 
-    .navbar-toggler{
-        border: 1px solid $gray;
-        margin-right: 1rem;
-
-        &:focus{
-            box-shadow: none;
-        }
-
-        // When class collapsed is not present, change the icon to an x
-        &:not(.collapsed) .navbar-toggler-icon{
-            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30"><path stroke="rgba(255, 255, 255, 0.5)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4l22 22M4 26l22-22"/></svg>');
-        }
-    }
-
     .navbar-collapse{
         padding-right: 1rem;
-    }
-
-    .menu-overlay{
-        display: none;
-    }
-
-    @include media-breakpoint-down(xl){
-        .navbar-collapse{
-            position: absolute;
-            top: $header-height;
-            left: 0;
-
-            width: 100vw;
-            border: 1px solid $primary;
-            background: $secondary;
-            z-index: 900;
-        }
-
-        // Show overlay when menu is open
-        .navbar-collapse.show + .menu-overlay, .navbar-collapse.collapsing + .menu-overlay{
-            display: block;
-            position: fixed;
-            top: $header-height;
-            left: 0;
-            z-index: 10;
-    
-            width: 100vw;
-            height: 100vh;
-    
-            background: rgba(0, 0, 0, 0.8);
-        }
     }
 }

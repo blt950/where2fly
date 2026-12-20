@@ -95,10 +95,6 @@ main{
 
     background: $secondary;
 
-    @include media-breakpoint-down(lg) { 
-        width: $sidebar-width-min;
-    }
-
     @include media-breakpoint-down(md) { 
         width: 100%;
     }
@@ -120,10 +116,15 @@ main{
         }
     }
 
-    // Tablets in portrait: .container is centred at a fixed width, so the title and the API docs match it
+    // Tablets: .container is centred at a fixed width, so the title and the API docs match it
     .page-title, #markdown{
         @include media-breakpoint-only(md) {
             max-width: map-get($container-max-widths, md);
+            margin-inline: auto;
+        }
+
+        @include media-breakpoint-only(lg) {
+            max-width: map-get($container-max-widths, lg);
             margin-inline: auto;
         }
     }
@@ -203,10 +204,6 @@ footer{
     align-items: center;
     justify-content: space-between;
     column-gap: 1rem;
-
-    @include media-breakpoint-down(lg) { 
-        display: none;
-    }
 }
 
 .font-size-1rem {
