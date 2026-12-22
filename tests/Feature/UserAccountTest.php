@@ -359,8 +359,7 @@ class UserAccountTest extends TestCase
     {
         $response = $this->post('/account/delete');
 
-        // Unauthenticated users are redirected to login
-        $response->assertRedirect();
+        $response->assertRedirect(route('login'));
     }
 
     // -------------------------------------------------------------------------
@@ -463,5 +462,54 @@ class UserAccountTest extends TestCase
 
         $this->assertCount(1, $answers->unique());
         $this->assertNotEmpty($answers->first());
+    }
+
+    public function test_registration_refuses_a_disposable_email_address(): void
+    {
+        $this->fakeTurnstile();
+
+        $this->post('/register', [
+            'username' => 'throwaway', 'email' => 'someone@mailinator.com', 'password' => 'password123',
+            'password_confirmation' => 'password123', 'privacy_policy' => '1', 'cf-turnstile-response' => 'DUMMY',
+        ])->assertSessionHasErrors(['email']);
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['username' => 'throwaway']);
+    }
+
+    public function test_only_accounts_unverified_for_a_week_are_cleared(): void
+    {
+        $this->freezeSecond();
+        $abandoned = User::factory()->unverified()->create(['created_at' => now()->subDays(7)->subSecond()]);
+        $recent = User::factory()->unverified()->create(['created_at' => now()->subDays(7)]);
+        $verified = User::factory()->create(['created_at' => now()->subYear()]);
+
+        $this->artisan('account:clear-unverified')->assertSuccessful();
+
+        $this->assertModelMissing($abandoned);
+        $this->assertModelExists($recent);
+        $this->assertModelExists($verified);
+    }
+
+    public function test_the_last_activity_is_kept_to_five_minutes(): void
+    {
+        $this->freezeSecond();
+        $start = now();
+        $user = User::factory()->create();
+        $visit = function () use ($user) {
+            $this->actingAs($user->fresh())->get('/changelog')->assertOk();
+
+            return $user->fresh();
+        };
+
+        $this->assertTrue($visit()->last_activity_at->equalTo($start));
+
+        $this->travel(5)->minutes();
+        $this->assertTrue($visit()->last_activity_at->equalTo($start));
+
+        $this->travel(1)->seconds();
+        $seen = $visit();
+        $this->assertTrue($seen->last_activity_at->equalTo(now()));
+        $this->assertTrue($seen->updated_at->equalTo($start));
     }
 }

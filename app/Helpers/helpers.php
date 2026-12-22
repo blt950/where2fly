@@ -36,14 +36,15 @@ if (! function_exists('distance')) {
 
 if (! function_exists('rwyIdentToHeading')) {
 
-    function rwyIdentToHeading($ident)
+    /**
+     * The heading a runway's name stands for: "18L" and "9" are tens of degrees, while grass
+     * strips named with three digits ("143") give the degrees themselves
+     */
+    function rwyIdentToHeading($ident): float
     {
-        $heading = $ident;
-        if (strlen($heading) == 2) {
-            $heading .= '0';
-        }
+        $digits = strspn((string) $ident, '0123456789');
 
-        return floatval($heading);
+        return (float) ((int) $ident * ($digits < 3 ? 10 : 1));
     }
 
 }

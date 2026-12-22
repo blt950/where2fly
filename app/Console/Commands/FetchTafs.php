@@ -43,8 +43,8 @@ class FetchTafs extends Command
             $paths = AviationWeatherHelper::downloadCache('https://aviationweather.gov/data/cache/tafs.cache.xml.gz');
             $tafDocuments = $this->parseTafDocuments($paths['xml']);
         } catch (WeatherCacheUnavailableException $e) {
-            // Reported, not rethrown: update:data runs every fetch command in one
-            // process, so throwing here would also skip fetch:vatsim and fetch:bookings
+            // An unusable file skips only this step of update:data. A failed download is
+            // deliberately not caught: it throws in downloadCache() and stops the whole run
             if (isset($paths)) {
                 AviationWeatherHelper::cleanup($paths);
             }

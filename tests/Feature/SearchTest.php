@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SearchTest extends TestCase
@@ -94,8 +95,7 @@ class SearchTest extends TestCase
             'direction' => null,
         ])));
 
-        // Missing required fields → redirected back with errors
-        $response->assertRedirect();
+        $response->assertRedirect()->assertSessionHasErrors('direction');
     }
 
     public function test_search_fails_with_invalid_codeletter(): void
@@ -524,20 +524,6 @@ class SearchTest extends TestCase
         });
     }
 
-    public function test_search_foggy_score_filter_returns_only_foggy_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query(array_merge($this->validSearchParams, [
-            'icao' => 'ENGM',
-            'scores' => array_merge($this->validSearchParams['scores'], ['METAR_FOGGY' => 1]),
-        ])));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'ENTC');
-        });
-    }
-
     // -------------------------------------------------------------------------
     // Weather conditions (metcondition)
     // -------------------------------------------------------------------------
@@ -574,136 +560,31 @@ class SearchTest extends TestCase
     // Score filters — include (=1): each score type assigned to one airport
     // -------------------------------------------------------------------------
 
-    public function test_score_windy_only_shows_windy_airports(): void
+    #[DataProvider('scoreProvider')]
+    public function test_a_required_score_only_shows_airports_that_have_it(string $reason, string $icao): void
     {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('METAR_WINDY', 1)));
+        $response = $this->get('/search?' . http_build_query($this->paramsWithScore($reason, 1)));
 
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'ENBR');
-        });
+        $this->assertSame([$icao], $this->suggestedAirports($response)->pluck('icao')->all());
     }
 
-    public function test_score_gusts_only_shows_gusty_airports(): void
+    public static function scoreProvider(): array
     {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('METAR_GUSTS', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'ENTO');
-        });
-    }
-
-    public function test_score_crosswind_only_shows_crosswind_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('METAR_CROSSWIND', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'ENSG');
-        });
-    }
-
-    public function test_score_sight_only_shows_reduced_sight_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('METAR_SIGHT', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'ENSD');
-        });
-    }
-
-    public function test_score_rvr_only_shows_rvr_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('METAR_RVR', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'EDDB');
-        });
-    }
-
-    public function test_score_ceiling_only_shows_low_ceiling_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('METAR_CEILING', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'EHAM');
-        });
-    }
-
-    public function test_score_heavy_rain_only_shows_heavy_rain_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('METAR_HEAVY_RAIN', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'EGLL');
-        });
-    }
-
-    public function test_score_heavy_snow_only_shows_heavy_snow_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('METAR_HEAVY_SNOW', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'EDDF');
-        });
-    }
-
-    public function test_score_thunderstorm_only_shows_thunderstorm_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('METAR_THUNDERSTORM', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'EDDS');
-        });
-    }
-
-    public function test_score_vatsim_atc_only_shows_atc_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('VATSIM_ATC', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'LFPG');
-        });
-    }
-
-    public function test_score_vatsim_event_only_shows_event_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('VATSIM_EVENT', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'EDDM');
-        });
-    }
-
-    public function test_score_vatsim_popular_only_shows_popular_airports(): void
-    {
-        $response = $this->get('/search?' . http_build_query($this->paramsWithScore('VATSIM_POPULAR', 1)));
-
-        $response->assertOk();
-        $this->assertSuggestedAirports($response, function ($airports) {
-            return $airports->isNotEmpty()
-                && $airports->pluck('icao')->every(fn ($icao) => $icao === 'ENTC');
-        });
+        return [
+            'METAR_FOGGY' => ['METAR_FOGGY', 'ENTC'],
+            'METAR_WINDY' => ['METAR_WINDY', 'ENBR'],
+            'METAR_GUSTS' => ['METAR_GUSTS', 'ENTO'],
+            'METAR_CROSSWIND' => ['METAR_CROSSWIND', 'ENSG'],
+            'METAR_SIGHT' => ['METAR_SIGHT', 'ENSD'],
+            'METAR_RVR' => ['METAR_RVR', 'EDDB'],
+            'METAR_CEILING' => ['METAR_CEILING', 'EHAM'],
+            'METAR_HEAVY_RAIN' => ['METAR_HEAVY_RAIN', 'EGLL'],
+            'METAR_HEAVY_SNOW' => ['METAR_HEAVY_SNOW', 'EDDF'],
+            'METAR_THUNDERSTORM' => ['METAR_THUNDERSTORM', 'EDDS'],
+            'VATSIM_ATC' => ['VATSIM_ATC', 'LFPG'],
+            'VATSIM_EVENT' => ['VATSIM_EVENT', 'EDDM'],
+            'VATSIM_POPULAR' => ['VATSIM_POPULAR', 'ENTC'],
+        ];
     }
 
     // -------------------------------------------------------------------------
@@ -860,6 +741,81 @@ class SearchTest extends TestCase
         });
     }
 
+    #[DataProvider('directionProvider')]
+    public function test_flight_direction_keeps_only_that_side(string $direction, array $included, array $excluded, string $from = 'EDDF'): void
+    {
+        // Up to 800 nm the search uses a wedge, beyond it plain coordinates
+        foreach ([800, 2300] as $distanceMax) {
+            $icaos = $this->suggestedIcaos(['icao' => $from, 'flightDirection' => $direction, 'distanceMax' => $distanceMax]);
+
+            $this->assertSame([], array_diff($included, $icaos), "Missing within {$distanceMax} nm");
+            $this->assertSame([], array_intersect($excluded, $icaos), "Unexpected within {$distanceMax} nm");
+        }
+    }
+
+    public static function directionProvider(): array
+    {
+        return [
+            'north' => ['N', ['EDDB'], ['EDDS', 'LFPG'], 'EDDM'],
+            'northeast' => ['NE', ['EDDB'], ['LFPG', 'EGLL']],
+            'east' => ['E', ['EDDB', 'EDDM'], ['EGLL', 'LFPG']],
+            'southeast' => ['SE', ['EDDM'], ['EGLL', 'ENTO']],
+            'south' => ['S', ['EDDS'], ['ENTO', 'EDDB']],
+            'southwest' => ['SW', ['LFPG'], ['EDDB', 'ENTO']],
+            'west' => ['W', ['LFPG', 'EGLL'], ['EDDB', 'EDDM']],
+            'northwest' => ['NW', ['EGLL', 'EHAM'], ['EDDM', 'EDDS']],
+        ];
+    }
+
+    public function test_temperature_range_includes_its_limits(): void
+    {
+        // Seeded: EDDS and EGLL 14°, LFPG 16°, everything else in range is colder
+        $this->assertEqualsCanonicalizing(['EDDS', 'EGLL', 'LFPG'], $this->suggestedIcaos(['temperatureMin' => 14]));
+        $this->assertEqualsCanonicalizing(['EDDS', 'EGLL'], $this->suggestedIcaos(['temperatureMin' => 14, 'temperatureMax' => 15]));
+    }
+
+    public function test_elevation_range_includes_its_limits(): void
+    {
+        // Seeded: EDDS 1276 ft, ENSG 1633 ft, everything else in range is lower
+        $this->assertEqualsCanonicalizing(['EDDS', 'ENSG'], $this->suggestedIcaos(['elevationMin' => 1276]));
+        $this->assertEqualsCanonicalizing(['EDDS'], $this->suggestedIcaos(['elevationMin' => 1276, 'elevationMax' => 1632]));
+    }
+
+    public function test_runway_length_range_looks_at_open_runways(): void
+    {
+        // Seeded: every runway is 9000 ft
+        $this->airports['EHAM']->runways()->update(['length_ft' => 12000]);
+        $this->airports['LFPG']->runways()->update(['length_ft' => 7000]);
+        $this->airports['EDDM']->runways()->first()->replicate()->fill(['le_ident' => '09', 'length_ft' => 13000, 'closed' => true])->save();
+
+        $this->assertSame(['EHAM'], $this->suggestedIcaos(['rwyLengthMin' => 12000]));
+        $this->assertSame(['LFPG'], $this->suggestedIcaos(['rwyLengthMax' => 7000]));
+    }
+
+    public function test_the_aircraft_sets_the_shortest_runway_whatever_was_asked(): void
+    {
+        $this->airports['LFPG']->runways()->update(['length_ft' => 4900]);
+
+        $this->assertNotContains('LFPG', $this->suggestedIcaos(['codeletter' => 'JM', 'rwyLengthMin' => 0]));
+        $this->assertContains('LFPG', $this->suggestedIcaos(['codeletter' => 'JS', 'rwyLengthMin' => 0]));
+    }
+
+    public function test_us_state_filter_returns_only_that_state(): void
+    {
+        $this->assertSame(['KORD'], $this->suggestedIcaos(['icao' => 'KLAX', 'destinations' => ['US-IL']]));
+    }
+
+    public function test_exclusions_leave_out_states_countries_and_continents(): void
+    {
+        $fromLax = $this->suggestedIcaos(['icao' => 'KLAX', 'destinationExclusions' => ['US-IL']]);
+        $this->assertContains('KSFO', $fromLax);
+        $this->assertNotContains('KORD', $fromLax);
+
+        $this->assertEqualsCanonicalizing(['EHAM', 'EGLL', 'LFPG'], $this->suggestedIcaos(['destinationExclusions' => ['NO', 'DE']]));
+        $this->get('/search?' . http_build_query([...$this->validSearchParams, 'destinationExclusions' => ['C-EU']]))
+            ->assertSessionHasErrors('airportNotFound');
+    }
+
     // -------------------------------------------------------------------------
     // Route search
     // -------------------------------------------------------------------------
@@ -935,16 +891,19 @@ class SearchTest extends TestCase
     // Helpers
     // -------------------------------------------------------------------------
 
+    private function suggestedIcaos(array $params): array
+    {
+        $response = $this->get('/search?' . http_build_query([...$this->validSearchParams, ...$params]));
+
+        return $this->suggestedAirports($response)->pluck('icao')->all();
+    }
+
     private function paramsWithScore(string $score, int $value): array
     {
         return array_merge($this->validSearchParams, [
             'scores' => array_merge($this->validSearchParams['scores'], [$score => $value]),
         ]);
     }
-
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
 
     /**
      * The suggestions as Airport models, in page order, carrying the search's own distance,

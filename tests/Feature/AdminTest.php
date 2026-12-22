@@ -39,22 +39,4 @@ class AdminTest extends TestCase
             ->where('stats.users', 1)
             ->where('contributions', []));
     }
-
-    // -------------------------------------------------------------------------
-    // UserPolicy reflects admin flag correctly
-    // -------------------------------------------------------------------------
-
-    public function test_admin_flag_is_false_for_regular_users(): void
-    {
-        $user = User::factory()->create(['admin' => false]);
-
-        $this->assertFalse((bool) $user->admin);
-    }
-
-    public function test_admin_flag_is_true_for_admin_users(): void
-    {
-        $admin = User::factory()->admin()->create();
-
-        $this->assertTrue((bool) $admin->admin);
-    }
 }

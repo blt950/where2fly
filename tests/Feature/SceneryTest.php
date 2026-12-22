@@ -171,6 +171,27 @@ class SceneryTest extends TestCase
         $this->assertSame($admin->id, $scenery->suggested_by_user_id);
     }
 
+    public function test_only_an_admin_changes_or_deletes_a_scenery(): void
+    {
+        $this->publishScenery('EDDM', 'MSFS2024');
+        $scenery = Scenery::first();
+        $link = $scenery->link;
+
+        $this->get("/scenery/{$scenery->id}/delete")->assertRedirect(route('login'));
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->get("/scenery/{$scenery->id}/delete")->assertForbidden();
+        $this->actingAs($user)->post("/scenery/{$scenery->id}/edit", [
+            'icao' => 'EDDM', 'developer' => 'Mine', 'link' => 'https://example.com/mine', 'payware' => '0', 'published' => true,
+        ])->assertForbidden();
+        $this->assertSame($link, $scenery->refresh()->link);
+
+        $this->flushSession();
+        $this->actingAs(User::factory()->admin()->create())->get("/scenery/{$scenery->id}/delete")
+            ->assertRedirect(route('admin'))->assertSessionHas('success');
+        $this->assertModelMissing($scenery);
+    }
+
     // -------------------------------------------------------------------------
     // Store suggestion
     // -------------------------------------------------------------------------

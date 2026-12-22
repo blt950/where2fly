@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 class ScoreIconTest extends TestCase
 {
-    public function test_to_array_carries_what_the_blade_view_renders(): void
+    public function test_to_array_carries_what_the_page_renders(): void
     {
         $score = new AirportScore([
             'reason' => 'METAR_WINDY',
