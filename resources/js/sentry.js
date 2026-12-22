@@ -5,6 +5,26 @@ import { getHost } from './components/host/host'
 const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content
 const dsn = meta('sentry-dsn')
 
+const EXTENSION = /^(chrome|moz|safari-web|safari)-extension:/i
+const SCRIPT_FILE = /\.[mc]?[jt]sx?([?#]|$)/i
+
+// Errors of browser-injected scripts and userscripts, told by their stack: the messages alone
+// ("Maximum call stack size exceeded") could just as well be ours.
+const isInjected = (event) => {
+    const { type, value = '', stacktrace } = event.exception?.values?.at(-1) ?? {}
+    const files = (stacktrace?.frames ?? []).map((frame) => frame.filename).filter(Boolean)
+
+    // denyUrls misses these when the last frame is an eval, which has no filename
+    if (EXTENSION.test(files.at(-1))) {
+        return true
+    }
+
+    return files.length > 0
+        && !files.some((file) => SCRIPT_FILE.test(file))
+        && ((type === 'RangeError' && value.startsWith('Maximum call stack size exceeded'))
+            || (type === 'SyntaxError' && value.includes("'appendChild' on 'Node'")))
+}
+
 if (dsn) {
     const client = init({
         dsn,
@@ -29,7 +49,11 @@ if (dsn) {
             /Failed to fetch dynamically imported module/,
             "Unexpected token '{'",
             /Java object is gone/,
+            /Object Not Found Matching Id:\d+/,
+            /^Error: Na$/,
         ],
+
+        beforeSend: (event) => (isInjected(event) ? null : event),
 
         denyUrls: [
             /beacon\.min\.js/i,

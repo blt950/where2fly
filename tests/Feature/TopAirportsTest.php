@@ -39,6 +39,11 @@ class TopAirportsTest extends TestCase
         });
     }
 
+    public function test_unknown_continent_is_not_found(): void
+    {
+        $this->get('/top/South')->assertNotFound();
+    }
+
     public function test_top_airports_are_cached_per_variant(): void
     {
         Cache::flush();

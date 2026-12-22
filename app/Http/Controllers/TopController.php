@@ -23,6 +23,7 @@ class TopController extends Controller
         $exclude = $request->input('exclude');
         if (isset($continent)) {
             $continent = strtoupper($continent);
+            abort_unless(array_key_exists($continent, CountryHelper::CONTINENTS), 404);
         }
 
         // Defaults to JM; 'all' explicitly disables the aircraft filter
