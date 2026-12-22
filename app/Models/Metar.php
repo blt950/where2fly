@@ -47,11 +47,9 @@ class Metar extends Model
         }
 
         // Check american sight. 10SM == 9999
-        $results = [];
-        if (preg_match('/\s(\d\d?)SM\s/', $this->metarWithoutRemarks(), $results)) {
-            if ((int) $results[1] * WeatherScoreHelper::METERS_PER_STATUTE_MILE >= $meters) {
-                return true;
-            }
+        $miles = $this->sightStatuteMiles();
+        if ($miles !== null && $miles * WeatherScoreHelper::METERS_PER_STATUTE_MILE >= $meters) {
+            return true;
         }
 
         // There's no ceiling
@@ -73,14 +71,25 @@ class Metar extends Model
         }
 
         // Check american sight. 10SM == 9999
-        $results = [];
-        if (preg_match('/\s(\d\d?)SM\s/', $this->metarWithoutRemarks(), $results)) {
-            if ((int) $results[1] * WeatherScoreHelper::METERS_PER_STATUTE_MILE < $meters) {
-                return true;
-            }
+        $miles = $this->sightStatuteMiles();
+        if ($miles !== null && $miles * WeatherScoreHelper::METERS_PER_STATUTE_MILE < $meters) {
+            return true;
         }
 
         return false;
+    }
+
+    /**
+     * American visibility: whole miles, a fraction or both ("10SM", "1/2SM", "1 1/2SM").
+     * An M in front ("M1/4SM") means less than that.
+     */
+    private function sightStatuteMiles(): ?float
+    {
+        if (! preg_match('/\sM?(?:(\d\d?)\s)?(\d\d?)(?:\/(\d\d?))?SM\s/', $this->metarWithoutRemarks(), $results)) {
+            return null;
+        }
+
+        return (int) $results[1] + (int) $results[2] / max(1, (int) ($results[3] ?? 1));
     }
 
     public function windAtAbove(int $knots)
@@ -137,7 +146,7 @@ class Metar extends Model
     public function rvrAtBelow(string $rwy, int $meters)
     {
         $results = [];
-        if (preg_match_all('/R(\d\d\w?)\/M?(\d\d\d\d)(M|P|V|U|D)?\s/', $this->metarWithoutRemarks(), $results, PREG_SET_ORDER)) {
+        if (preg_match_all('/R(\d\d\w?)\/M?(\d\d\d\d)(M|P|V|U|D|N)?\s/', $this->metarWithoutRemarks(), $results, PREG_SET_ORDER)) {
             foreach ($results as $r) {
                 if ($r[1] == $rwy) {
                     if ((int) $r[2] <= $meters) {

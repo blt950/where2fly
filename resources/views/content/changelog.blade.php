@@ -8,6 +8,7 @@
             <li>Faster and smoother: the map stays in place as you move between pages</li>
             <li>Airport cards show the number of flights and sceneries available</li>
             <li>Where2Fly <a href="https://efbx.io" target="_blank">efbX app</a> is now available with full functionality</li>
+            <li>Fixed low visibility and runway visual range (RVR) being missed in some weather reports</li>
         </ul>
 
         <h2 class="mb-0">v3.2.0</h2>
