@@ -28,6 +28,24 @@ describe('w2fBeforeSend', () => {
         expect(view('/account', 'https://w2f.test/connect?code=BCDF-GHJK').referrer).toBe('https://w2f.test/connect');
     });
 
+    it('masks an email verification link, but not the page that asks for one', () => {
+        expect(view('https://w2f.test/account/verify/5/abc123?expires=1&signature=def').url).toBe('https://w2f.test/account/verify/x');
+        expect(view('/top', 'https://w2f.test/account/verify/5/abc123?signature=def').referrer).toBe('https://w2f.test/account/verify/x');
+        expect(view('/account/verify').url).toBe('/account/verify');
+    });
+
+    it('drops performance rows that measured nothing', () => {
+        const performance = (vitals) => window.w2fBeforeSend('performance', { url: '/top', referrer: '', duration: 5, ...vitals });
+
+        expect(performance({})).toBe(false);
+        expect(performance({ inp: 40 })).toMatchObject({ inp: 40 });
+        expect(performance({ cls: 0 })).toMatchObject({ cls: 0 });
+        expect(performance({ fcp: 90, lcp: 120, cls: 0.01 })).toMatchObject({ fcp: 90, lcp: 120, cls: 0.01 });
+        // Before the first paint
+        expect(performance({ ttfb: 50, cls: 0 })).toEqual({ url: '/top', referrer: '', duration: 5, ttfb: 50 });
+        expect(performance({ ttfb: 50, fcp: 90, cls: 0 })).toMatchObject({ ttfb: 50, cls: 0 });
+    });
+
     it('strips the selected airport, wherever it sits in the query', () => {
         expect(view('/search?icao=EGLL&airport=ENGM').url).toBe('/search?icao=EGLL');
         expect(view('/top?airport=ENGM').url).toBe('/top');

@@ -369,13 +369,13 @@ class EfbxAppTest extends TestCase
 
     public function test_boot_tells_the_app_what_the_website_has_in_its_html(): void
     {
-        config(['umami.website_id_efbx' => 'umami-efbx', 'sentry.dsn' => 'https://key@sentry.test/1']);
+        config(['umami.website_id_dev' => 'umami-dev', 'sentry.dsn' => 'https://key@sentry.test/1']);
 
         $boot = $this->get('/efbx/boot', ['Origin' => self::ORIGIN])
             ->assertOk()
             ->assertHeader('Access-Control-Allow-Origin', '*')
             ->assertCookieMissing(config('session.cookie'))
-            ->assertJsonPath('umami', 'umami-efbx')
+            ->assertJsonPath('umami', 'umami-dev')
             ->assertJsonPath('sentry.dsn', 'https://key@sentry.test/1')
             ->assertJsonPath('ziggy.routes.login.uri', 'login');
 
@@ -384,6 +384,14 @@ class EfbxAppTest extends TestCase
 
         // The version has to be the one the first page is checked against
         $this->app('GET', '/top', headers: ['X-Inertia' => 'true', 'X-Inertia-Version' => $boot->json('version')])->assertOk();
+    }
+
+    public function test_the_app_reports_to_the_websites_statistics_in_production(): void
+    {
+        config(['umami.website_id_prod' => 'umami-prod', 'umami.website_id_dev' => 'umami-dev']);
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $this->get('/efbx/boot')->assertOk()->assertJsonPath('umami', 'umami-prod');
     }
 
     public function test_boot_gives_the_build_also_while_the_dev_server_runs(): void

@@ -15,6 +15,9 @@ const browser = {
     // A full page load
     open: (url) => window.location.assign(url),
 
+    // Whether a link stays on Where2Fly
+    isOurs: (url) => new URL(url).hostname === window.location.hostname,
+
     // efbX only
     signIn: null,
     getPosition: null,

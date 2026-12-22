@@ -59,6 +59,7 @@ const start = async () => {
         // A worker can't start from another origin, but it can import from one
         workerUrl: (url) => URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL(url, import.meta.url).href)};`], { type: 'text/javascript' })),
         reload: () => restart(here()),
+        isOurs: (url) => transport.pathOf(url) !== null,
         open: (url) => restart(transport.pathOf(url) ?? '/'),
         signIn: async (next) => {
             transport.setToken(next);

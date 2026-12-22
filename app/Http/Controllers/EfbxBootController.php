@@ -28,7 +28,8 @@ class EfbxBootController extends Controller
                 'release' => config('sentry.release'),
                 'environment' => config('sentry.environment') ?: config('app.env'),
             ],
-            'umami' => config('umami.website_id_efbx'),
+            // The website's own, as in layouts/tracking: the app is told apart by its hostname, `efbx`
+            'umami' => config(app()->isProduction() ? 'umami.website_id_prod' : 'umami.website_id_dev'),
         ])->header('Cache-Control', 'no-store');
     }
 
