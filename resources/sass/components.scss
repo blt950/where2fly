@@ -392,6 +392,32 @@ u-tab[aria-selected="true"] {
 }
 
 
+// The scenery card when an airport has none
+.scenery-empty {
+    padding: 0.5rem 0 1rem;
+    text-align: center;
+
+    > i {
+        color: $gray-500;
+        font-size: 2rem;
+    }
+
+    h3 {
+        margin: 0.75rem 0 0.25rem;
+        font-size: 1.25rem;
+    }
+
+    p {
+        margin-bottom: 1rem;
+        color: $gray-400;
+        font-size: 1rem;
+    }
+}
+
+body.shell-compact .scenery-empty {
+    padding-top: 1.5rem;
+}
+
 // Signing in to the efbX app
 .qr-code {
     width: 12rem;

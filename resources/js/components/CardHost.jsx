@@ -41,11 +41,11 @@ function CardHost({ airportId }) {
     const [departure, arrival] = reverseDirection ? [focused, primary] : [primary, focused];
     const onRoute = Boolean(primary && focused);
 
-    // The drawer's tabs and the desktop card's buttons show how many flights and sceneries there
-    // are, so they load up front; the cards share the same requests
+    // The drawer's tabs count flights and sceneries, the desktop card's button only sceneries, so
+    // those load up front; the cards share the same requests
     const scenery = useScenery(focused?.icao);
     const sceneryTotal = scenery ? sceneryCount(scenery) : null;
-    const flights = useFlights(departure?.id, arrival?.id, highlightedAircrafts, onRoute);
+    const flights = useFlights(departure?.id, arrival?.id, highlightedAircrafts, onRoute && compact);
     const flightsTotal = flights ? flights.flights?.length ?? 0 : null;
 
     const update = (changes) => setCards((current) => ({ ...current, ...changes }));
@@ -79,7 +79,7 @@ function CardHost({ airportId }) {
     // In tabs, each card leaves out what the tabs already cover (headers, close buttons, shortcuts)
     const airportCard = (
         <AirportCard airportId={airportId} onOpenFlights={openFlights} onOpenScenery={openScenery} onClose={closeAll} inTab={compact}
-            counts={{ flights: onRoute ? flightsTotal : undefined, scenery: sceneryTotal }} />
+            counts={{ scenery: sceneryTotal }} />
     );
     const flightsCard = (onClose) => onRoute && (
         <FlightsCard departureAirportId={departure.id} arrivalAirportId={arrival.id} airline={cards.airline}
@@ -94,13 +94,13 @@ function CardHost({ airportId }) {
 
         const backToAirport = () => update({ tab: 'airport' });
         // No scenery still opens, for "Add missing scenery", and just shows no count. No flights is
-        // nothing to open: inert, as the desktop button is.
+        // nothing to open: inert.
         const tabs = [
             { id: 'airport', icon: 'fa-tower-control', label: focused?.icao ?? 'Airport', card: airportCard },
             { id: 'scenery', icon: 'fa-map', label: 'Scenery', count: sceneryTotal || null, card: sceneryCard(backToAirport) },
             ...(onRoute ? [{ id: 'flights', icon: 'fa-plane-up', label: 'Flights', count: flightsTotal, inert: flightsTotal === 0, card: flightsCard(backToAirport) }] : []),
         ];
-        // The same interactions the desktop card's Flights and Scenery buttons report
+        // The same interactions the desktop card's airline logos and Scenery button report
         const selectTab = (id) => {
             if (id !== cards.tab && id !== 'airport') trackInteraction(`Open ${id} card`);
             update({ tab: id });

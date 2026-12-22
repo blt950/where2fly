@@ -264,30 +264,22 @@ describe('CardHost / AirportCard', () => {
             expect(JSON.parse(request.body)).not.toHaveProperty('airlineId');
         });
 
-        it('counts the route\'s flights on a Flights button that opens every airline, as the tab does', async () => {
+        it('has no Flights button, and loads the flights only once an airline is opened', async () => {
             renderCard(onRoute);
             await screen.findByText('Oslo Gardermoen');
 
-            const button = await screen.findByRole('button', { name: /Flights/ });
-            await waitFor(() => expect(button.textContent.trim()).toBe('Flights (2)'));
-
-            fireEvent.click(button);
-            await screen.findByText('SAS1');
-            expect(flightRows()).toEqual(['SAS1', 'DLH2']);
-            expect(fetch.mock.calls.filter(([url]) => url === 'api.airport.flights')).toHaveLength(1);
+            expect(screen.queryByRole('button', { name: /^Flights/ })).toBeNull();
+            expect(fetch.mock.calls.some(([url]) => url === 'api.airport.flights')).toBe(false);
         });
 
-        it('switches airline or shows all without fetching again', async () => {
+        it('switches airline from the airport card, without its own filter or another fetch', async () => {
             renderCard(onRoute);
             await screen.findByText('Oslo Gardermoen');
             fireEvent.click(screen.getByAltText('See all Lufthansa flights'));
             await screen.findByText('Lufthansa flights');
+            expect(document.querySelector('.flights-filter')).toBeNull();
 
-            fireEvent.click(screen.getByText('All'));
-            expect(flightRows()).toEqual(['SAS1', 'DLH2']);
-            expect(screen.getByRole('heading', { name: 'Flights' })).toBeTruthy();
-
-            fireEvent.click(screen.getByLabelText('Only Scandinavian'));
+            fireEvent.click(screen.getByAltText('See all Scandinavian flights'));
             expect(flightRows()).toEqual(['SAS1']);
 
             expect(fetch.mock.calls.filter(([url]) => url === 'api.airport.flights')).toHaveLength(1);
@@ -397,7 +389,9 @@ describe('CardHost / AirportCard', () => {
 
             // Still opens: its card holds "Add missing scenery"
             fireEvent.click(tab);
-            await screen.findByText('No scenery available');
+            await screen.findByText('No scenery for ENGM yet');
+            expect(screen.getByRole('link', { name: 'Add missing scenery' })).toBeTruthy();
+            expect(screen.queryByText('Prices are excl. tax.')).toBeNull();
         });
 
         it('switches cards from the tab strip, the cards leaving out what the tabs cover', async () => {
@@ -460,6 +454,19 @@ describe('CardHost / AirportCard', () => {
             expect(screen.queryByAltText('See all Lufthansa flights')).toBeNull();
         });
 
+        it('filters by airline inside the Flights tab', async () => {
+            const slot = renderTabbed({ ...baseMapContext, primaryAirport: 'ESSA', reverseDirection: false });
+            await screen.findByText('Oslo Gardermoen');
+            fireEvent.click(slot.querySelector('#card-tab-flights'));
+            await screen.findByText('SAS1');
+
+            fireEvent.click(screen.getByLabelText('Only Scandinavian'));
+            expect(screen.queryByText('DLH2')).toBeNull();
+
+            fireEvent.click(screen.getByText('All'));
+            expect(screen.getByText('DLH2')).toBeTruthy();
+        });
+
         it('steps back on Esc as the Back arrow would: to the airport tab, then out', async () => {
             const setShowAirportIdCard = vi.fn();
             const slot = renderTabbed({ ...baseMapContext, initialCard: 'scenery', setShowAirportIdCard });
@@ -497,15 +504,38 @@ describe('links to other flight tools', () => {
 
     it.each([['web', true], ['efbx', false]])('offers adding scenery and SimBrief per flight on the website only (%s)', async (name, shown) => {
         setHost({ name });
-        const bodies = { 'api.airport.show': airportFixture, 'api.airport.flights': flightsFixture, 'api.airport.scenery': sceneryFixture };
+        const bodies = { 'api.airport.show': { ...airportFixture, airlines: [SAS] }, 'api.airport.flights': flightsFixture, 'api.airport.scenery': sceneryFixture };
         fetch.mockImplementation((url) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data: bodies[url] }) }));
         renderCard({ ...baseMapContext, primaryAirport: 'ESSA', reverseDirection: false, initialCard: 'scenery' });
         await screen.findByText('Orbx');
-        fireEvent.click(await screen.findByRole('button', { name: /^Flights/ }));
+        fireEvent.click(await screen.findByAltText('See all Scandinavian flights'));
         await screen.findByText('SAS1');
 
         expect(screen.queryByText('Add missing scenery') !== null).toBe(shown);
         expect(screen.queryAllByText('Simbrief').length > 0).toBe(shown);
         expect(screen.queryAllByText('Flightradar24').length).toBeGreaterThan(0);
+    });
+
+    it('only says there is no scenery in efbX, which cannot open the form', async () => {
+        setHost({ name: 'efbx' });
+        fetch.mockImplementation((url) => Promise.resolve(url === 'api.airport.scenery'
+            ? { ok: false, status: 404, json: () => Promise.resolve({}) }
+            : { ok: true, status: 200, json: () => Promise.resolve({ data: airportFixture }) }));
+        renderCard({ ...baseMapContext, initialCard: 'scenery' });
+
+        await screen.findByText('No scenery for ENGM yet');
+        expect(screen.queryByText('Add missing scenery')).toBeNull();
+        expect(screen.queryByText(/Know of one/)).toBeNull();
+    });
+
+    it.each([[10, true], [0, false]])('shows the tax note only beside a price (%s EUR)', async (EUR, shown) => {
+        const priced = { MSFS: [{ id: 1, developer: 'Orbx', link: 'https://x.test', payware: 1, fsac: true, cheapestPrice: { EUR }, ratingAverage: 0 }] };
+        fetch.mockImplementation((url) => Promise.resolve({
+            ok: true, status: 200, json: () => Promise.resolve({ data: url === 'api.airport.scenery' ? priced : airportFixture }),
+        }));
+        renderCard({ ...baseMapContext, initialCard: 'scenery' });
+
+        await screen.findByText('Orbx');
+        expect(screen.queryByText('Prices are excl. tax.') !== null).toBe(shown);
     });
 });

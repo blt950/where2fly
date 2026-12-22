@@ -31,7 +31,8 @@ function FlightsCard({ departureAirportId, arrivalAirportId, airline, onAirlineC
                         {!inTab && <button className="btn-close" aria-label="Close flights card" onClick={onClose}></button>}
                     </div>
 
-                    {data.airlines.length > 1 && (
+                    {/* Beside the airport card, its airline logos already do this */}
+                    {inTab && data.airlines.length > 1 && (
                         <div className="flights-filter d-flex flex-wrap align-items-center gap-1 mb-2" role="group" aria-label="Filter by airline">
                             <button type="button" className={`btn btn-sm ${airline ? 'btn-outline-primary' : 'btn-primary'}`}
                                 aria-pressed={!airline} onClick={() => onAirlineChange(null)}>All</button>

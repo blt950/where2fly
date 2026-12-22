@@ -14,7 +14,7 @@ import { assetUrl, getHost } from './host/host';
 const Count = ({ value }) => (value === null || value === undefined ? null : ` (${value})`);
 
 // The airport itself. CardHost owns the flights and scenery cards beside it, and their `counts`
-// (null while loading; no flights off a route). `inTab`: shown as a drawer tab, see CardHost.
+// (null while loading). `inTab`: shown as a drawer tab, see CardHost.
 function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab = false, counts = {} }) {
     const { findAirport, primaryAirport, focusAirport, reverseDirection, highlightedAircrafts, navigate } = useContext(MapContext);
 
@@ -112,13 +112,7 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
                     </dl>
 
                     <div className="d-flex flex-wrap gap-2">
-                        {/* In a tab, the Flights and Scenery tabs replace these buttons */}
-                        {/* None on the route: nothing to open. No scenery still opens, for "Add missing scenery". */}
-                        {!inTab && counts.flights !== undefined && (
-                            <button className="btn btn-outline-primary btn-sm" onClick={() => onOpenFlights(null)} disabled={counts.flights === 0}>
-                                <i className="fa-sharp fa-plane-up"></i> Flights<Count value={counts.flights} />
-                            </button>
-                        )}
+                        {/* In a tab, the Scenery tab replaces this button. No scenery still opens, for "Add missing scenery". */}
                         {!inTab && (
                             <button className="btn btn-outline-primary btn-sm" onClick={onOpenScenery}>
                                 <i className="fa-sharp fa-map"></i> Scenery<Count value={counts.scenery || null} />

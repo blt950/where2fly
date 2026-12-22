@@ -21,6 +21,28 @@ const readCurrency = () => {
     return CURRENCIES.some(({ code }) => code === stored) ? stored : 'EUR';
 };
 
+const hasPrice = (item) => item.fsac && item.cheapestPrice.EUR > 0;
+
+const AddScenery = ({ icao, className }) => (
+    <a href={route('scenery.create', { icao })} className={`btn ${className}`}>
+        <i className="fa-sharp fa-plus"></i> Add missing scenery
+    </a>
+);
+
+// efbX can't open the contribution form, so there it's only the message
+const NoScenery = ({ icao }) => (
+    <div className="scenery-empty">
+        <i className="fa-sharp fa-map" aria-hidden="true"></i>
+        <h3>No scenery for {icao} yet</h3>
+        {getHost().name === 'web' && (
+            <>
+                <p>Know of one? Add it and help other pilots.</p>
+                <AddScenery icao={icao} className="btn-success" />
+            </>
+        )}
+    </div>
+);
+
 function SceneryCard({ airportId, onClose, inTab = false }) {
     const tabsRef = useRef(null);
     const data = useScenery(airportId);
@@ -54,7 +76,7 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                 )}
 
                 {Object.keys(data).length === 0 ? (
-                    <p>No scenery available</p>
+                    <NoScenery icao={airportId} />
                 ) : (
                     <u-tabs ref={tabsRef} key={Object.keys(data).join('|')}>
                         <div className="d-flex flex-row justify-content-between">
@@ -78,7 +100,7 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                                                 </div>
                                             </div>
 
-                                            {(item.fsac && item.cheapestPrice.EUR > 0) && (
+                                            {hasPrice(item) && (
                                                 <p className="mb-1" style={{marginTop: '-5px'}}>Starting at {currencies.find(c => c.code === currency).symbol}{parseFloat(item.cheapestPrice[currency]).toFixed(2)}</p>
                                             )}
 
@@ -122,16 +144,12 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                     
                 )}
 
-                <div className="d-flex flex-row justify-content-between align-items-end flex-wrap">
-                    <span className="pb-1">
-                        Prices are excl. tax.
-                    </span>
-                    {getHost().name === 'web' && (
-                        <a href={route('scenery.create', {icao: airportId})} className="btn btn-outline-success btn-sm mt-3">
-                            <i className="fa-sharp fa-plus"></i> Add missing scenery
-                        </a>
-                    )}
-                </div>
+                {Object.keys(data).length > 0 && (
+                    <div className="d-flex flex-row justify-content-between align-items-end flex-wrap">
+                        {Object.values(data).flat().some(hasPrice) && <span className="pb-1">Prices are excl. tax.</span>}
+                        {getHost().name === 'web' && <AddScenery icao={airportId} className="btn-outline-success btn-sm mt-3 ms-auto" />}
+                    </div>
+                )}
             </>
         ) : (
             <p className="mb-0"><i className="fa-sharp fa-spinner-third fa-spin"></i>&nbsp;&nbsp;Loading</p>
