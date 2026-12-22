@@ -127,7 +127,7 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                         Prices are excl. tax.
                     </span>
                     {getHost().name === 'web' && (
-                        <a href={route('scenery.create', {icao: airportId})} className="btn btn-outline-success btn-sm mt-3" target="_blank">
+                        <a href={route('scenery.create', {icao: airportId})} className="btn btn-outline-success btn-sm mt-3">
                             <i className="fa-sharp fa-plus"></i> Add missing scenery
                         </a>
                     )}
