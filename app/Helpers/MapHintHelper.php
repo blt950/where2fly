@@ -19,7 +19,7 @@ class MapHintHelper
                 'key' => 'register',
                 'icon' => 'fa-lightbulb-on',
                 'text' => 'Create an account to fill the map with your own scenery list.',
-                'link' => ['label' => 'Register', 'href' => route('register', absolute: false)],
+                'link' => ['label' => 'Login or register', 'href' => route('login', absolute: false)],
             ];
         }
 
