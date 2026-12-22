@@ -1,5 +1,5 @@
 ## How to use
-- By using this free API it's required that you've a `Powered by Where2Fly` text in near proximity of the data provided to the users of your service. The text should link to `https://where2fly.today`
+- By using this API it's required that you've a `Powered by Where2Fly` text in near proximity of the data provided to the users of your service. The text should link to `https://where2fly.today`
 - The authorisation token is a bearer token, used in a header like this `Authorization: Bearer <token>`
 - Remember to add `Accept: application/json` header in all of your calls to get return in json format.
 
@@ -8,7 +8,7 @@
 - `https://where2fly.today/` for **live** production data
 
 ### Access
-To get access to the API, please contact Blt950 on Discord.
+We offer a free API for non-commerical use. For access to the API, please contact Blt950 on Discord.
 
 ## Endpoints
 ### GET `/api/top`
