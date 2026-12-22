@@ -4,11 +4,12 @@
         <h2 class="mb-0">v3.3.0</h2>
         <span class="badge ps-0 pb-2">2026-12-xx</span>
         <ul>
-            <li>New design for phones and tablets, now with the map and all the features from the desktop version</li>
-            <li>Faster and smoother: the map stays in place as you move between pages</li>
-            <li>Airport cards show the number of flights and sceneries available</li>
-            <li>Where2Fly <a href="https://efbx.io" target="_blank">efbX app</a> is now available with full functionality</li>
+            <li>Added new design for phones and tablets, now with the map and all the features from the desktop version</li>
+            <li>Added a faster and smoother page engine. The map now stays in place as you move between pages</li>
+            <li>Added number of flights and sceneries available in the airport cards</li>
             <li>Fixed low visibility and runway visual range (RVR) being missed in some weather reports</li>
+            <li>Fixed an issue which didn't display crosswind on some runways</li>
+            <li>Where2Fly <a href="https://efbx.io" target="_blank">efbX app</a> is now available with full functionality</li>
         </ul>
 
         <h2 class="mb-0">v3.2.0</h2>
