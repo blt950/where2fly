@@ -52,6 +52,7 @@ class NavigationHelper
         ];
 
         $info = [
+            self::link('about', 'About', self::path('about'), null, ['about'], shell: true),
             self::link('changelog', 'Changelog', self::path('changelog'), null, ['changelog'], shell: true),
             self::link('privacy', 'Privacy Policy', self::path('privacy'), null, ['privacy'], shell: true),
             self::link('api', 'API', self::path('api'), null, ['api'], shell: true),

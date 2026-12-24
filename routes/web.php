@@ -123,7 +123,7 @@ Route::controller(FeedbackController::class)->group(function () {
 Route::get('/efbx/boot', EfbxBootController::class)->withoutMiddleware('web')->middleware('throttle:efbx-boot')->name('efbx.boot');
 
 // Pure views
-foreach (['changelog', 'privacy', 'api'] as $page) {
+foreach (['changelog', 'privacy', 'api', 'about'] as $page) {
     Route::get("/{$page}", [ContentController::class, 'show'])->defaults('page', $page)->name($page);
 }
 Route::redirect('/donate', 'https://ko-fi.com/X7X21V3MEX');
