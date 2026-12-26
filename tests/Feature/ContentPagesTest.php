@@ -34,7 +34,7 @@ class ContentPagesTest extends TestCase
     public function test_about_page_loads_its_images_from_our_site_in_efbx_too(): void
     {
         $this->get('/about')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Content')
-            ->where('title', 'About Where2Fly')
+            ->where('title', 'About us')
             ->where('html', fn ($html) => str_contains($html, 'src="' . url('img/about/sentry.svg') . '"')));
     }
 

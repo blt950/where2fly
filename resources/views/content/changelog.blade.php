@@ -7,7 +7,7 @@
             <li>Added new design for phones and tablets, now with the map and all the features from the desktop version</li>
             <li>Added a faster and smoother page renderer. Content now load dynamically and map stays in place.</li>
             <li>Added number of flights and sceneries available in the airport cards</li>
-            <li>Added an about page describing the project</li>
+            <li>Added an <a href="{{ route('about') }}">about page</a> describing the project</li>
             <li>Fixed low visibility and runway visual range (RVR) being missed in some weather reports</li>
             <li>Fixed an issue which didn't display crosswind on some runways</li>
             <li>Where2Fly <a href="https://efbx.io" target="_blank">efbX app</a> is now available with full functionality</li>
