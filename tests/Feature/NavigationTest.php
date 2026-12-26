@@ -29,7 +29,7 @@ class NavigationTest extends TestCase
     {
         $this->get('/changelog')->assertInertia(fn (Assert $page) => $page
             ->where('nav.moreActive', true)
-            ->where('nav.info.0.active', true));
+            ->where('nav.info', fn ($info) => collect($info)->where('active', true)->pluck('key')->all() === ['changelog']));
     }
 
     public function test_a_signed_in_user_gets_the_account_items_but_not_admin(): void
