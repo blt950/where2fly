@@ -448,6 +448,34 @@ class SceneryTest extends TestCase
         $response->assertJsonPath('data.MSFS2020.0.fsac', true);
     }
 
+    public function test_sale_and_old_price_come_from_the_cheapest_store(): void
+    {
+        $product = $this->fsacProduct(4270, 'sim-wings');
+        $regular = $product['prices'][0];
+        $oldPrice = ['AUD' => 49.84, 'CAD' => 48.39, 'EUR' => 29.97, 'GBP' => 26.31, 'USD' => 35.98];
+        $product['prices'] = [
+            array_replace_recursive($regular, ['currencyPrice' => ['EUR' => 25.50], 'onSale' => false, 'currencyOldPrice' => null]),
+            [...$regular, 'onSale' => true, 'currencyOldPrice' => $oldPrice],
+        ];
+        $this->fakeFsac([$product]);
+
+        $this->getScenery()
+            ->assertStatus(200)
+            ->assertJsonPath('data.MSFS2020.0.cheapestPrice.EUR', 20.97)
+            ->assertJsonPath('data.MSFS2020.0.onSale', true)
+            ->assertJsonPath('data.MSFS2020.0.oldPrice', $oldPrice);
+    }
+
+    public function test_a_store_without_sale_fields_is_returned_as_not_on_sale(): void
+    {
+        $this->fakeFsac([$this->fsacProduct(4270, 'sim-wings')]);
+
+        $this->getScenery()
+            ->assertStatus(200)
+            ->assertJsonPath('data.MSFS2020.0.onSale', null)
+            ->assertJsonPath('data.MSFS2020.0.oldPrice', null);
+    }
+
     public function test_scenery_endpoint_returns_404_when_nothing_is_cached_and_fsac_is_empty(): void
     {
         $this->fakeFsac([]);

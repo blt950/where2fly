@@ -538,4 +538,22 @@ describe('links to other flight tools', () => {
         await screen.findByText('Orbx');
         expect(screen.queryByText('Prices are excl. tax.') !== null).toBe(shown);
     });
+
+    it.each([
+        ['on sale', true, { EUR: 15 }, '€15.00'],
+        ['not on sale', false, { EUR: 15 }, null],
+        ['on sale without an old price', true, null, null],
+        ['on sale without an old price in this currency', true, { USD: 15 }, null],
+        ['on sale with an old price no higher', true, { EUR: 10 }, null],
+    ])('strikes the old price only for a real discount: %s', async (_, onSale, oldPrice, struck) => {
+        const priced = { MSFS: [{ id: 1, developer: 'Orbx', link: 'https://x.test', payware: 1, fsac: true, cheapestPrice: { EUR: 10 }, onSale, oldPrice, ratingAverage: 0 }] };
+        fetch.mockImplementation((url) => Promise.resolve({
+            ok: true, status: 200, json: () => Promise.resolve({ data: url === 'api.airport.scenery' ? priced : airportFixture }),
+        }));
+        renderCard({ ...baseMapContext, initialCard: 'scenery' });
+
+        const row = (await screen.findByText('Orbx')).closest('.scenery-row');
+        expect(row.querySelector('s')?.textContent ?? null).toBe(struck);
+        expect(row.querySelector('p').textContent.replace(/\s/g, ' ').trim()).toBe(struck ? `From ${struck} €10.00` : 'From €10.00');
+    });
 });

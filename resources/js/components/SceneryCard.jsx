@@ -51,6 +51,11 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
 
     const currencies = CURRENCIES;
 
+    const formatPrice = (prices, currency) =>
+    `${CURRENCIES.find(({ code }) => code === currency).symbol}${parseFloat(prices[currency]).toFixed(2)}`;
+    const isDiscounted = (item, currency) =>
+    item.onSale && parseFloat(item.oldPrice?.[currency]) > parseFloat(item.cheapestPrice[currency]);
+
     // Keep the chosen simulator selected between airports.
     useEffect(() => {
         if (!data || !selectedSimulator || !tabsRef.current) return;
@@ -101,7 +106,11 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                                             </div>
 
                                             {hasPrice(item) && (
-                                                <p className="mb-1" style={{marginTop: '-5px'}}>Starting at {currencies.find(c => c.code === currency).symbol}{parseFloat(item.cheapestPrice[currency]).toFixed(2)}</p>
+                                               <p className="mb-1" style={{marginTop: '-5px'}}>
+                                                    From&nbsp;
+                                                    {isDiscounted(item, currency) && <><s>{formatPrice(item.oldPrice, currency)}</s>&nbsp;</>}
+                                                    {formatPrice(item.cheapestPrice, currency)}
+                                                </p>
                                             )}
 
                                             {item.payware > 0 ? (

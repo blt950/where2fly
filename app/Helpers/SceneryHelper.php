@@ -75,6 +75,8 @@ class SceneryHelper
             'linkDomain' => isset($apiData) ? null : parse_url($sceneryData->link, PHP_URL_HOST),
             'cheapestStore' => $apiData['cheapestStore'] ?? $sceneryDeveloperData->developer,
             'cheapestPrice' => $apiData['cheapestPrice'] ?? null,
+            'onSale' => $apiData['onSale'] ?? null,
+            'oldPrice' => $apiData['oldPrice'] ?? null,
             'ratingAverage' => $apiData['ratingAverage'] ?? null,
             'payware' => $apiData['payware'] ?? $sceneryData->payware,
             'fsac' => (bool) $apiData != null,

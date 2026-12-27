@@ -334,6 +334,8 @@ class MapController extends Controller
                     'link' => $scenery->link,
                     'cheapestStore' => $cheapestStore->store,
                     'cheapestPrice' => $cheapestStore->currencyPrice,
+                    'onSale' => $cheapestStore->onSale ?? null,
+                    'oldPrice' => $cheapestStore->currencyOldPrice ?? null,
                     'ratingAverage' => $scenery->ratingAverage,
                     'payware' => $cheapestStore->currencyPrice->EUR > 0,
                     'fsac' => true,

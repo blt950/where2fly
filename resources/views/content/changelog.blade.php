@@ -10,6 +10,7 @@
             <li>Added an <a href="{{ route('about') }}">about page</a> describing the project</li>
             <li>Fixed low visibility and runway visual range (RVR) being missed in some weather reports</li>
             <li>Fixed an issue which didn't display crosswind on some runways</li>
+            <li>Fixed discounted and paid scenery didn't show old and new price</li>
             <li>Where2Fly <a href="https://efbx.io" target="_blank">efbX app</a> is now available with full functionality</li>
         </ul>
 
