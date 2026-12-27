@@ -166,14 +166,16 @@ class SceneryHelper
      * Every airport by ident and in 1°×1° cells. The flag marks ICAO-shaped idents (4 alphanumerics),
      * which the nearest-airport fallback prefers over local idents like `09J` or `RO-0017`.
      *
+     * @param  list<string>|null  $idents  only these airports
      * @return array{byIcao: array<string, array{0: int, 1: float, 2: float, 3: bool}>, grid: array<string, list<string>>}
      */
-    public static function airportIndex(): array
+    public static function airportIndex(?array $idents = null): array
     {
         $index = ['byIcao' => [], 'grid' => []];
         $airports = Airport::query()->toBase()
             ->select('id', 'icao')
             ->selectRaw('ST_Latitude(coordinates) AS lat, ST_Longitude(coordinates) AS lon')
+            ->when($idents !== null, fn ($query) => $query->whereIn('icao', $idents))
             ->cursor();
 
         foreach ($airports as $airport) {
@@ -193,12 +195,23 @@ class SceneryHelper
     }
 
     /**
+     * @return list<string>
+     */
+    public static function icaoTokens(string $title): array
+    {
+        preg_match_all('/\b[A-Z0-9]{4}\b/u', $title, $tokens);
+
+        return array_values(array_unique($tokens[0]));
+    }
+
+    /**
      * Match a scenery to an airport: an explicit code first, then an ICAO-looking title token near
      * the scenery's coordinates (rejects words like PEAK), then simply the nearest airport.
+     * Without coordinates only a title naming exactly one airport, in capitals, is trusted.
      *
      * @return array{id: int, icao: string}|null
      */
-    public static function resolveAirport(?string $code, string $title, float $lat, float $lon, array $index, float $titleRadiusNm = 5, float $nearestRadiusNm = 2): ?array
+    public static function resolveAirport(?string $code, string $title, ?float $lat, ?float $lon, array $index, float $titleRadiusNm = 5, float $nearestRadiusNm = 2): ?array
     {
         $byIcao = $index['byIcao'];
 
@@ -207,9 +220,14 @@ class SceneryHelper
             return ['id' => $byIcao[$code][0], 'icao' => $code];
         }
 
+        if ($lat === null || $lon === null) {
+            $named = array_values(array_filter(self::icaoTokens($title), fn ($token) => isset($byIcao[$token])));
+
+            return count($named) === 1 ? ['id' => $byIcao[$named[0]][0], 'icao' => $named[0]] : null;
+        }
+
         $best = null;
-        preg_match_all('/\b[A-Z0-9]{4}\b/u', mb_strtoupper($title), $tokens);
-        foreach (array_unique($tokens[0]) as $token) {
+        foreach (self::icaoTokens(mb_strtoupper($title)) as $token) {
             if (! isset($byIcao[$token])) {
                 continue;
             }

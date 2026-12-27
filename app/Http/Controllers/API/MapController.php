@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Helpers\FlightsimApiHelper;
+use App\Helpers\FlightsimLookupHelper;
 use App\Helpers\MapHelper;
 use App\Helpers\SceneryHelper;
 use App\Http\Controllers\Controller;
@@ -12,7 +14,8 @@ use App\Models\Scenery;
 use App\Models\SceneryDeveloper;
 use App\Models\Simulator;
 use App\Models\UserList;
-use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -217,16 +220,11 @@ class MapController extends Controller
             'airportIcao' => ['required', 'exists:airports,icao'],
         ])['airportIcao'];
 
-        // 2. Fetch FSAddonCompare sceneries. A timeout or an unreachable host throws rather
-        // than returning a response, and must fall back to the cache like any other failure.
-        try {
-            $fsacResponse = $this->fetchFsacSceneries($airportIcao);
-        } catch (ConnectionException $e) {
-            $fsacResponse = null;
-        }
+        // 2. Ask FSAddonCompare, and flightsim.to unless it was asked about this airport today
+        $fsacResponse = $this->fetchSceneries(strtoupper($airportIcao));
 
         // 3. Decide how to handle response
-        if ($fsacResponse && $fsacResponse->successful()) {
+        if ($fsacResponse?->successful()) {
             $returnData = $this->handleSuccessfulFsacResponse($fsacResponse, $airportIcao);
         } else {
             // If FSAddonCompare API fails, get local sceneries
@@ -245,13 +243,29 @@ class MapController extends Controller
     }
 
     /**
-     * Fetch FSAddonCompare sceneries
+     * Ask both sources at once. What flightsim.to has is stored, and reaches the visitor with our own
+     * sceneries. The FSAddonCompare response is returned, or null if it was unreachable.
      */
-    private function fetchFsacSceneries($airportIcao)
+    private function fetchSceneries(string $airportIcao): ?Response
     {
-        return Http::withHeaders([
-            'Authorization' => config('app.fsaddoncompare_key'),
-        ])->timeout(5)->get('https://api.fsaddoncompare.com/partner/search/icao/' . strtoupper($airportIcao));
+        $askFlightsim = FlightsimLookupHelper::begin($airportIcao);
+
+        $responses = Http::pool(function (Pool $pool) use ($airportIcao, $askFlightsim) {
+            $pool->as('fsac')->withHeaders([
+                'Authorization' => config('app.fsaddoncompare_key'),
+            ])->timeout(5)->get('https://api.fsaddoncompare.com/partner/search/icao/' . $airportIcao);
+
+            if ($askFlightsim) {
+                FlightsimApiHelper::sendSearch($pool->as('fsto'), FlightsimLookupHelper::filters($airportIcao));
+            }
+        });
+
+        if ($askFlightsim) {
+            FlightsimLookupHelper::finish($airportIcao, $responses['fsto'] ?? null);
+        }
+
+        // An unreachable host comes back from the pool as an exception
+        return $responses['fsac'] instanceof Response ? $responses['fsac'] : null;
     }
 
     /**

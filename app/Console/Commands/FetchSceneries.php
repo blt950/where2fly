@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Helpers\FlightsimSceneryStore;
 use App\Helpers\SceneryHelper;
 use App\Models\Scenery;
-use App\Models\SceneryDeveloper;
-use App\Models\Simulator;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Collection;
@@ -26,7 +25,7 @@ class FetchSceneries extends Command
      *
      * @var string
      */
-    protected $description = 'Sync MSFS airport sceneries (freeware and payware) from the flightsim.to map feeds';
+    protected $description = 'Full resync of free MSFS airport sceneries from the flightsim.to map feeds, run by hand';
 
     public const FEED_URL = 'https://flightsim.to/map-data/new/output';
 
@@ -49,13 +48,7 @@ class FetchSceneries extends Command
 
     private const USER_AGENT = 'Where2Fly scenery sync';
 
-    private array $stats = [
-        'created' => 0, 'adopted' => 0, 'simulators_added' => 0, 'simulators_removed' => 0, 'links_updated' => 0,
-        'payware_updated' => 0, 'probed_live' => 0, 'probed_deleted' => 0, 'probed_unknown' => 0,
-        'unresolved' => 0, 'unknown_compatibility' => 0,
-    ];
-
-    private ?array $airportIndex = null;
+    private array $stats = ['probed_live' => 0, 'probed_deleted' => 0, 'probed_unknown' => 0];
 
     /**
      * Execute the console command.
@@ -64,64 +57,53 @@ class FetchSceneries extends Command
     {
         $processTime = microtime(true);
 
-        $simulatorIds = Simulator::whereIn('shortened_name', ['MSFS2020', 'MSFS2024'])->pluck('id', 'shortened_name');
-        if ($simulatorIds->count() !== 2) {
+        $store = new FlightsimSceneryStore;
+        if (! $store->ready()) {
             $this->error('MSFS2020/MSFS2024 simulators are missing');
 
             return Command::FAILURE;
         }
 
         $this->info('> Fetching flightsim.to map feeds...');
-        [$feed, $healthy] = $this->fetchFeeds();
-        if (empty($feed)) {
+        [$feed, $paidIds, $healthy] = $this->fetchFeeds();
+        if (empty($feed) && empty($paidIds)) {
             $this->error('No items fetched, aborting');
 
             return Command::FAILURE;
         }
 
-        $rowsByAddon = $this->loadRows($simulatorIds->values()->all());
-        $trackedAddons = $rowsByAddon->filter(fn ($rows) => $rows->contains(fn ($row) => $this->isTracked($row)))->count();
-        $complete = $healthy && count($feed) >= self::MIN_FEED_COVERAGE * $trackedAddons;
+        $rowsByAddon = $store->loadRows();
+        $trackedAddons = $rowsByAddon->filter(fn ($rows) => $rows->contains(fn ($row) => FlightsimSceneryStore::isTracked($row)))->count();
+        $complete = $healthy && count($feed) + count($paidIds) >= self::MIN_FEED_COVERAGE * $trackedAddons;
         if (! $complete) {
             $this->warn('Feeds incomplete (' . count($feed) . ' items, ' . $trackedAddons . ' tracked) — skipping all deletions');
         }
 
         $this->info('> Syncing ' . count($feed) . ' sceneries...');
-        $newRows = [];
-        foreach ($feed as $addonId => $item) {
-            $simulators = isset(self::COMPATIBILITY[$item['compatibility']])
-                ? array_map(fn ($name) => $simulatorIds[$name], self::COMPATIBILITY[$item['compatibility']])
-                : null;
-
-            if ($rowsByAddon->has($addonId)) {
-                $this->syncExisting($addonId, $item, $rowsByAddon[$addonId], $simulators, $complete);
-            } elseif ($simulators === null) {
-                $this->stats['unknown_compatibility']++;
-            } else {
-                array_push($newRows, ...$this->rowsForNewItem($addonId, $item, $simulators));
-            }
-        }
-        foreach (array_chunk($newRows, 500) as $chunk) {
-            Scenery::insert($chunk);
+        $store->sync($feed, $rowsByAddon, $complete, fn () => SceneryHelper::airportIndex());
+        foreach ($store->unresolved as $addonId => $title) {
+            $this->line("  Unresolved: #$addonId $title", verbosity: 'v');
         }
 
         if ($complete) {
-            $this->probeUnlisted($rowsByAddon->diffKeys($feed));
+            $rowsByAddon->intersectByKeys($paidIds)->each(fn ($rows) => $store->removePaid($rows));
+            $this->probeUnlisted($rowsByAddon->diffKeys($feed)->diffKeys($paidIds));
         }
 
-        $this->info('> Done in ' . round(microtime(true) - $processTime) . ' seconds: ' . collect($this->stats)->map(fn ($count, $key) => "$key=$count")->implode(', '));
+        $this->info('> Done in ' . round(microtime(true) - $processTime) . ' seconds: ' . collect($store->stats + $this->stats)->map(fn ($count, $key) => "$key=$count")->implode(', '));
 
         return $complete ? Command::SUCCESS : Command::FAILURE;
     }
 
     /**
-     * The unfiltered category feeds (payware included, flagged) by addon id.
+     * The free addons of every category feed by addon id, the ids of the paid ones, and whether all feeds answered.
      *
-     * @return array{0: array<int, array>, 1: bool}
+     * @return array{0: array<int, array>, 1: array<int, true>, 2: bool}
      */
     private function fetchFeeds(): array
     {
         $feed = [];
+        $paidIds = [];
         $healthy = true;
 
         foreach (self::CATEGORIES as $category) {
@@ -145,6 +127,12 @@ class FetchSceneries extends Command
                     continue;
                 }
 
+                if (filter_var($item['is_payware'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                    $paidIds[(int) $item['id']] = true;
+
+                    continue;
+                }
+
                 // Only what the sync needs — the raw feeds are several MB of JSON
                 $feed[(int) $item['id']] = [
                     'title' => (string) ($item['title'] ?? ''),
@@ -152,134 +140,14 @@ class FetchSceneries extends Command
                     'developer' => trim((string) ($item['developer'] ?? '')),
                     'latitude' => (float) $item['latitude'],
                     'longitude' => (float) $item['longitude'],
-                    'compatibility' => (string) ($item['compatibility'] ?? ''),
-                    'payware' => filter_var($item['is_payware'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                    'simulators' => self::COMPATIBILITY[(string) ($item['compatibility'] ?? '')] ?? null,
                     // Any slug resolves on flightsim.to, so truncating to the column width keeps the link working
                     'link' => mb_substr((string) $item['link'], 0, 255),
                 ];
             }
         }
 
-        return [$feed, $healthy];
-    }
-
-    /**
-     * Every MSFS row tied to a flightsim.to addon — by tracked reference or by its link — grouped by addon id.
-     * FSAC rows are excluded: their source_reference_id is an FSAC product id.
-     *
-     * @return Collection<int, Collection<int, object>>
-     */
-    private function loadRows(array $simulatorIds): Collection
-    {
-        return Scenery::query()->toBase()
-            ->select('id', 'scenery_developer_id', 'simulator_id', 'link', 'payware', 'published', 'source', 'source_reference_id', 'source_checked_at')
-            ->whereIn('simulator_id', $simulatorIds)
-            ->where(fn ($query) => $query->whereNull('source')->orWhere('source', '!=', 'fsaddoncompare'))
-            ->where(fn ($query) => $query->where('link', 'like', '%flightsim.to/%')
-                ->orWhere(fn ($query) => $query->where('source', 'flightsim.to')->whereNotNull('source_reference_id')))
-            ->get()
-            ->groupBy(fn ($row) => $row->source === 'flightsim.to' && $row->source_reference_id
-                ? (int) $row->source_reference_id
-                : SceneryHelper::flightsimAddonId($row->link))
-            ->forget('');
-    }
-
-    private function isTracked(object $row, ?int $addonId = null): bool
-    {
-        return $row->source === 'flightsim.to' && $row->source_reference_id !== null
-            && ($addonId === null || (int) $row->source_reference_id === $addonId);
-    }
-
-    /**
-     * Adopt the addon's rows, refresh their link, and match the simulator rows to the feed's compatibility.
-     * Duplicate rows for one simulator are collapsed, since the feed is now the source of truth for them.
-     */
-    private function syncExisting(int $addonId, array $item, Collection $rows, ?array $simulators, bool $complete): void
-    {
-        $now = now();
-
-        $untracked = $rows->reject(fn ($row) => $this->isTracked($row, $addonId));
-        if ($untracked->isNotEmpty()) {
-            Scenery::whereIn('id', $untracked->pluck('id'))->update(['source' => 'flightsim.to', 'source_reference_id' => $addonId, 'updated_at' => $now]);
-            $this->stats['adopted']++;
-        }
-
-        $staleLinks = $rows->where('link', '!=', $item['link']);
-        if ($staleLinks->isNotEmpty()) {
-            Scenery::whereIn('id', $staleLinks->pluck('id'))->update(['link' => $item['link'], 'source' => 'flightsim.to', 'source_reference_id' => $addonId, 'updated_at' => $now]);
-            $this->stats['links_updated']++;
-        }
-
-        // -1 marks a scenery bundled with the sim, which no store flag should override
-        $wrongPayware = $rows->filter(fn ($row) => (int) $row->payware !== -1 && (bool) $row->payware !== $item['payware']);
-        if ($wrongPayware->isNotEmpty()) {
-            Scenery::whereIn('id', $wrongPayware->pluck('id'))->update(['payware' => $item['payware'], 'source' => 'flightsim.to', 'source_reference_id' => $addonId, 'updated_at' => $now]);
-            $this->stats['payware_updated']++;
-        }
-
-        if ($simulators === null) {
-            return;
-        }
-
-        // Keep one row per simulator, preferring a published one, then the oldest
-        $keep = $rows->sortBy(fn ($row) => [$row->published ? 0 : 1, $row->id])->unique('simulator_id');
-        $surplus = $rows->diffKeys($keep)->merge($keep->whereNotIn('simulator_id', $simulators));
-        if ($complete && $surplus->isNotEmpty()) {
-            Scenery::whereIn('id', $surplus->pluck('id'))->delete();
-            $this->stats['simulators_removed'] += $surplus->count();
-        }
-
-        $missing = array_diff($simulators, $keep->pluck('simulator_id')->all());
-        foreach ($missing as $simulatorId) {
-            Scenery::insert([
-                'scenery_developer_id' => $rows->first()->scenery_developer_id,
-                'simulator_id' => $simulatorId,
-                'link' => $item['link'],
-                'payware' => $item['payware'],
-                // An item an admin hid stays hidden on its new simulator too
-                'published' => $rows->contains(fn ($row) => (bool) $row->published),
-                'source' => 'flightsim.to',
-                'source_reference_id' => $addonId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-            $this->stats['simulators_added']++;
-        }
-    }
-
-    /**
-     * Scenery rows for an addon we haven't seen before, or none if it can't be tied to an airport.
-     */
-    private function rowsForNewItem(int $addonId, array $item, array $simulators): array
-    {
-        $this->airportIndex ??= SceneryHelper::airportIndex();
-        $airport = SceneryHelper::resolveAirport($item['code'], $item['title'], $item['latitude'], $item['longitude'], $this->airportIndex);
-        if (! $airport || $item['developer'] === '') {
-            $this->stats['unresolved']++;
-            $this->line("  Unresolved: #$addonId {$item['title']} ({$item['latitude']}, {$item['longitude']})", verbosity: 'v');
-
-            return [];
-        }
-
-        $developer = SceneryDeveloper::firstOrCreate(
-            ['icao' => $airport['icao'], 'developer' => $item['developer']],
-            ['airport_id' => $airport['id']],
-        );
-
-        $now = now();
-        $this->stats['created']++;
-
-        return array_map(fn ($simulatorId) => [
-            'scenery_developer_id' => $developer->id,
-            'simulator_id' => $simulatorId,
-            'link' => $item['link'],
-            'payware' => $item['payware'],
-            'published' => true,
-            'source' => 'flightsim.to',
-            'source_reference_id' => $addonId,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ], $simulators);
+        return [$feed, $paidIds, $healthy];
     }
 
     /**
@@ -314,7 +182,9 @@ class FetchSceneries extends Command
                 Scenery::whereIn('id', $ids)->delete();
                 $this->stats['probed_deleted']++;
             } elseif ($status >= 200 && $status < 300) {
-                Scenery::whereIn('id', $ids)->update(['source' => 'flightsim.to', 'source_reference_id' => $addonId, 'source_checked_at' => now()]);
+                Scenery::whereIn('id', $ids)->update(['source_checked_at' => now()]);
+                // What a person entered as payware stays theirs: as ours it would be removed for being paid
+                Scenery::whereIn('id', $ids)->where('payware', '!=', 1)->update(['source' => 'flightsim.to', 'source_reference_id' => $addonId]);
                 $this->stats['probed_live']++;
             } else {
                 $this->stats['probed_unknown']++;

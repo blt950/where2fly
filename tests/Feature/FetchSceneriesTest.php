@@ -219,9 +219,10 @@ class FetchSceneriesTest extends TestCase
         $this->assertSame([$msfs2024Row->id], Scenery::pluck('id')->all());
     }
 
-    public function test_payware_flag_follows_the_feed_and_fsac_rows_are_untouched(): void
+    public function test_addon_that_became_paid_is_removed_and_fsac_and_personal_payware_rows_are_untouched(): void
     {
         $nowPayware = $this->existingRow($this->msfs2020, 2000);
+        $contributedPayware = $this->existingRow($this->msfs2024, 2000, ['source' => 'user_contribution', 'payware' => true]);
         $nowFree = $this->existingRow($this->msfs2020, 2001, ['payware' => true]);
         $bundled = $this->existingRow($this->msfs2020, 2002, ['payware' => -1]);
         $fsacRow = $this->existingRow($this->msfs2020, 2000, [
@@ -235,23 +236,23 @@ class FetchSceneriesTest extends TestCase
 
         $this->artisan('fetch:sceneries')->assertSuccessful();
 
-        $this->assertSame(1, (int) $nowPayware->refresh()->payware);
-        $this->assertSame('flightsim.to', $nowPayware->source);
+        $this->assertModelMissing($nowPayware);
+        $this->assertSame('user_contribution', $contributedPayware->refresh()->source);
+        $this->assertSame(1, (int) $contributedPayware->payware);
         $this->assertSame(0, (int) $nowFree->refresh()->payware);
         $this->assertSame(-1, (int) $bundled->refresh()->payware);
         $this->assertSame(0, (int) $fsacRow->refresh()->payware);
         $this->assertSame('fsaddoncompare', $fsacRow->source);
     }
 
-    public function test_new_payware_item_is_created_marked_as_payware(): void
+    public function test_new_paid_item_is_not_imported(): void
     {
         $this->fakeFlightsim([$this->item(2003, 'EDDM Munich Pro', 48.36, 11.79, overrides: ['is_payware' => true])]);
 
         $this->artisan('fetch:sceneries')->assertSuccessful();
 
-        $rows = Scenery::where('source_reference_id', 2003)->get();
-        $this->assertCount(2, $rows);
-        $this->assertTrue($rows->every(fn ($row) => (int) $row->payware === 1 && $row->published));
+        $this->assertSame(0, Scenery::count());
+        $this->assertSame(0, SceneryDeveloper::count());
     }
 
     public function test_item_near_an_airport_with_a_local_ident_attaches_to_it(): void

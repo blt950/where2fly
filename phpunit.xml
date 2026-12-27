@@ -20,6 +20,8 @@
     <!-- <env name="DB_CONNECTION" value="sqlite"/> -->
     <!-- <env name="DB_DATABASE" value=":memory:"/> -->
     <env name="DB_DATABASE" value="where2fly_test" force="true"/>
+    <!-- Tests fake only the hosts they use: with the real key, the others would reach the live API -->
+    <env name="APP_FSTO_KEY" value="" force="true"/>
     <env name="MAIL_MAILER" value="array"/>
     <env name="QUEUE_CONNECTION" value="sync"/>
     <env name="SESSION_DRIVER" value="array"/>
@@ -28,6 +30,7 @@
          a compose file) would win over the forced values above -->
     <server name="APP_ENV" value="testing" force="true"/>
     <server name="DB_DATABASE" value="where2fly_test" force="true"/>
+    <server name="APP_FSTO_KEY" value="" force="true"/>
     <server name="APP_CONFIG_CACHE" value="bootstrap/cache/testing-never-built-config.php" force="true"/>
     <server name="APP_ROUTES_CACHE" value="bootstrap/cache/testing-never-built-routes.php" force="true"/>
     <server name="APP_EVENTS_CACHE" value="bootstrap/cache/testing-never-built-events.php" force="true"/>

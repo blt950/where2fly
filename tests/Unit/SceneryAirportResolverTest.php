@@ -33,6 +33,13 @@ class SceneryAirportResolverTest extends TestCase
         $this->assertSame('ENBR', SceneryHelper::resolveAirport('ZZZZ', 'ENBR Bergen', 60.29, 5.22, $this->norway())['icao']);
     }
 
+    public function test_without_coordinates_only_one_airport_named_in_capitals_is_trusted(): void
+    {
+        $this->assertSame('ENBR', SceneryHelper::resolveAirport('', 'Bergen ENBR', null, null, $this->norway())['icao']);
+        $this->assertNull(SceneryHelper::resolveAirport('', 'ENBR to ENGM', null, null, $this->norway()));
+        $this->assertNull(SceneryHelper::resolveAirport('', 'enbr', null, null, $this->norway()));
+    }
+
     public function test_title_token_is_used_only_near_the_coordinates(): void
     {
         // ENSO is ~30 nm from the first point, so its token is ignored and the nearest airport wins

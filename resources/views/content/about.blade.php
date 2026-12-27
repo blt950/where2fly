@@ -88,7 +88,7 @@
             <dt>Weather</dt><dd><a href="https://aviationweather.gov" target="_blank">Aviation Weather Center</a> (NOAA)</dd>
             <dt>VATSIM network</dt><dd><a href="https://vatsim.net" target="_blank">VATSIM</a></dd>
             <dt>Airline flights</dt><dd><a href="https://airlabs.co" target="_blank">AirLabs</a></dd>
-            <dt>Scenery data</dt><dd><a href="https://fsaddoncompare.com" target="_blank">FSAddonCompare</a> and contributions from our users</dd>
+            <dt>Scenery data</dt><dd><a href="https://fsaddoncompare.com" target="_blank">FSAddonCompare</a>, <a href="https://flightsim.to" target="_blank">flightsim.to</a> and contributions from our users</dd>
             <dt>Map</dt><dd><a href="https://carto.com" target="_blank">CARTO</a> and <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors, with terrain from <a href="https://github.com/tilezen/joerd" target="_blank">Tilezen</a> and precipitation from <a href="https://www.rainviewer.com" target="_blank">RainViewer</a></dd>
             <dt>Flags</dt><dd><a href="https://flagicons.lipis.dev" target="_blank">flag-icons</a></dd>
             </dl>
