@@ -40,6 +40,15 @@ class SceneryAirportResolverTest extends TestCase
         $this->assertNull(SceneryHelper::resolveAirport('', 'enbr', null, null, $this->norway()));
     }
 
+    public function test_a_title_naming_a_neighbouring_airport_only_counts_at_that_airport(): void
+    {
+        // Haakonsvern naval base, 2.4 nm from ENBR
+        $this->assertNull(SceneryHelper::resolveAirport('', 'Sea barriers (very close to Bergen Airport. ENBR)', 60.3288, 5.2343, $this->norway()));
+        $this->assertSame('ENBR', SceneryHelper::resolveAirport('', 'ENBR Sea barriers', 60.3288, 5.2343, $this->norway())['icao']);
+        $this->assertSame('ENBR', SceneryHelper::resolveAirport('', 'ENBR near Bergen', 60.2934, 5.2181, $this->norway())['icao']);
+        $this->assertNull(SceneryHelper::resolveAirport('', 'Naval base near ENBR', null, null, $this->norway()));
+    }
+
     public function test_title_token_is_used_only_near_the_coordinates(): void
     {
         // ENSO is ~30 nm from the first point, so its token is ignored and the nearest airport wins

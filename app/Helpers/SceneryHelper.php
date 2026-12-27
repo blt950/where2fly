@@ -208,6 +208,7 @@ class SceneryHelper
      * Match a scenery to an airport: an explicit code first, then an ICAO-looking title token near
      * the scenery's coordinates (rejects words like PEAK), then simply the nearest airport.
      * Without coordinates only a title naming exactly one airport, in capitals, is trusted.
+     * "Close to ENBR" names a neighbour, so with such wording the title only counts at the airport itself.
      *
      * @return array{id: int, icao: string}|null
      */
@@ -220,13 +221,19 @@ class SceneryHelper
             return ['id' => $byIcao[$code][0], 'icao' => $code];
         }
 
+        $namesNeighbour = (bool) preg_match('/\b(near(by)?|(close|next) to)\b/i', $title);
+
         if ($lat === null || $lon === null) {
+            if ($namesNeighbour) {
+                return null;
+            }
             $named = array_values(array_filter(self::icaoTokens($title), fn ($token) => isset($byIcao[$token])));
 
             return count($named) === 1 ? ['id' => $byIcao[$named[0]][0], 'icao' => $named[0]] : null;
         }
 
         $best = null;
+        $titleRadiusNm = $namesNeighbour ? min($titleRadiusNm, $nearestRadiusNm) : $titleRadiusNm;
         foreach (self::icaoTokens(mb_strtoupper($title)) as $token) {
             if (! isset($byIcao[$token])) {
                 continue;
