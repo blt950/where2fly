@@ -15,6 +15,7 @@ class ContentController extends Controller
         'changelog' => ['title' => 'Changelog', 'description' => 'Check out the details of the new updates'],
         'privacy' => ['title' => 'Privacy Policy', 'description' => "We're only using strictly neccesarry service cookies to make the page and search work for your visit."],
         'api' => ['title' => 'API Documentation', 'tab' => 'API Docs', 'description' => 'Documentation of the API'],
+        'about' => ['title' => 'About us', 'description' => 'Where2Fly helps flight simmers decide where to fly, based on real weather, VATSIM coverage and airline routes. Read the story behind it.'],
     ];
 
     /** `page` comes from the route's defaults (routes/web.php), one route per page so each keeps its name */

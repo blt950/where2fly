@@ -112,7 +112,15 @@
     }
 }
 
+// Opens to the left of the button column, level with its button, so the ⓘ below stays clear
 .map-controls-panel {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 0.5rem);
+    // Signed in, the user's lists make it taller than a phone on its side
+    max-height: calc(100dvh - #{$header-height} - 1.5rem);
+    overflow-y: auto;
+
     width: 13rem;
     padding: 0.75rem 1rem;
 
@@ -165,6 +173,35 @@
 #map-attribution a {
     color: inherit;
     text-decoration: underline;
+}
+
+// The ⓘ for the credits, under the layers button. The compact layout moves it (shell.scss).
+.attribution-toggle {
+    position: absolute;
+    top: calc(#{$header-height} + 1rem + 2.4rem + 0.5rem);
+    right: 1rem;
+    z-index: 600;
+}
+
+// Wide screens where the credits don't fit beside the footer's links (useCreditsApart): they open to
+// the left of the ⓘ. Fixed, as the footer itself is positioned.
+footer.credits-apart {
+    #map-attribution {
+        display: none;
+        position: fixed;
+        top: calc(#{$header-height} + 1rem + 2.4rem + 0.5rem);
+        right: calc(1rem + 2.5rem + 0.5rem);
+        max-width: calc(100vw - #{$sidebar-width} - 5rem);
+        padding: 4px 8px;
+        font-size: 0.6875rem;
+        text-align: right;
+        background: rgba($secondary, 0.92);
+        border: 1px solid $gray-600;
+    }
+
+    &.open #map-attribution {
+        display: block;
+    }
 }
 
 // One-shot radar blip shown when an airport is selected from the sidebar (MapPing)

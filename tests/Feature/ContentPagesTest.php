@@ -31,6 +31,13 @@ class ContentPagesTest extends TestCase
             ->where('html', fn ($html) => str_contains($html, 'id="markdown"') && str_contains($html, '<h')));
     }
 
+    public function test_about_page_loads_its_images_from_our_site_in_efbx_too(): void
+    {
+        $this->get('/about')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Content')
+            ->where('title', 'About us')
+            ->where('html', fn ($html) => str_contains($html, 'src="' . url('img/about/sentry.svg') . '"')));
+    }
+
     public function test_the_meta_description_is_still_server_rendered(): void
     {
         $this->get('/api')->assertSee('<meta name="description" content="Documentation of the API">', false);
