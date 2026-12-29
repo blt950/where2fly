@@ -62,6 +62,18 @@ const ListForm = ({ list, simulators, canMakePublic, old }) => {
                             value={data.airports} onChange={(e) => setData('airports', e.target.value)}></textarea>
                         <FieldError message={errors.airports} />
                         {getHost().name === 'web' && <MsfsImport airports={data.airports} onChange={(airports) => setData('airports', airports)} />}
+                        {getHost().name === 'efbx' &&
+                        <details className="list-import">
+                            <summary>
+                                <i className="fa-sharp fa-file-import" aria-hidden="true"></i> Import from simulator
+                                <i className="fa-sharp fa-chevron-down" aria-hidden="true"></i>
+                            </summary>
+                            <div className="list-import-panel">
+                                <p><span className="badge bg-primary text-black mb-2">Coming soon</span><br></br>
+                                Soon you will be able to upload your scenery via the efbX app. If you can't wait, use the web version on wherefly.today for now.</p>
+                            </div>
+                            </details>
+                        }
                     </div>
 
                     {canMakePublic && (
