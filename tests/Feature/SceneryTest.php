@@ -16,6 +16,13 @@ class SceneryTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['app.fsaddoncompare_key' => 'secret']);
+    }
+
     // -------------------------------------------------------------------------
     // Browse page
     // -------------------------------------------------------------------------

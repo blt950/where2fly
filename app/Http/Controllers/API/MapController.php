@@ -2,23 +2,15 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Helpers\FlightsimApiHelper;
-use App\Helpers\FlightsimLookupHelper;
 use App\Helpers\MapHelper;
-use App\Helpers\SceneryHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Airline;
 use App\Models\Airport;
 use App\Models\Flight;
-use App\Models\Scenery;
-use App\Models\SceneryDeveloper;
-use App\Models\Simulator;
 use App\Models\UserList;
-use Illuminate\Http\Client\Pool;
-use Illuminate\Http\Client\Response;
+use App\Sceneries\SceneryLookup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 
 class MapController extends Controller
 {
@@ -220,166 +212,15 @@ class MapController extends Controller
             'airportIcao' => ['required', 'exists:airports,icao'],
         ])['airportIcao'];
 
-        // 2. Ask FSAddonCompare, and flightsim.to unless it was asked about this airport today
-        $fsacResponse = $this->fetchSceneries(strtoupper($airportIcao));
+        // 2. Ask the providers, and add what we have ourselves
+        $sceneries = SceneryLookup::at(Airport::where('icao', $airportIcao)->firstOrFail());
 
-        // 3. Decide how to handle response
-        if ($fsacResponse?->successful()) {
-            $returnData = $this->handleSuccessfulFsacResponse($fsacResponse, $airportIcao);
-        } else {
-            // If FSAddonCompare API fails, get local sceneries
-            $returnData = $this->handleFsacFailure($airportIcao);
-        }
+        // 3. Return response
+        $response = empty($sceneries)
+            ? response()->json(['message' => 'Scenery not found'], 404)
+            : response()->json(['message' => 'Success', 'data' => $sceneries], 200);
 
-        // 4. Sort sceneries
-        SceneryHelper::sortSceneries($returnData);
-
-        // 5. Return response
-        if (! empty($returnData)) {
-            return response()->json(['message' => 'Success', 'data' => $returnData], 200);
-        } else {
-            return response()->json(['message' => 'Scenery not found'], 404);
-        }
-    }
-
-    /**
-     * Ask both sources at once. What flightsim.to has is stored, and reaches the visitor with our own
-     * sceneries. The FSAddonCompare response is returned, or null if it was unreachable.
-     */
-    private function fetchSceneries(string $airportIcao): ?Response
-    {
-        $askFlightsim = FlightsimLookupHelper::begin($airportIcao);
-
-        $responses = Http::pool(function (Pool $pool) use ($airportIcao, $askFlightsim) {
-            $pool->as('fsac')->withHeaders([
-                'Authorization' => config('app.fsaddoncompare_key'),
-            ])->timeout(5)->get('https://api.fsaddoncompare.com/partner/search/icao/' . $airportIcao);
-
-            if ($askFlightsim) {
-                FlightsimApiHelper::sendSearch($pool->as('fsto'), FlightsimLookupHelper::filters($airportIcao));
-            }
-        });
-
-        if ($askFlightsim) {
-            FlightsimLookupHelper::finish($airportIcao, $responses['fsto'] ?? null);
-        }
-
-        // An unreachable host comes back from the pool as an exception
-        return $responses['fsac'] instanceof Response ? $responses['fsac'] : null;
-    }
-
-    /**
-     * Handle successful FSAddonCompare response
-     */
-    private function handleSuccessfulFsacResponse($fsacResponse, $airportIcao)
-    {
-        // Prepare references
-        $returnData = [];
-        $supportedApiSimulators = [
-            'MSFS2024' => Simulator::find(11),
-            'MSFS2020' => Simulator::find(1),
-        ];
-
-        // Run through results and decide actions. "results" is null when the airport is unknown
-        // to FSAddonCompare, which still comes back as a 200.
-        $fsacBody = json_decode($fsacResponse->body(), false);
-        $fsacSceneries = collect(is_object($fsacBody) ? ($fsacBody->results ?? []) : []);
-        $seenSourceReferenceIds = [];
-        $seenLinks = [];
-        $seenPaywareDevelopers = [];
-        foreach ($fsacSceneries as $scenery) {
-
-            // Get id for the product
-            $fsacId = $scenery->id;
-
-            // Skip blacklisted developers (due to irrelevant addons or duplicates)
-            if (in_array(strtolower($scenery->developer), ['microsoft', 'va systems'])) {
-                continue;
-            }
-
-            // Find developer in question, or create them
-            $sceneryDeveloperModel = SceneryDeveloper::where('icao', $airportIcao)->where('developer', $scenery->developer)->with('sceneries')->first();
-            if ($sceneryDeveloperModel == null) {
-                // Let's create the scenery developer that doesn't exist
-                $sceneryDeveloperModel = SceneryDeveloper::create([
-                    'icao' => strtoupper($airportIcao),
-                    'developer' => $scenery->developer,
-                    'airport_id' => Airport::where('icao', $airportIcao)->first()->id,
-                ]);
-            }
-
-            // Loop through all supported simulators and create or update the sceneries table
-            foreach ($scenery->simulatorVersions as $compatibleSimulator) {
-
-                $simulatorId = isset($supportedApiSimulators[$compatibleSimulator]) ? $supportedApiSimulators[$compatibleSimulator]->id : null;
-                if (! $simulatorId) {
-                    continue;
-                }
-
-                // Find the official or market store link
-                $officialOrMarketStoreLink = SceneryHelper::findOfficialOrMarketStore($scenery->prices, $compatibleSimulator);
-                if ($officialOrMarketStoreLink == null) {
-                    continue;
-                }
-
-                // Find the cheapest store and official or market store for the scenery
-                $cheapestStore = SceneryHelper::findCheapestStore($scenery->prices, $compatibleSimulator);
-
-                $sceneryModel = $sceneryDeveloperModel->sceneries->where('simulator_id', $simulatorId)->where('source_reference_id', $fsacId)->first();
-                if ($sceneryModel == null) {
-                    // Let's create the scenery that doesn't exist
-                    $sceneryModel = Scenery::create([
-                        'scenery_developer_id' => $sceneryDeveloperModel->id,
-                        'simulator_id' => $supportedApiSimulators[$compatibleSimulator]->id,
-                        'link' => $officialOrMarketStoreLink,
-                        'payware' => $cheapestStore->currencyPrice->EUR > 0,
-                        'published' => true,
-                        'source' => 'fsaddoncompare',
-                        'source_reference_id' => $fsacId,
-                    ]);
-                } else {
-                    // Check if the link has changed and update it
-                    if ($sceneryModel->link != $officialOrMarketStoreLink) {
-                        $sceneryModel->link = $officialOrMarketStoreLink;
-                        $sceneryModel->save();
-                    }
-                }
-
-                // Add scenery to return data
-                $returnData[$supportedApiSimulators[$compatibleSimulator]->shortened_name][] = SceneryHelper::prepareSceneryData($sceneryDeveloperModel, $sceneryModel, [
-                    'link' => $scenery->link,
-                    'cheapestStore' => $cheapestStore->store,
-                    'cheapestPrice' => $cheapestStore->currencyPrice,
-                    'onSale' => $cheapestStore->onSale ?? null,
-                    'oldPrice' => $cheapestStore->currencyOldPrice ?? null,
-                    'ratingAverage' => $scenery->ratingAverage,
-                    'payware' => $cheapestStore->currencyPrice->EUR > 0,
-                    'fsac' => true,
-                ]);
-
-                $seenSourceReferenceIds[] = $fsacId;
-                $seenLinks[$simulatorId][] = SceneryHelper::normalizeLink($officialOrMarketStoreLink);
-                if ($cheapestStore->currencyPrice->EUR > 0) {
-                    $seenPaywareDevelopers[$simulatorId][] = mb_strtolower($scenery->developer);
-                }
-            }
-
-        }
-
-        // Add our own local sceneries which are not covered by FSAddonCompare
-        SceneryHelper::fetchW2fSceneries($returnData, $airportIcao, $seenSourceReferenceIds, $seenLinks, $seenPaywareDevelopers);
-
-        return $returnData;
-    }
-
-    /**
-     * Handle FSAddonCompare failure or timeout by returning sceneries from the cache instead
-     */
-    private function handleFsacFailure($airportIcao)
-    {
-        $returnData = [];
-        SceneryHelper::fetchW2fSceneries($returnData, $airportIcao);
-
-        return $returnData;
+        // Apache holds the connection open while deferred lookups run: only the length tells the browser it has it all
+        return $response->header('Content-Length', strlen($response->getContent()));
     }
 }

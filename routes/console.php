@@ -27,7 +27,7 @@ Schedule::command('calc:flights')->daily()->sentryMonitor();
 // Fetch Github Issues cache
 Schedule::command('fetch:github')->everyTenMinutes()->sentryMonitor();
 
-// Fetch new and updated freeware sceneries from flightsim.to (fetch:sceneries, the full resync, is run by hand)
+// Fetch new and updated sceneries from the providers with a catalogue (--days=3650, a full resync, is run by hand)
 Schedule::command('fetch:scenery-updates')->dailyAt('03:15')->sentryMonitor();
 
 // Cleanup sceneries without attached simulators

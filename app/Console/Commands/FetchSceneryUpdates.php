@@ -2,13 +2,15 @@
 
 namespace App\Console\Commands;
 
-use App\Helpers\FlightsimApiHelper;
-use App\Helpers\FlightsimSceneryStore;
-use App\Helpers\SceneryHelper;
 use App\Models\Scenery;
+use App\Sceneries\AddonState;
+use App\Sceneries\AirportMatcher;
+use App\Sceneries\ProviderUnavailable;
+use App\Sceneries\SceneryProviders;
+use App\Sceneries\SceneryStore;
+use App\Sceneries\SyncsCatalogue;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Support\Sleep;
 
 class FetchSceneryUpdates extends Command
 {
@@ -18,94 +20,103 @@ class FetchSceneryUpdates extends Command
      * @var string
      */
     protected $signature = 'fetch:scenery-updates
-        {--days=2 : Fetch addons released or updated within this many days}
-        {--recheck=200 : Max stored addons checked for removal per run}';
+        {--days=2 : Fetch addons released or updated within this many days. 3650 is a full resync}
+        {--recheck=200 : Max stored addons checked for removal per provider}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Fetch new and updated free airport sceneries from the flightsim.to API, and remove those gone or now paid';
+    protected $description = 'Fetch new and updated sceneries from every provider with a catalogue, and remove those no longer there';
 
     /**
      * Execute the console command.
      */
     public function handle(): int
     {
-        if (! FlightsimApiHelper::enabled()) {
-            $this->warn('APP_FSTO_KEY is not set, skipping');
-
-            return Command::SUCCESS;
+        $providers = array_filter(SceneryProviders::enabled(), fn ($provider) => $provider instanceof SyncsCatalogue);
+        if (empty($providers)) {
+            $this->warn('No provider with a catalogue has its key set, skipping');
         }
 
-        $store = new FlightsimSceneryStore;
-        if (! $store->ready()) {
-            $this->error('MSFS2020/MSFS2024 simulators are missing');
-
-            return Command::FAILURE;
+        $complete = true;
+        foreach ($providers as $provider) {
+            $complete = $this->update($provider) && $complete;
         }
-
-        $this->info('> Fetching updated sceneries...');
-        $search = FlightsimApiHelper::searchPages(['updated' => max(1, (int) $this->option('days')), 'sort' => 'updated'], wait: true, timeout: 20);
-        $complete = $search['complete'];
-        if (! $complete) {
-            $this->warn('Not every page could be fetched');
-        }
-
-        try {
-            $store->storeFromApi($search['addons'], airportIndex: empty($search['addons']) ? [] : SceneryHelper::airportIndex());
-        } catch (LockTimeoutException) {
-            $this->warn('Another sync is writing, nothing stored');
-            $complete = false;
-        }
-        foreach ($store->unresolved as $addonId => $title) {
-            $this->line("  Unresolved: #$addonId $title", verbosity: 'v');
-        }
-
-        $this->info('> Rechecking stored sceneries...');
-        $checked = $this->recheck($store);
-
-        $this->info('> Done, ' . count($search['addons']) . ' fetched: ' . collect($store->stats + $checked)->map(fn ($count, $key) => "$key=$count")->implode(', '));
 
         return $complete ? Command::SUCCESS : Command::FAILURE;
     }
 
-    /**
-     * Ask the API about the addons unseen for longest. Only its explicit answer removes one, never an error.
-     */
-    private function recheck(FlightsimSceneryStore $store): array
+    private function update(SyncsCatalogue $provider): bool
     {
-        $states = ['free' => 0, 'paid' => 0, 'gone' => 0, 'unknown' => 0, 'limited' => 0];
-        $rowsByAddon = $store->loadRows();
-        $oldest = $rowsByAddon->map(fn ($rows) => (string) $rows->max('source_checked_at'))->sort()
+        $store = new SceneryStore($provider);
+        $complete = true;
+        $fetched = 0;
+        $linked = 0;
+
+        $this->info('> Fetching updates from ' . $provider->source() . '...');
+        try {
+            $linked = $store->linkRows();
+
+            $airportIndex = null;
+            foreach ($provider->updatedSince(max(1, (int) $this->option('days'))) as $page) {
+                $store->sync($page->items, airportIndex: $airportIndex ??= AirportMatcher::index());
+                $fetched += count($page->items);
+            }
+        } catch (ProviderUnavailable $e) {
+            $this->warn('Not every page could be fetched: ' . $e->getMessage());
+            $complete = false;
+        } catch (LockTimeoutException) {
+            $this->warn('Another sync is writing, the rest is not stored');
+            $complete = false;
+        }
+        unset($airportIndex);
+
+        foreach ($store->unresolved as $reference => $title) {
+            $this->line("  Unresolved: #$reference $title", verbosity: 'v');
+        }
+
+        $this->info('> Rechecking stored sceneries...');
+        $checked = $this->recheck($provider, $store);
+
+        $this->info("> Done, $fetched fetched, $linked linked: " . collect($store->stats + $checked)->map(fn ($count, $key) => "$key=$count")->implode(', '));
+
+        return $complete;
+    }
+
+    /**
+     * Ask about the addons unseen for longest. Only the provider's explicit answer removes one, never an error.
+     */
+    private function recheck(SyncsCatalogue $provider, SceneryStore $store): array
+    {
+        $states = array_fill_keys(array_column(AddonState::cases(), 'value'), 0);
+        $rowsByReference = $store->loadRows();
+        $oldest = $rowsByReference->map(fn ($rows) => (string) $rows->max('source_checked_at'))->sort()
             ->filter(fn ($checkedAt) => $checkedAt < now()->subDay()->toDateTimeString())
             ->take(max(0, (int) $this->option('recheck')));
 
         $failures = 0;
-        foreach ($oldest->keys() as $addonId) {
-            $state = FlightsimApiHelper::addonState($addonId);
-            $states[$state]++;
-            $failures = $state === 'unknown' ? $failures + 1 : 0;
+        foreach ($oldest->keys() as $reference) {
+            $state = $provider->state((string) $reference);
+            $states[$state->value]++;
+            $failures = $state === AddonState::Unknown ? $failures + 1 : 0;
 
-            $ids = $rowsByAddon[$addonId]->pluck('id');
-            if ($state === 'limited') {
+            $ids = $rowsByReference[$reference]->pluck('id');
+            if ($state === AddonState::Limited) {
                 break;
-            } elseif ($state === 'gone') {
+            } elseif ($state === AddonState::Gone) {
                 Scenery::whereIn('id', $ids)->delete();
-            } elseif ($state === 'paid') {
-                $store->removePaid($rowsByAddon[$addonId]);
+            } elseif ($state === AddonState::Paid) {
+                $store->removePaid($rowsByReference[$reference]);
             }
             // An unclear answer counts as checked too, or a few broken ids would block the queue for good
             Scenery::query()->toBase()->whereIn('id', $ids)->update(['source_checked_at' => now()]);
 
             if ($failures >= 5) {
-                $this->warn('The API keeps failing, stopping the recheck for this run');
+                $this->warn('The provider keeps failing, stopping the recheck for this run');
                 break;
             }
-
-            // The lookup allows 120 a minute
-            Sleep::for(550)->milliseconds();
         }
 
         return collect($states)->mapWithKeys(fn ($count, $state) => ["checked_$state" => $count])->all();
