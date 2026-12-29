@@ -24,7 +24,7 @@ export const useDrawerGestures = ({ sheet, stop, offsets, onStopChange, mainRef,
 
     const place = (offset) => mainRef.current.style.setProperty('--drawer-y', `${offset}px`);
 
-    // One drag, from the handle (pointer events) or from the content (touch events, A6). Read
+    // One drag, from the handle (pointer events) or from the content (touch events). Read
     // through a ref, so the content's listeners, added once, always see this render's stops.
     const drag = useRef(null);
     const gestures = useRef(null);
@@ -90,9 +90,8 @@ export const useDrawerGestures = ({ sheet, stop, offsets, onStopChange, mainRef,
         if (drag.current) gestures.current.abandon();
     };
 
-    // Dragging the content moves the drawer too, as sheets do: up while it isn't fully open (the
-    // content scrolls once it is), down once nothing under the finger can scroll up any further.
-    // Touch events, as only those can stop the scroll natively.
+    // Dragging the content moves the drawer too: up while it isn't fully open, down once nothing under
+    // the finger can scroll up. Touch events, as only those can stop the native scroll.
     useEffect(() => {
         if (!sheet) {
             return undefined;

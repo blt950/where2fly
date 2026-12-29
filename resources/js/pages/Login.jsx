@@ -66,7 +66,6 @@ const Login = ({ turnstileKey, old }) => {
     );
 };
 
-// A form to fill in: the drawer opens fully, and the map stays as the last page left it
 Login.keepsMap = true;
 Login.drawer = 'full';
 

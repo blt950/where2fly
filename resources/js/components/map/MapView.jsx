@@ -105,9 +105,8 @@ function MapView({ state, actions, onFocusAirport, onAirportNotFound, onBackgrou
 
     const listAirports = useMemo(() => mergeListAirports(lists), [lists]);
 
-    // Scenery lists are held apart from `airports` so each one keeps its own color and toggle,
-    // but any ICAO the user can click has to resolve from either — `airports` alone is what the
-    // search-result layer draws, not the full set of focusable airports.
+    // Lists are held apart from `airports` to keep their own color and toggle, but any ICAO the
+    // user can click has to resolve from either
     const findAirport = useMemo(
         () => (icao) => airports[icao] ?? listAirports[icao],
         [airports, listAirports],
@@ -244,9 +243,8 @@ function MapView({ state, actions, onFocusAirport, onAirportNotFound, onBackgrou
             <MapControls preferences={preferences} onChange={updatePreferences} weatherStatus={weatherStatus}
                 lists={lists} onListToggle={setListHidden} />
             {showAirportIdCard && (
-                // A card that throws mid-commit used to hit the root boundary and take the whole
-                // map down with it — the map stays up, only the card goes. Keyed on the scene so
-                // the cards' per-airport caches can't outlive the results they were fetched for.
+                // Without its own boundary, a card that throws takes the whole map down. Keyed on the
+                // scene, so the cards start over with new results.
                 <ErrorBoundary key={sceneVersion} fallback={null}>
                     <CardHost airportId={showAirportIdCard} />
                 </ErrorBoundary>

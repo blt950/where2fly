@@ -95,9 +95,8 @@ const MapRoute = ({ departure, arrival, reverseDirection = false, color }) => {
             // moveend inside the call — listen first or the reveal never starts.
             map.once('moveend', startReveal);
 
-            // Leaflet snapped the fitted zoom down to a whole level, which is where the route's
-            // breathing room came from. Zoomed out around the middle of the uncovered area: around
-            // the canvas centre, a half-open drawer pulled the route down behind it.
+            // Down to a whole zoom level, for breathing room, around the middle of the uncovered area:
+            // around the canvas centre, a half-open drawer pulls the route down behind it
             const [[west, south], [east, north]] = bounds;
 
             map.flyTo({

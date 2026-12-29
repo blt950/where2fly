@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 
 // A row of radio buttons styled as a button group (Exclude / Neutral / Include and the like).
-// `value` is the checked option; undefined checks none, as the Blade form did for unset old input.
+// `value` is the checked option; undefined checks none.
 const ToggleGroup = ({ name, idPrefix = name, options, value, labelClass = 'btn-filter-width' }) => (
     <div className="btn-group" role="group" aria-label="Basic radio toggle button group">
         {options.map((option) => (

@@ -36,9 +36,8 @@ const onPopState = (event) => {
 // Call before the Inertia app is created: listeners on window run in the order they were added
 export const restoreSelectionInPlace = () => window.addEventListener('popstate', onPopState);
 
-// Opening a card pushes a history entry (Back closes it), switching replaces it, and closing steps
-// back off a pushed entry, or replaces a card that came with the URL: see CLAUDE.md, "The map".
-// The returned `select` says whether the selection changed.
+// Opening a card pushes a history entry, switching replaces it, and closing steps back off it, or
+// replaces a card that came with the URL. `select` returns whether the selection changed.
 export const useSelection = (page, state, actions) => {
     const selected = selectedAirportIn(page.url);
     livePage = page;

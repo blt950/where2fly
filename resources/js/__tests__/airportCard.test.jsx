@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { captureException } from '@sentry/react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -91,7 +92,7 @@ beforeEach(() => {
             case 'api.airport.scenery': return 'api.airport.scenery';
             case 'front': return `front?icao=${params?.icao}`;
             case 'front.departures': return `front.departures?icao=${params?.icao}`;
-            case 'scenery.create': return `scenery.create?airport=${params?.airport}`;
+            case 'scenery.create': return `scenery.create?${new URLSearchParams(params)}`;
             default: return name;
         }
     });
@@ -117,6 +118,7 @@ afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    captureException.mockClear();
 });
 
 describe('CardHost / AirportCard', () => {
@@ -189,6 +191,35 @@ describe('CardHost / AirportCard', () => {
         const button = screen.getByRole('button', { name: /^Scenery/ });
         expect(button.textContent.trim()).toBe('Scenery');
         expect(button.disabled).toBe(false);
+    });
+
+    it('offers to try again when a request fails, and the retry updates the count on the button too', async () => {
+        let limited = true;
+        fetch.mockImplementation((url) => Promise.resolve(url === 'api.airport.scenery' && limited
+            ? { ok: false, status: 429 }
+            : { ok: true, status: 200, json: () => Promise.resolve({ data: url === 'api.airport.scenery' ? sceneryFixture : airportFixture }) }));
+        renderCard({ ...baseMapContext, initialCard: 'scenery' });
+        await screen.findByText("Couldn't load the scenery.");
+        await screen.findByText('Oslo Gardermoen');
+        expect(screen.queryByText('Loading')).toBeNull();
+
+        limited = false;
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+        await screen.findByText('Orbx');
+        expect(screen.getByRole('button', { name: 'Scenery (1)' })).toBeTruthy();
+        expect(captureException).toHaveBeenCalledTimes(1);
+    });
+
+    it('can close a card that failed to load', async () => {
+        const setShowAirportIdCard = vi.fn();
+        fetch.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
+        renderCard({ ...baseMapContext, setShowAirportIdCard });
+        await screen.findByText("Couldn't load the airport.");
+
+        fireEvent.click(screen.getByLabelText('Close airport card'));
+
+        expect(setShowAirportIdCard).toHaveBeenCalledWith(null);
     });
 
     it('opens the scenery card straight away when the scene asks for it', async () => {
@@ -390,7 +421,8 @@ describe('CardHost / AirportCard', () => {
             // Still opens: its card holds "Add missing scenery"
             fireEvent.click(tab);
             await screen.findByText('No scenery for ENGM yet');
-            expect(screen.getByRole('link', { name: 'Add missing scenery' })).toBeTruthy();
+            // Never `airport`, which would select it on the map
+            expect(screen.getByRole('link', { name: 'Add missing scenery' }).getAttribute('href')).toBe('scenery.create?icao=ENGM');
             expect(screen.queryByText('Prices are excl. tax.')).toBeNull();
         });
 

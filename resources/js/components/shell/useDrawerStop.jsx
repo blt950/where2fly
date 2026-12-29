@@ -1,17 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 
-// A page's resting stop on the compact layout: `Page.drawer = 'full'` for pages to read or fill
-// in (text pages, account, lists, feedback); 'keep' for results, which stay as the search left them
-// (a collapsed drawer comes back to half); half otherwise.
+// A page's resting stop: `Page.drawer = 'full'` for pages to read or fill in, 'keep' for results,
+// which stay as the search left them (a collapsed drawer comes back to half); half otherwise.
 export const preferredStop = (Page) => Page?.drawer ?? 'half';
 // The search forms are one page to the user: switching between their tabs leaves the drawer alone
 const sameForm = (Page, previous) => Boolean(Page?.drawerGroup) && Page.drawerGroup === previous?.drawerGroup;
 const settleTo = (preferred, current) => (preferred !== 'keep' ? preferred : current === 'peek' ? 'half' : current);
 
-// Where the compact layout's drawer rests (drawerStops.js), as the page and the selection ask.
-// Both are settled during render, so the drawer reports its new height before the map moves.
-// `mode` from useLayoutMode: only a sheet ('sheet') has stops to move between; the side-docked
-// drawer keeps its stop for when the phone turns upright again.
+// Settled during render, so the drawer reports its new height before the map moves. Only `mode`
+// 'sheet' moves between stops; docked to the side, it keeps its stop for when the phone turns back.
 export const useDrawerStop = ({ mode, Page, sceneVersion, selectedCard }) => {
     const compact = mode !== 'panel';
     const preferred = preferredStop(Page);

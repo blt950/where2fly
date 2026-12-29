@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-    AIRPORT_SOURCES,
     clusterIds,
     clusterSpecs,
     focusColor,
@@ -29,10 +28,6 @@ describe('layer id builders', () => {
             ['airports-label-medium', 'medium_airport'],
             ['airports-label-small', 'small_airport'],
         ]);
-    });
-
-    it('names the two airport sources', () => {
-        expect(AIRPORT_SOURCES).toEqual({ results: 'airports', userLists: 'user-list' });
     });
 });
 
@@ -130,11 +125,5 @@ describe('labelSpec', () => {
 
         expect(spec.paint['text-color']).toEqual(['to-color', ['get', 'color']]);
         expect(spec.layout['text-size']).toBe(parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
-    });
-});
-
-describe('NOT_A_CLUSTER', () => {
-    it('is the negated point_count check', () => {
-        expect(NOT_A_CLUSTER).toEqual(['!', ['has', 'point_count']]);
     });
 });

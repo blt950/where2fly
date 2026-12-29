@@ -1,6 +1,7 @@
 import { useContext } from 'react';
 import { MapContext } from './context/MapContext';
 
+import CardStatus from './ui/CardStatus';
 import Flag from './ui/Flag';
 import SimbriefLink from './ui/SimbriefLink';
 import TAF from './ui/TAF';
@@ -29,7 +30,7 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
 
     // Through the shared request cache, so reopening an airport shows it straight away; the body
     // carries the route context, which changes what the endpoint answers
-    const data = useCachedPost(route('api.airport.show'), {
+    const { data, failed, retry } = useCachedPost(route('api.airport.show'), {
         primaryAirport: primaryAirport ? findAirport(primaryAirport)?.id ?? null : null,
         secondaryAirport: airportId,
         reverseDirection,
@@ -168,7 +169,7 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
                     </div>
                 </>
             ) : (
-                <p className="mb-0"><i className="fa-sharp fa-spinner-third fa-spin"></i>&nbsp;&nbsp;Loading</p>
+                <CardStatus name="airport" failed={failed} onRetry={retry} onClose={inTab ? undefined : onClose} />
             )}
         </div>
     );

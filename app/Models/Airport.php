@@ -700,9 +700,8 @@ class Airport extends Model
             ? Aircraft::whereIn('icao', $filterByAircrafts)->pluck('id')->all()
             : null;
 
-        // Dep-null + aircraft filter is the slow shape: a correlated EXISTS re-evaluated
-        // per candidate row. Invert it to one uncorrelated subquery below. Dep-constrained
-        // and airline-only paths stay whereHas/whereDoesntHave — already index-cheap.
+        // Without a departure, an aircraft filter is a slow EXISTS per candidate, so it's inverted to
+        // one uncorrelated subquery below. The other shapes are index-cheap with whereHas.
         $invertForAircraft = $departureIcao === null && isset($filterByAircrafts);
 
         if (isset($destinationWithRoutesOnly) && $destinationWithRoutesOnly !== 0) {
@@ -839,9 +838,8 @@ class Airport extends Model
     protected function sortByScores(Builder $query, $filterByScores, Carbon|string|null $eta = null, bool $metarOnlyWeather = false)
     {
         if (isset($filterByScores) && ! empty($filterByScores)) {
-            // Keep the historic airports.* select unless the caller already
-            // narrowed the columns (the search pool queries select only the id
-            // so the grouped temp table stays small and in memory)
+            // airports.* unless the caller narrowed it: the search pool selects only the id, to
+            // keep the grouped temp table in memory
             if (is_null($query->getQuery()->columns)) {
                 $query->select('airports.*');
             }

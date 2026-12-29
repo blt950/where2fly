@@ -1,6 +1,5 @@
-// What the pages run in: a browser tab on our own site, or the efbX app (efbx.jsx), where they
-// run on efbX's origin. A module, not React context: http.js and storage.js need it too. The efbX
-// entry sets its host before it imports anything else.
+// What the pages run in: a browser tab on our own site, or the efbX app, whose entry sets its host
+// before it imports anything else. A module, not React context: http.js and storage.js need it too.
 const browser = {
     name: 'web',
     hidesOrigin: false,

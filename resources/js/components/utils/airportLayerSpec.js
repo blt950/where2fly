@@ -24,7 +24,7 @@ export const labelIds = (prefix) =>
     AIRPORT_TYPES.map((airportType) => [`${prefix}-label-${airportType.replace('_airport', '')}`, airportType]);
 
 // The smallest tier is the catch-all: heliports, seaplane bases and anything else label with it
-// rather than going unlabelled, which is what Leaflet's per-marker tooltips did.
+// rather than going unlabelled.
 export const labelTypeFilter = (airportType) => (airportType === CATCH_ALL
     ? ['!', ['in', ['get', 'type'], ['literal', AIRPORT_TYPES.slice(0, -1)]]]
     : ['==', ['get', 'type'], airportType]);

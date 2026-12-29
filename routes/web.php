@@ -58,8 +58,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // SearchController
 Route::controller(SearchController::class)->group(function () {
-    Route::get('/', 'indexArrivalSearch')->middleware('throttle:search-pages')->name('front'); // If you change this path, remember correcting it in searchForm.js for metrics as well
-    Route::get('/departures/', 'indexDepartureSearch')->name('front.departures'); // If you change this path, remember correcting it in searchForm.js for metrics as well
+    Route::get('/', 'indexArrivalSearch')->middleware('throttle:search-pages')->name('front');
+    Route::get('/departures/', 'indexDepartureSearch')->name('front.departures');
     Route::get('/routes/', 'indexRouteSearch')->name('front.routes');
 
     Route::middleware('throttle:search-pages')->group(function () {

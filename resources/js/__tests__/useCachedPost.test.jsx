@@ -9,7 +9,7 @@ vi.mock('@sentry/react', () => ({ captureException: vi.fn() }));
 const answer = (data) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data }) });
 
 const Probe = ({ body }) => {
-    const data = useCachedPost('/api/x', body);
+    const { data } = useCachedPost('/api/x', body);
     return <span data-testid="out">{data ? data.name : 'loading'}</span>;
 };
 

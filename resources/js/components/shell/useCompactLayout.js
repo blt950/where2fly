@@ -23,8 +23,6 @@ const useMedia = (query) => {
     return matches;
 };
 
-export const useCompactLayout = () => useMedia(COMPACT_QUERY);
-
 // 'panel' on wide screens (the sidebar), 'sheet' (the drawer over the map), 'side' (docked left)
 export const useLayoutMode = () => {
     const compact = useMedia(COMPACT_QUERY);

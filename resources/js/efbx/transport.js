@@ -1,6 +1,5 @@
-// Every request from the efbX app to Where2Fly. The pages think they run on our site: they see URLs
-// on the frame's own origin, and only here do those become requests to the site. Cookies don't work
-// across origins, so the login (a token) and the session travel in headers.
+// The pages see URLs on the frame's own origin; only here do those become requests to our site.
+// Cookies don't work across origins, so the login (a token) and the session travel in headers.
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
 // Laravel's format, 40 letters and digits. Ours from the start, not the server's: the browser follows

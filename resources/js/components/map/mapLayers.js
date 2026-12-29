@@ -10,9 +10,8 @@ export const removeSourceLayer = (map, layerId, sourceId = layerId) => {
     if (map.getSource(sourceId)) { map.removeSource(sourceId); }
 };
 
-// One overlay — a source and the single layer drawing it — for as long as the component is
-// mounted. `below` names candidate anchors, first existing one wins. Overlays that cannot add
-// their source on mount (MapWeather waits on a fetch) call removeSourceLayer directly instead.
+// One source and its layer, for as long as the component is mounted; the first existing `below` wins.
+// Overlays that can't add their source on mount (MapWeather) call removeSourceLayer instead.
 export const useMapLayer = ({ id, sourceId = id, source, layer, below = [] }, deps = []) => {
 
     const map = useMapGL();

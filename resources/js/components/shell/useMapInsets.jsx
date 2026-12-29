@@ -1,9 +1,7 @@
 import { useCallback, useRef } from 'react';
 
-// What covers the map right now. On the compact layouts, what the drawer reports covering (its
-// visible height as a sheet, its width docked to the side) and the header over the map. On wide
-// screens, the card stack and the footer. Elements are handed over (register*) to be measured.
-// Read at the moment the camera moves (paddingFor / offsetFor), never cached.
+// What covers the map: the drawer and header on the compact layouts, the card stack and footer on
+// wide screens. Read at the moment the camera moves (paddingFor / offsetFor), never cached.
 export const useMapInsets = (mode) => {
     const currentMode = useRef(mode);
     currentMode.current = mode;

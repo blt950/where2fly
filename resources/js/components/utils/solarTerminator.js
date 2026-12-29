@@ -1,10 +1,9 @@
-// Solar terminator geometry, ported from the MIT-licensed @joergdietrich/leaflet.terminator
-// this replaces. Emits GeoJSON [lon, lat] instead of Leaflet's [lat, lng].
+// Solar terminator geometry, ported from the MIT-licensed @joergdietrich/leaflet.terminator.
+// Emits GeoJSON [lon, lat].
 const D2R = Math.PI / 180;
 const R2D = 180 / Math.PI;
 
-// Points per degree of longitude. Leaflet swept 720° to cover world copies; a globe has none,
-// so 360° is the whole planet.
+// Points per degree of longitude
 const RESOLUTION = 2;
 const LONGITUDE_RANGE = 360;
 
@@ -63,7 +62,7 @@ export const terminatorPolygon = (date = new Date()) => {
         ring.push([lon, Math.atan(-Math.cos(hourAngle * D2R) / Math.tan(sun.delta * D2R)) * R2D]);
     }
 
-    // Close the ring back along the pole. GeoJSON needs it explicit; Leaflet closed it for us.
+    // Close the ring back along the pole. GeoJSON needs it explicit.
     ring.push([LONGITUDE_RANGE / 2, pole], [-LONGITUDE_RANGE / 2, pole]);
 
     return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };

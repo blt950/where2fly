@@ -1,6 +1,6 @@
 import { minutesAhead } from './departureStep';
 
-// The umami "Search" event, ported unchanged from searchForm.js: which filters a search used.
+// The umami "Search" event: which filters a search used.
 const INCLUDE_CHECKED = [
     'scores[METAR_WINDY]', 'scores[METAR_GUSTS]', 'scores[METAR_CROSSWIND]', 'scores[METAR_SIGHT]',
     'scores[METAR_RVR]', 'scores[METAR_CEILING]', 'scores[METAR_FOGGY]', 'scores[METAR_HEAVY_RAIN]',

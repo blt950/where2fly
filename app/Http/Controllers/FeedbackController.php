@@ -63,7 +63,7 @@ class FeedbackController extends Controller
 
     /**
      * The index and an issue are one page: the ideas in the sidebar, the chosen one beside it.
-     * Markdown is rendered here, as before (raw HTML stripped, no unsafe links).
+     * Markdown is rendered here, with raw HTML stripped and no unsafe links.
      */
     private function render(Collection $issues, Collection $groupedVotes, ?array $userVotes, ?int $lastRead, ?array $issue = null, array $comments = [])
     {

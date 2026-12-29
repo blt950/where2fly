@@ -2,7 +2,7 @@ import { captureException } from '@sentry/react';
 
 import { getHost } from '../host/host';
 
-// The page's token. The shell refreshes the meta tag after every response (inertia.jsx), so a
+// The page's token. The shell refreshes the meta tag after every response (app.jsx), so a
 // session that expired and restarted doesn't leave every later request failing with a 419.
 export const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 

@@ -247,7 +247,7 @@ const SearchForm = ({
                                 <label>Network parameters</label>
                                 {scoreRows('VATSIM')}
 
-                                <label className="pt-4">Destination parameters</label>
+                                <label className="pt-4">{capitalise(area)} parameters</label>
                                 <div className="mt-1">
                                     <ToggleGroup name="destinationRunwayLights" options={triState()} value={old.destinationRunwayLights ?? '0'} />
                                     <i className="ms-2 fa-sharp fa-lightbulb-on"></i>&nbsp;Runway with lights
@@ -269,21 +269,21 @@ const SearchForm = ({
                                 </div>
 
                                 <div>
-                                    <label className="pt-4">{capitalise(anchor)} Temperature</label>
+                                    <label className="pt-4">{capitalise(suggestionSide)} Temperature</label>
                                     <RangeSlider id="slider-temperature" names={['temperatureMin', 'temperatureMax']} range={[-60, 60]} step={2}
                                         start={sliderStart('temperatureMin', 'temperatureMax', [-60, 60])}
                                         describe={([min, max]) => `${min} to ${max}C`} />
                                 </div>
 
                                 <div>
-                                    <label className="pt-4">{capitalise(anchor)} Elevation</label>
+                                    <label className="pt-4">{capitalise(suggestionSide)} Elevation</label>
                                     <RangeSlider id="slider-elevation" names={['elevationMin', 'elevationMax']} range={[-2000, 18000]} step={1000}
                                         start={sliderStart('elevationMin', 'elevationMax', [-2000, 18000])}
                                         describe={([min, max]) => `${thousands(min)}-${thousands(max)}ft`} />
                                 </div>
 
                                 <div>
-                                    <label className="pt-4">{capitalise(anchor)} Runway Length</label>
+                                    <label className="pt-4">{capitalise(suggestionSide)} Runway Length</label>
                                     <RangeSlider id="slider-rwy" names={['rwyLengthMin', 'rwyLengthMax']} range={[0, 17000]} step={500}
                                         start={sliderStart('rwyLengthMin', 'rwyLengthMax', [0, 17000])}
                                         describe={([min, max]) => (

@@ -13,7 +13,7 @@ const Author = ({ author }) => (
     </div>
 );
 
-// `sidebar`: the card styles in cards.scss expect the list inside one, as on the old Blade page
+// `sidebar`: the card styles in cards.scss expect the list inside one
 const IdeaList = ({ issues, current, bugReports }) => (
     <div className="container sidebar">
         {bugReports && <BugReport />}
@@ -101,7 +101,7 @@ const Idea = ({ issue, canVote, loginUrl }) => (
 );
 
 // The ideas in the sidebar, the chosen one in the wide panel over the map. On the compact layout
-// the drawer shows one or the other, as the Blade page did on phones.
+// the drawer shows one or the other.
 const Feedback = ({ issues, issue, canVote, loginUrl, bugReports }) => {
     const { compact } = useMapLayout();
     const showList = !compact || !issue;

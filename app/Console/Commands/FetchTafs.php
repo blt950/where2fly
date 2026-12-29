@@ -83,10 +83,8 @@ class FetchTafs extends Command
             AirportScore::whereIn('airport_id', $chunk)->where('source', AirportScore::SOURCE_TAF)->delete();
         }
 
-        // Insert fresh TAF documents in bulk — on the ~6h reissue boundary nearly
-        // every station changes at once, so per-document inserts would be thousands
-        // of round-trips. The table is one row per airport, so the ids can be read
-        // back keyed by airport_id to attach the periods.
+        // In bulk: every ~6h nearly all stations reissue at once. One row per airport, so the ids
+        // can be read back by airport_id to attach the periods.
         $documentInsert = [];
         foreach ($changedDocuments as $airportId => $document) {
             $documentInsert[] = [
@@ -110,9 +108,7 @@ class FetchTafs extends Command
             foreach ($document['periods'] as $period) {
                 $forecastInsert[] = array_merge($period, ['taf_id' => $tafIds[$airportId]]);
 
-                // TEMPO/PROB periods score like any other but at reduced
-                // weight, flagged so the icon carries the uncertainty badge —
-                // with a percentage when given
+                // TEMPO/PROB periods weigh less, and are flagged for the icon's uncertainty badge
                 $data = [];
                 if ($period['probability'] !== null) {
                     $data['probability'] = $period['probability'];

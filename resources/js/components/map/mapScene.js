@@ -4,8 +4,7 @@ export const POSITION_KEY = 'mapPosition';
 
 const DEFAULT_ZOOM = 4;
 
-// MapLibre takes [lng, lat] — the opposite order to Leaflet. Zoom is optional per entry and
-// falls back to DEFAULT_ZOOM, so only the odd ones out need to say it.
+// [lng, lat], as MapLibre takes it
 export const view = (center, zoom = DEFAULT_ZOOM) => ({ center, zoom });
 
 export const WORLD_VIEW = view([-0, 30], 2);
@@ -20,7 +19,7 @@ export const CONTINENT_VIEWS = {
     SA: view([-55, -20], 3),
 };
 
-// Pre-MapLibre this was stored without a zoom, which view()'s default parameter covers.
+// Old visitors have one stored without a zoom, which view()'s default covers
 export const savedView = () => {
     const stored = readStored(POSITION_KEY);
 
@@ -53,7 +52,7 @@ export const SCENE_DEFAULTS = {
 
 export const cameraView = (camera) => (camera?.type === 'view' ? camera.view : savedView());
 
-// Everything a reload used to reset. A new scene starts from these, never from the last page's.
+// A new scene starts from these, never from the last page's.
 const TRANSIENT_DEFAULTS = {
     focusAirport: null,
     coordinates: null,

@@ -1,6 +1,5 @@
-// Marks `body.keyboard-open` while someone types on an on-screen keyboard, so the bottom nav can
-// step aside (shell.scss). Both must hold: a text field has focus, and the visible area shrank.
-// Android's back button closes the keyboard but keeps the focus; a hardware keyboard shrinks nothing.
+// `body.keyboard-open` needs a focused text field and a shrunken view: Android's back button closes
+// the keyboard but keeps the focus, and a hardware keyboard shrinks nothing.
 export const TYPING_FIELDS = [
     'textarea',
     '[contenteditable]:not([contenteditable="false"])',
