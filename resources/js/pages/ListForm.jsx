@@ -70,7 +70,7 @@ const ListForm = ({ list, simulators, canMakePublic, old }) => {
                             </summary>
                             <div className="list-import-panel">
                                 <p><span className="badge bg-primary text-black mb-2">Coming soon</span><br></br>
-                                Soon you will be able to upload your scenery via the efbX app. If you can't wait, use the web version on wherefly.today for now.</p>
+                                Soon you will be able to upload your scenery via the efbX app. If you can’t wait, use the web version on where2fly.today for now.</p>
                             </div>
                             </details>
                         }

@@ -188,7 +188,8 @@ describe('MsfsImport', () => {
         openSteps();
         chooseFile();
         await waitFor(() => expect(list()).toBe('ENBR\nEGKK\nENGM'));
-        expect(document.activeElement.textContent).toContain('2 airports added to your list');
+        // The summary itself: <body> has the same text, so comparing text would hide lost focus
+        expect(document.activeElement).toBe(screen.getByRole('status').parentElement);
 
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
 

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { postForm, reportError } from '../utils/http';
 import { trackInteraction } from '../utils/metrics';
@@ -89,9 +89,10 @@ const MsfsImport = ({ airports, onChange }) => {
     const [error, setError] = useState(null);
     const [result, setResult] = useState(null);
 
-    // The result replaces the steps, and with them the button that had focus
+    // The result replaces the steps, and with them the button that had focus. A layout effect, as a
+    // later one could take the focus back from what the user did next (Undo).
     const hasResult = result !== null;
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (hasResult) { summary.current.focus(); }
     }, [hasResult]);
 
