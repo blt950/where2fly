@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import DepartureTime from '../components/form/DepartureTime';
+import { stepDeparture } from '../components/form/departureStep';
 import { formToOld, formUrl } from '../components/form/formQuery';
 
 const sliderStarts = {};
@@ -88,6 +90,7 @@ describe('SearchForm defaults', () => {
         expect(checked('destinationAirbases_exclude')).toBe(true);
         expect(checked('flightDirection_neutral')).toBe(true);
         expect(checked('sortByWeather') && checked('sortByATC')).toBe(true);
+        expect(checked('destinationWithRoutesOnly')).toBe(false);
         expect(checked('destinationAirportSizeSmall') && checked('destinationAirportSizeLarge')).toBe(true);
         expect(sliderStarts['slider-temperature']).toEqual([-60, 60]);
         expect(sliderStarts['slider-airtime']).toEqual([0, 5]);
@@ -96,7 +99,7 @@ describe('SearchForm defaults', () => {
     it('fills every field back in from old input, zeros included', () => {
         render(<SearchForm {...formProps({
             metcondition: 'IFR', scores: { METAR_WINDY: '1' }, destinationAirbases: '0', flightDirection: 'NE',
-            sortByWeather: '0', sortByATC: '1', destinationAirportSize: ['large_airport'],
+            sortByWeather: '0', sortByATC: '1', destinationWithRoutesOnly: '1', destinationAirportSize: ['large_airport'],
             temperatureMin: '0', temperatureMax: '20', elevationMin: '0', elevationMax: '4000',
         })} />);
 
@@ -107,6 +110,7 @@ describe('SearchForm defaults', () => {
         expect(checked('destinationAirbases_neutral')).toBe(true);
         expect(checked('flightDirection_northeast')).toBe(true);
         expect(checked('sortByWeather')).toBe(false);
+        expect(checked('destinationWithRoutesOnly')).toBe(true);
         expect(checked('sortByATC')).toBe(true);
         expect(checked('destinationAirportSizeSmall')).toBe(false);
         expect(checked('destinationAirportSizeLarge')).toBe(true);
@@ -119,5 +123,69 @@ describe('SearchForm defaults', () => {
 
         expect(document.getElementById('icao').value).toBe('ENGM');
         expect(document.getElementById('anchorWhitelistLocked')).not.toBeNull();
+    });
+});
+
+describe('Departure time', () => {
+    const field = () => document.getElementById('departureTime');
+
+    it('stays out of the query while it is now, and steps there and back', () => {
+        render(<SearchForm {...formProps()} />);
+        const earlier = screen.getByRole('button', { name: '15 minutes earlier' });
+        const inQuery = () => new FormData(document.getElementById('form')).has('departureTime');
+
+        expect(earlier.getAttribute('aria-disabled')).toBe('true');
+        expect(inQuery()).toBe(false);
+
+        fireEvent.click(screen.getByRole('button', { name: '15 minutes later' }));
+        expect(field().value).toMatch(/^\d\d:(00|15|30|45)$/);
+        expect(inQuery()).toBe(true);
+        expect(screen.getByRole('status').textContent).toBe(`Departing ${field().value} UTC`);
+
+        fireEvent.click(earlier);
+        expect(field().value).toBe('');
+        expect(screen.getByRole('status').textContent).toBe('Departing now');
+    });
+
+    it.each([
+        ['now to the next quarter', '14:05', '', 1, '14:15'],
+        ['a whole quarter on', '14:05', '14:15', 1, '14:30'],
+        ['a typed time to the quarter after', '14:05', '1837', 1, '18:45'],
+        ['a typed time to the quarter before', '14:05', '1837', -1, '18:30'],
+        ['back to now', '14:05', '14:15', -1, ''],
+        ['past midnight', '23:50', '', 1, '00:00'],
+        ['back over midnight', '23:20', '00:00', -1, '23:45'],
+        ['tomorrow stays tomorrow', '14:05', '12:00', -1, '11:45'],
+        ['a time just missed counts as now', '14:05', '14:00', 1, '14:15'],
+        ['not all the way round to now', '14:05', '13:00', 1, '13:00'],
+        ['a typo starts from now', '14:05', 'abc', 1, '14:15'],
+    ])('steps %s', (_, now, time, direction, expected) => {
+        expect(stepDeparture(time, direction, new Date(`2026-12-29T${now}:30Z`))).toBe(expected);
+    });
+
+    it('accepts the ways to write a UTC time, and nothing else', () => {
+        render(<SearchForm {...formProps({ departureTime: '1830' })} />);
+        const valid = (value) => { fireEvent.change(field(), { target: { value } }); return field().checkValidity(); };
+
+        expect(field().value).toBe('1830');
+        expect(['1830', '18:30', '915', '0000'].every(valid)).toBe(true);
+        expect(['2530', '1860', '18', 'soon'].some(valid)).toBe(false);
+    });
+
+    it('names the field and ties a rejected time to its error', () => {
+        const { rerender } = render(<DepartureTime start="2530" error="Enter the departure time in UTC, such as 1830." />);
+        const input = screen.getByLabelText('Departing (UTC)');
+
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(document.getElementById(input.getAttribute('aria-describedby')).textContent).toContain('such as 1830');
+
+        rerender(<DepartureTime start="2530" />);
+        expect(input.hasAttribute('aria-invalid')).toBe(false);
+    });
+
+    it('ignores a mangled value', () => {
+        render(<SearchForm {...formProps({ departureTime: ['1830'] })} />);
+
+        expect(field().value).toBe('');
     });
 });

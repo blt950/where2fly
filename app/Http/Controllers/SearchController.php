@@ -91,7 +91,7 @@ class SearchController extends Controller
     {
         // An unchecked box is absent from the query; record it as 0, so the old input a failed
         // search redirects back with keeps it unchecked instead of the form's checked default
-        $request->mergeIfMissing(['sortByWeather' => '0', 'sortByATC' => '0']);
+        $request->mergeIfMissing(['sortByWeather' => '0', 'sortByATC' => '0', 'destinationWithRoutesOnly' => '0']);
 
         /**
          *  Validate the request and mapping of arguments
@@ -102,6 +102,7 @@ class SearchController extends Controller
             'destinations' => ['sometimes', 'array', new ValidDestinations],
             'destinationExclusions' => ['sometimes', 'array', new ValidDestinations],
             'codeletter' => ['required', 'string', 'in:' . implode(',', AircraftHelper::codes())],
+            'departureTime' => ['nullable', 'string', 'regex:/^([01]?\d|2[0-3]):?[0-5]\d$/D'],
             'airtimeMin' => ['required', 'numeric', 'between:0,12'],
             'airtimeMax' => ['required', 'numeric', 'between:0,12'],
             'distanceMin' => ['sometimes', 'numeric', 'between:0,6000'],
@@ -127,6 +128,8 @@ class SearchController extends Controller
             'airlines' => ['sometimes', 'array', new ValidAirlines],
             'aircrafts' => ['sometimes', 'array', new ValidAircrafts],
             'searchVersion' => ['sometimes', 'numeric', 'in:' . config('app.searchVersion')],
+        ], [
+            'departureTime.regex' => 'Enter the departure time in UTC, such as 1830.',
         ]);
 
         if ($validator->fails()) {
@@ -148,6 +151,7 @@ class SearchController extends Controller
         $destinations = isset($data['destinations']) ? $this->filterDestinations($data['destinations']) : $this->filterDestinations(['Anywhere']);
         $destinationExclusions = isset($data['destinationExclusions']) ? $this->filterDestinations($data['destinationExclusions']) : $this->filterDestinations(['Anywhere']);
         $codeletter = $data['codeletter'];
+        $departureAt = CalculationHelper::departureAt($data['departureTime'] ?? null);
         $airtimeMin = (int) $data['airtimeMin'];
         $airtimeMax = (int) $data['airtimeMax'];
         if ($airtimeMax == 12) {
@@ -287,9 +291,10 @@ class SearchController extends Controller
                 $suggestedAirport = true;
             }
 
-            // Calculate the ETA for sorting
+            // Calculate the ETA for sorting. TAFs only count for a departure that isn't soon
             $candidatesAreDepartures = $direction == 'arrival';
-            $eta = $candidatesAreDepartures ? now() : CalculationHelper::forecastEtaSql($primaryAirport, $codeletter);
+            $eta = $candidatesAreDepartures ? $departureAt : CalculationHelper::forecastEtaSql($primaryAirport, $codeletter, $departureAt);
+            $metarOnlyWeather = $candidatesAreDepartures && CalculationHelper::departsSoon($departureAt);
 
             // Phase 1: fetch the full candidate pool as thin id (+ score_count) rows.
             // Selecting only the id keeps the grouped/sorted temp table in memory
@@ -301,10 +306,10 @@ class SearchController extends Controller
                 ->notInContinent($destinationExclusions)->notInCountry($destinationExclusions, $primaryAirport->iso_country)->notInState($destinationExclusions)
                 ->withinDistance($primaryAirport, $minDistance, $maxDistance, $primaryAirport->icao)->withinBearing($primaryAirport, $flightDirection, $minDistance, $maxDistance)
                 ->filterRunwayLengths($rwyLengthMin, $rwyLengthMax, $codeletter)->filterRunwayLights($destinationRunwayLights)
-                ->filterAirbases($destinationAirbases)->filterByScores($filterByScores, $eta, $candidatesAreDepartures)->filterRoutesAndAirlines($primaryAirport->icao, $filterByAirlines, $filterByAircrafts, $destinationWithRoutesOnly, filterByAircraftIds: $filterByAircraftIds)
+                ->filterAirbases($destinationAirbases)->filterByScores($filterByScores, $eta, $metarOnlyWeather)->filterRoutesAndAirlines($primaryAirport->icao, $filterByAirlines, $filterByAircrafts, $destinationWithRoutesOnly, filterByAircraftIds: $filterByAircraftIds)
                 ->returnOnlyWhitelistedIcao($suggestionWhitelist)
                 ->select('airports.id')
-                ->sortByScores($sortByScores, $eta, $candidatesAreDepartures)
+                ->sortByScores($sortByScores, $eta, $metarOnlyWeather)
                 ->has('metar')
                 ->get();
 
@@ -330,7 +335,7 @@ class SearchController extends Controller
                 ->each(fn ($airport) => $airport->score_count = $scoreCounts->get($airport->id));
 
             // Filter the eligible airports
-            $suggestedAirports = $airports->filterWithCriteria($primaryAirport, $codeletter, $metcon, $temperatureMin, $temperatureMax, $elevationMin, $elevationMax, $candidatesAreDepartures);
+            $suggestedAirports = $airports->filterWithCriteria($primaryAirport, $codeletter, $metcon, $temperatureMin, $temperatureMax, $elevationMin, $elevationMax, $candidatesAreDepartures, $departureAt);
 
             if ($suggestedAirports->count()) {
 
@@ -352,9 +357,9 @@ class SearchController extends Controller
                     $airportCoordinates[$airport->icao]['color'] = 'grey';
                 }
 
-                // The primary airport's scores are windowed at now(); when it's the
-                // departure airport, the current METAR is its weather truth and TAFs are ignored
-                [$primaryScores] = $primaryAirport->scoresAtEta(now(), $direction == 'departure');
+                // The primary airport's scores are windowed at departure; when it's the departure
+                // airport and that is soon, the current METAR is its weather truth and TAFs are ignored
+                [$primaryScores] = $primaryAirport->scoresAtEta($departureAt, $direction == 'departure' && CalculationHelper::departsSoon($departureAt));
                 $primaryAirport->setRelation('scores', $primaryScores);
 
                 // To ensure bookmarks works, let's comapre the searchVersion
@@ -366,6 +371,7 @@ class SearchController extends Controller
                 return Inertia::render('SearchResults', [
                     'query' => $request->except('_token', 'airport'),
                     'direction' => $direction,
+                    'departureLabel' => $departureAt->isFuture() ? $departureAt->format('H:i\z') . ($departureAt->isTomorrow() ? ' tomorrow' : '') : null,
                     'suggestedAirport' => $suggestedAirport,
                     'bearingWarning' => $bearingWarning ?: null,
                     'searchVersionWarning' => $searchVersionWarning ?: null,

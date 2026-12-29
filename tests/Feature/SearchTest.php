@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Helpers\CalculationHelper;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Airline;
 use App\Models\Airport;
+use App\Models\AirportScore;
 use App\Models\Flight;
 use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -885,6 +888,99 @@ class SearchTest extends TestCase
     private function inertiaHeaders(): array
     {
         return ['X-Inertia' => 'true', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request())];
+    }
+
+    public function test_the_routes_box_filters_only_when_checked(): void
+    {
+        $unchecked = collect($this->validSearchParams)->except('destinationWithRoutesOnly')->all();
+        $response = $this->get('/search?' . http_build_query($unchecked))->assertOk();
+        $this->assertSame('0', $response->inertiaProps('query.destinationWithRoutesOnly'));
+
+        $this->assertGreaterThan(1, count($response->inertiaProps('suggestions')));
+
+        (new Flight)->forceFill([
+            'airline_icao' => 'SAS', 'airline_iata' => 'SK', 'flight_number' => '4141', 'flight_icao' => 'SAS4141',
+            'airport_dep_id' => Airport::where('icao', 'ENGM')->value('id'), 'dep_icao' => 'ENGM',
+            'airport_arr_id' => Airport::where('icao', 'EHAM')->value('id'), 'arr_icao' => 'EHAM',
+            'last_aircraft_icao' => 'B738', 'seen_counter' => 10,
+        ])->save();
+
+        $this->assertSame(['EHAM'], $this->suggestedIcaos(['destinationWithRoutesOnly' => 1]));
+    }
+
+    // -------------------------------------------------------------------------
+    // Departure time
+    // -------------------------------------------------------------------------
+
+    #[DataProvider('departureTimeProvider')]
+    public function test_a_departure_time_is_its_next_occurrence(string $now, ?string $time, string $expected): void
+    {
+        $this->travelTo(Carbon::parse($now));
+
+        $this->assertSame($expected, CalculationHelper::departureAt($time)->toDateTimeString());
+    }
+
+    public static function departureTimeProvider(): array
+    {
+        return [
+            'none is now' => ['2026-12-29 14:05:00', null, '2026-12-29 14:05:00'],
+            'later today' => ['2026-12-29 14:05:00', '1830', '2026-12-29 18:30:00'],
+            'with a colon' => ['2026-12-29 14:05:00', '18:30', '2026-12-29 18:30:00'],
+            'without a leading zero' => ['2026-12-29 06:00:00', '915', '2026-12-29 09:15:00'],
+            'just missed is now' => ['2026-12-29 14:05:00', '1400', '2026-12-29 14:05:00'],
+            'long gone is tomorrow' => ['2026-12-29 14:05:00', '1200', '2026-12-30 12:00:00'],
+            'just missed before midnight is now' => ['2026-12-29 00:05:00', '2350', '2026-12-29 00:05:00'],
+        ];
+    }
+
+    public function test_the_departure_time_moves_the_arrival_prediction(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(8));
+        // Only a flight leaving hours from now arrives inside this window
+        $this->seedFogAt('EHAM', now()->addHours(10), now()->addHours(16));
+
+        $params = [...$this->paramsWithScore('METAR_FOGGY', 1), 'destinations' => ['NL']];
+
+        $this->get('/search?' . http_build_query($params))->assertSessionHasErrors('airportNotFound');
+
+        $response = $this->get('/search?' . http_build_query([...$params, 'departureTime' => '1930']));
+        $this->assertSame(['EHAM'], $this->suggestedAirports($response)->pluck('icao')->all());
+        $this->assertSame('19:30z', $response->inertiaProps('departureLabel'));
+        $this->assertContains('METAR_FOGGY', array_column($response->inertiaProps('suggestions.0.scores'), 'reason'));
+    }
+
+    public function test_a_later_departure_counts_the_forecast_at_the_suggested_departures(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(8));
+        $this->seedFogAt('EHAM', now()->subHour(), now()->addHours(16));
+
+        $params = [...$this->paramsWithScore('METAR_FOGGY', 1), 'direction' => 'arrival', 'destinations' => ['NL']];
+
+        // Leaving soon, the current METAR is the truth and the TAF is ignored
+        $this->get('/search?' . http_build_query($params))->assertSessionHasErrors('airportNotFound');
+        $this->get('/search?' . http_build_query([...$params, 'departureTime' => '0830']))->assertSessionHasErrors('airportNotFound');
+
+        $this->assertSame(['EHAM'], $this->suggestedIcaos([...$params, 'departureTime' => '1930']));
+    }
+
+    public function test_search_rejects_an_impossible_departure_time_and_accepts_an_empty_one(): void
+    {
+        foreach (['2530', '1860', 'soon', ['1830']] as $time) {
+            $this->get('/search?' . http_build_query([...$this->validSearchParams, 'departureTime' => $time]))
+                ->assertSessionHasErrors('departureTime');
+        }
+
+        $response = $this->get('/search?' . http_build_query([...$this->validSearchParams, 'departureTime' => '']))->assertOk();
+        $this->assertNull($response->inertiaProps('departureLabel'));
+    }
+
+    private function seedFogAt(string $icao, Carbon $from, Carbon $to): void
+    {
+        $airport = Airport::where('icao', $icao)->firstOrFail();
+        $airport->scores()->where('reason', 'METAR_FOGGY')->delete();
+        $airport->scores()->create([
+            'reason' => 'METAR_FOGGY', 'score' => 1, 'source' => AirportScore::SOURCE_TAF, 'valid_from' => $from, 'valid_to' => $to,
+        ]);
     }
 
     // -------------------------------------------------------------------------

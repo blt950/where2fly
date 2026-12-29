@@ -8,6 +8,7 @@
             <li>Added a faster and smoother page renderer. Content now load dynamically and map stays in place.</li>
             <li>Added flightsim.to sync for freeware addons, securing always up to date info for all airports.</li>
             <li>Added functionality to import MSFS2024 addons in your lists</li>
+            <li>Added departure time to the search, so weather and ATC are predicted for when you plan to fly</li>
             <li>Added number of flights and sceneries available in the airport cards</li>
             <li>Added an <a href="{{ route('about') }}">about page</a> describing the project</li>
             <li>Fixed low visibility and runway visual range (RVR) being missed in some weather reports</li>

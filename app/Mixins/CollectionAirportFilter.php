@@ -9,10 +9,14 @@ class CollectionAirportFilter
 {
     public function filterWithCriteria()
     {
-        return function ($departureAirport, $codeletter, $requiredMetcon = null, $temperatureMin = null, $temperatureMax = null, $airportElevationMin = null, $airportElevationMax = null, $candidatesAreDepartures = false) {
+        return function ($departureAirport, $codeletter, $requiredMetcon = null, $temperatureMin = null, $temperatureMax = null, $airportElevationMin = null, $airportElevationMax = null, $candidatesAreDepartures = false, $departureAt = null) {
+
+            $departureAt ??= now();
+            // Leaving soon, the current METAR is the weather truth and TAFs are ignored
+            $metarOnlyWeather = $candidatesAreDepartures && CalculationHelper::departsSoon($departureAt);
 
             return $this
-                ->transform(function ($arrivalAirport) use ($departureAirport, $codeletter, $candidatesAreDepartures) {
+                ->transform(function ($arrivalAirport) use ($departureAirport, $codeletter, $candidatesAreDepartures, $departureAt, $metarOnlyWeather) {
                     // Insert the calculated distance and airtime into the collection
                     $distance = distance($departureAirport->latitude_deg, $departureAirport->longitude_deg, $arrivalAirport->latitude_deg, $arrivalAirport->longitude_deg);
                     $arrivalAirport->distance = round($distance);
@@ -22,10 +26,10 @@ class CollectionAirportFilter
 
                     // Narrow down loaded sources to those who are applicable at the time of arrival.
                     if ($arrivalAirport->relationLoaded('scores')) {
-                        $eta = $candidatesAreDepartures ? now() : CalculationHelper::forecastEta($arrivalAirport->airtime);
-                        [$scores, $hasTafAtEta] = $arrivalAirport->scoresAtEta($eta, $candidatesAreDepartures);
+                        $eta = $candidatesAreDepartures ? $departureAt : CalculationHelper::forecastEta($arrivalAirport->airtime, $departureAt);
+                        [$scores, $hasTafAtEta] = $arrivalAirport->scoresAtEta($eta, $metarOnlyWeather);
                         $arrivalAirport->setRelation('scores', $scores);
-                        $arrivalAirport->forecast_source = ! $candidatesAreDepartures && $hasTafAtEta ? 'taf' : 'metar';
+                        $arrivalAirport->forecast_source = ! $metarOnlyWeather && $hasTafAtEta ? 'taf' : 'metar';
                     }
 
                     return $arrivalAirport;
