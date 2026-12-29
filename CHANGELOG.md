@@ -1,5 +1,37 @@
 # Changelog
 
+## [3.3.0](https://github.com/blt950/where2fly/compare/v3.2.0...v3.3.0) (2026-12-29)
+
+
+### Features
+
+* about page ([#458](https://github.com/blt950/where2fly/issues/458)) ([a992480](https://github.com/blt950/where2fly/commit/a992480dffbaeaa47d6c60782693c4615ae4692a))
+* departure time ([#468](https://github.com/blt950/where2fly/issues/468)) ([f5f6c82](https://github.com/blt950/where2fly/commit/f5f6c8204214b0684485b4a9409abe02ddf826ae))
+* efbX App ([#448](https://github.com/blt950/where2fly/issues/448)) ([aee2d90](https://github.com/blt950/where2fly/commit/aee2d90db9dfd46f0925f0ba1594df36a6257af7))
+* flightsim.to sync ([#466](https://github.com/blt950/where2fly/issues/466)) ([8578c99](https://github.com/blt950/where2fly/commit/8578c9964842d331644af8579a4ec7b34421477f))
+* import scenery to list ([#467](https://github.com/blt950/where2fly/issues/467)) ([bb7cf3a](https://github.com/blt950/where2fly/commit/bb7cf3ad6095fc39253cd17d942bf618d476519d))
+* loading screen with logo and spinner in the efbX app ([070b27f](https://github.com/blt950/where2fly/commit/070b27f8f9072adfdcec139b2c3caca57d836ec5))
+* new mobil and tablet design ([#402](https://github.com/blt950/where2fly/issues/402)) ([861b290](https://github.com/blt950/where2fly/commit/861b29062ae8829ab7629402eeee7c357870b195))
+
+
+### Bug Fixes
+
+* about text ([dd5323e](https://github.com/blt950/where2fly/commit/dd5323e127d87abf26cd5e5181d95abc87f28253))
+* cleanup ([#469](https://github.com/blt950/where2fly/issues/469)) ([1e036ca](https://github.com/blt950/where2fly/commit/1e036ca11a99046940ba75bc56b6c22476c14571))
+* crosswind on runways named like 18L or 9, and test coverage ([3089b8c](https://github.com/blt950/where2fly/commit/3089b8ca045097d8f01461f48cc53903af26973d))
+* efbx simbrief links ([c25a4f4](https://github.com/blt950/where2fly/commit/c25a4f40b4e81e2812496b868ff69b2742e8474d))
+* empty scenery card and flights buttons ([dd256e9](https://github.com/blt950/where2fly/commit/dd256e952aa12173c62b0ea1a9d292b4d1257973))
+* hard refresh on scenery ([e1ed623](https://github.com/blt950/where2fly/commit/e1ed6234c29ac82c19bcd16e85dbf99a146dad74))
+* map hint ([3c6f09f](https://github.com/blt950/where2fly/commit/3c6f09f829a10ba3974ac6c6894f57773d470424))
+* map hint cta ([dc37562](https://github.com/blt950/where2fly/commit/dc375622941717fbb0da315910df670198c65c4e))
+* misc responsive fixes ([#454](https://github.com/blt950/where2fly/issues/454)) ([090d02c](https://github.com/blt950/where2fly/commit/090d02c872418e8ea6271b7720d096d2789038b5))
+* misc security fixes ([#452](https://github.com/blt950/where2fly/issues/452)) ([6ec4703](https://github.com/blt950/where2fly/commit/6ec4703cdc1ecfc86b2b88239a4946d2345c63dc))
+* missed low visibility and RVR in METARs ([0a286d1](https://github.com/blt950/where2fly/commit/0a286d177f8747cf362a78bded546bb7aa64231b))
+* scenery sale pricing ([452193f](https://github.com/blt950/where2fly/commit/452193f4a936e2b06b5057dfd5c0c595f01dbdbe)), refs [#434](https://github.com/blt950/where2fly/issues/434)
+* sentry issues ([99dc695](https://github.com/blt950/where2fly/commit/99dc69519be468d3d1634a891b2c907220533cd4))
+* umami tracking after the move to Inertia and efbX ([05cf903](https://github.com/blt950/where2fly/commit/05cf903cb32d4228ff1413592cb72f4886b6d8a6))
+* updated flags ([f1c0bdf](https://github.com/blt950/where2fly/commit/f1c0bdf5899a100f8b63fb83f4f5dc76b1d99519))
+
 ## [3.2.0](https://github.com/blt950/where2fly/compare/v3.1.8...v3.2.0) (2026-12-10)
 
 
