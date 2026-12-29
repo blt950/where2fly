@@ -1,4 +1,11 @@
+import { getHost } from '../host/host';
+
 const SimbriefLink = ({ direction, primaryIcao, secondaryIcao }) => {
+    // efbX's own SimBrief app, which can't be given the route yet
+    if (getHost().name === 'efbx') {
+        return <button type="button" className="btn btn-outline-light btn-sm" onClick={() => window.top.openApp('simbrief', false)}>SimBrief</button>;
+    }
+
     const simbriefUrl = `orig=${direction == false ? primaryIcao : secondaryIcao}&dest=${direction == false ? secondaryIcao : primaryIcao}`;
 
     return (

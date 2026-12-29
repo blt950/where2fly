@@ -17,6 +17,8 @@ const { default: Account } = await import('../pages/Account');
 const { default: Connect } = await import('../pages/Connect');
 const { default: EfbxConnect } = await import('../pages/EfbxConnect');
 const { default: EfbxContinue } = await import('../pages/EfbxContinue');
+const { default: FlightMenu } = await import('../components/ui/FlightMenu');
+const { default: SimbriefLink } = await import('../components/ui/SimbriefLink');
 
 const CODES = { device_code: 'd1', user_code: 'ABCD-EFGH', verification_uri: 'https://w2f.test/connect', verification_uri_complete: 'https://w2f.test/connect?code=ABCD-EFGH', interval: 5 };
 const answers = (...bodies) => bodies.forEach((body) => postJson.mockResolvedValueOnce({ ok: true, json: async () => body }));
@@ -32,6 +34,16 @@ afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.resetAllMocks();
+});
+
+it('opens SimBrief in efbX\'s own app', () => {
+    const openApp = vi.fn();
+    vi.stubGlobal('openApp', openApp);
+    setHost({ name: 'efbx' });
+    render(<><SimbriefLink primaryIcao="ENGM" secondaryIcao="EKCH" /><FlightMenu flight={{ callsign: 'SAS1' }} departure="ENGM" arrival="EKCH" /></>);
+    screen.getAllByRole('button', { name: /^simbrief$/i }).forEach((button) => button.click());
+
+    expect(openApp.mock.calls).toEqual([['simbrief', false], ['simbrief', false]]);
 });
 
 describe('EfbxConnect', () => {

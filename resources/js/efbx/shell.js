@@ -1,4 +1,4 @@
-// efbX itself. The only module that touches window.top: it reads efbX's globals and
+// efbX itself. The only module that reads window.top: it takes efbX's globals and
 // never writes to them. Documented at sdk.efbx.io, except where noted.
 import { createPrivateStore } from './privateStore';
 

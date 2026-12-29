@@ -1,3 +1,4 @@
+import { getHost } from '../host/host';
 import Dropdown from './Dropdown';
 
 const flightLinks = ({ airlineIata, airlineIcao, flightNumber }, departure, arrival) => {
@@ -17,7 +18,11 @@ const FlightMenu = ({ flight, departure, arrival, before }) => (
     <Dropdown className="dropdown fs-6 text-info link-underline-info link-underline-opacity-25-hover ps-0"
         toggleClassName="btn btn-xs btn-xs-light" label={flight.callsign} before={before}>
         {flightLinks(flight, departure, arrival).map(([label, href]) => (
-            <li key={label}><a className="dropdown-item" href={href} target="_blank" rel="noreferrer">{label}</a></li>
+            <li key={label}>
+                {label === 'Simbrief' && getHost().name === 'efbx'
+                    ? <button type="button" className="dropdown-item" onClick={() => window.top.openApp('simbrief', false)}>{label}</button>
+                    : <a className="dropdown-item" href={href} target="_blank" rel="noreferrer">{label}</a>}
+            </li>
         ))}
     </Dropdown>
 );

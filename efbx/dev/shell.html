@@ -31,6 +31,7 @@
             window.fullAppData = {};
             window.userID = '42';
             window.simStatus = { simConnected: true };
+            window.openApp = (folder) => log('opened the app ' + folder);
             window.simData = { Latitude: 60.19, Longitude: 11.1, HeadingTrue: 190 };
 
             document.getElementById('background').onclick = function () {

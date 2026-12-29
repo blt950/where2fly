@@ -515,7 +515,7 @@ describe('CardHost / AirportCard', () => {
 });
 
 describe('links to other flight tools', () => {
-    const names = () => screen.queryAllByRole('link').map((link) => link.textContent.trim()).filter((name) => /Windy|Navigraph|SimBrief/.test(name));
+    const names = () => [...document.querySelectorAll('a, button')].map((link) => link.textContent.trim()).filter((name) => /Windy|Navigraph|SimBrief/.test(name));
 
     afterEach(() => setHost({}));
 
