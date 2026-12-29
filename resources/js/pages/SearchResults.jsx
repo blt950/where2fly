@@ -86,7 +86,7 @@ const PrimaryAirport = ({ airport }) => (
 );
 
 const SearchResults = ({
-    query, direction, suggestedAirport, bearingWarning, searchVersionWarning, noInterestingScores,
+    query, direction, departureLabel, suggestedAirport, bearingWarning, searchVersionWarning, noInterestingScores,
     primaryAirport, suggestions, scoreTypes,
 }) => {
 
@@ -120,7 +120,7 @@ const SearchResults = ({
         <div>
             <Head title="Results" />
 
-            <PageTitle title="Search results">
+            <PageTitle title="Search results" subtitle={departureLabel && `Departing ${departureLabel}`}>
                 <SearchActions query={query} />
             </PageTitle>
 

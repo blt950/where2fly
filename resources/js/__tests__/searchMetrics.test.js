@@ -25,7 +25,7 @@ const FIELDS = `
 `;
 
 beforeEach(() => { window.umami = { track: vi.fn() }; });
-afterEach(() => { delete window.umami; });
+afterEach(() => { delete window.umami; vi.useRealTimers(); });
 
 describe('trackSearch', () => {
     it('reports which filters a search used', () => {
@@ -60,6 +60,29 @@ describe('trackSearch', () => {
         // Disabled by a typed ICAO: its selection doesn't count
         expect(filter.departureWhitelists).toEqual(['None']);
         expect(filter.aircrafts).toEqual(['Any']);
+    });
+
+    it('reports the routes box both ways', () => {
+        const reported = (attributes) => {
+            trackSearch(form(`<input type="checkbox" name="destinationWithRoutesOnly" value="1" ${attributes}>`));
+            return window.umami.track.mock.lastCall[1].filter.destinationWithRoutesOnly;
+        };
+
+        expect([reported(''), reported('checked')]).toEqual(['0', '1']);
+    });
+
+    it('reports how many minutes ahead the departure is, in quarters', () => {
+        vi.useFakeTimers({ now: new Date('2026-12-29T14:05:30Z') });
+        const reported = (time) => {
+            trackSearch(form(`<input id="departureTime" value="${time}">`));
+            return window.umami.track.mock.lastCall[1].filter.departureTime;
+        };
+
+        // One, two and three presses of +
+        expect(['14:15', '14:30', '14:45'].map(reported)).toEqual(['+15', '+30', '+45']);
+        expect(['1805', '1200'].map(reported)).toEqual(['+240', '+1320']);
+        // Untouched, and a time that passed while the form was open: the server searches from now
+        expect(['', '14:00'].map(reported)).toEqual(['Now', 'Now']);
     });
 
     it('reports the typed ICAO, and does nothing without umami', () => {

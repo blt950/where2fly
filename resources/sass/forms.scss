@@ -38,6 +38,40 @@ u-combobox{
     margin-bottom: 0;
 }
 
+.departure-time{
+    .form-control{
+        // Half a narrow phone's width still has to fit "18:30"
+        padding-inline: 0;
+        text-align: center;
+    }
+
+    .btn{
+        width: 2.625rem;
+        padding: 0;
+        color: $bluewhite;
+        background: $tertiary;
+        // Quick taps shouldn't zoom the page
+        touch-action: manipulation;
+
+        // Bootstrap's own hover is transparent, and on touch screens it sticks after a tap
+        &:hover, &:active{
+            color: $offwhite;
+            background: $tertiary;
+        }
+
+        @media (hover: hover) {
+            &:hover:not([aria-disabled=true]){
+                background: color.adjust($tertiary, $lightness: 8%);
+            }
+        }
+
+        &[aria-disabled=true]{
+            cursor: default;
+            color: rgba($bluewhite, 0.4);
+        }
+    }
+}
+
 /*
 * Custom form checkboxes
 */

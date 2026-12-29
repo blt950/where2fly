@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 
 import Combobox from '../components/form/Combobox';
+import DepartureTime from '../components/form/DepartureTime';
 import FieldError from '../components/form/FieldError';
 import RangeSlider from '../components/form/RangeSlider';
 import SearchTabs from '../components/form/SearchTabs';
@@ -79,7 +80,7 @@ const SearchForm = ({
 
         trackSearch(form);
         // Back from the results restores this entry's props, so record what was searched in them
-        router.replace({ props: (props) => ({ ...props, prefilledIcao: null, old: formToOld(form, ['sortByWeather', 'sortByATC']) }), preserveState: true, preserveScroll: true });
+        router.replace({ props: (props) => ({ ...props, prefilledIcao: null, old: formToOld(form, ['sortByWeather', 'sortByATC', 'destinationWithRoutesOnly']) }), preserveState: true, preserveScroll: true });
         router.visit(formUrl(form), {
             onStart: () => setSubmitting(true),
             onFinish: () => setSubmitting(false),
@@ -122,12 +123,16 @@ const SearchForm = ({
 
                 <form id="form" ref={formRef} action={route('search')} method="GET" onSubmit={submit}>
                     <div className="row g-3 justify-content-center">
-                        <div className="col-xs-12 text-start">
+                        <div className="col-6 text-start">
                             <label htmlFor="icao">{capitalise(anchor)} (ICAO)</label>
                             <input type="text" className="form-control" id="icao" name="icao" placeholder="Random" maxLength="4"
                                 value={icao} onChange={(event) => setIcao(event.target.value.toUpperCase())} />
                             <input type="hidden" name="direction" value={anchor} />
                             <FieldError message={errors.icao} />
+                        </div>
+
+                        <div className="col-6 text-start">
+                            <DepartureTime start={old.departureTime} error={errors.departureTime} />
                         </div>
 
                         <div className="col-xs-12 text-start">
@@ -165,7 +170,7 @@ const SearchForm = ({
                                 items={listItems} selected={list(old[`${suggestionSide}Whitelists`] ?? old.whitelists).map(String)} />
                         </div>
 
-                        <div className="col-xs-12 text-start">
+                        <div className="col-6 text-start">
                             <label>Order by</label>
                             {[['sortByWeather', 'Worst Weather'], ['sortByATC', 'ATC Coverage']].map(([name, label]) => (
                                 <div className="form-check mb-0" key={name}>
@@ -175,6 +180,16 @@ const SearchForm = ({
                                     <FieldError message={errors[name]} />
                                 </div>
                             ))}
+                        </div>
+
+                        <div className="col-6 text-start">
+                            <label>{capitalise(area)}</label>
+                            <div className="form-check mb-0">
+                                <input className="form-check-input" type="checkbox" value="1" id="destinationWithRoutesOnly" name="destinationWithRoutesOnly"
+                                    defaultChecked={Number(old.destinationWithRoutesOnly) === 1} />
+                                <label className="form-check-label" htmlFor="destinationWithRoutesOnly">Real routes only</label>
+                                <FieldError message={errors.destinationWithRoutesOnly} />
+                            </div>
                         </div>
 
                         <div className="col-sm-12 align-self-start">{submitButton}</div>
@@ -233,10 +248,6 @@ const SearchForm = ({
                                 {scoreRows('VATSIM')}
 
                                 <label className="pt-4">Destination parameters</label>
-                                <div className="mt-1">
-                                    <ToggleGroup name="destinationWithRoutesOnly" options={triState()} value={old.destinationWithRoutesOnly ?? '0'} />
-                                    <i className="ms-2 fa-sharp fa-route"></i>&nbsp;With routes only
-                                </div>
                                 <div className="mt-1">
                                     <ToggleGroup name="destinationRunwayLights" options={triState()} value={old.destinationRunwayLights ?? '0'} />
                                     <i className="ms-2 fa-sharp fa-lightbulb-on"></i>&nbsp;Runway with lights
