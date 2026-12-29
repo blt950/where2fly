@@ -26,7 +26,7 @@ interface SceneryProvider
 
     /**
      * What its links look like, with its own id as the only group, or null if they don't tell.
-     * Used by both PCRE and MySQL, so without delimiters.
+     * A regular expression without delimiters, which tells that two links are to the same scenery.
      */
     public function linkPattern(): ?string;
 

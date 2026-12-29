@@ -6,23 +6,18 @@ use App\Models\Airport;
 use App\Models\Scenery;
 use App\Models\SceneryDeveloper;
 use App\Models\Simulator;
-use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Writes one provider's items to the sceneries table. It touches that provider's rows, and rows
- * entered by people that link to it, but never another provider's.
+ * Writes one provider's items to the sceneries table, and never touches another provider's rows
+ * or those entered by people.
  */
 class SceneryStore
 {
-    public array $stats = [
-        'created' => 0, 'adopted' => 0, 'simulators_added' => 0, 'simulators_removed' => 0, 'links_updated' => 0,
-        'payware_updated' => 0, 'paid_removed' => 0, 'unresolved' => 0, 'unknown_compatibility' => 0,
-    ];
+    /** @var array<string, int> rows written */
+    public array $stats = ['created' => 0, 'updated' => 0, 'removed' => 0];
 
     /** @var array<string, string> Titles by reference of what couldn't be tied to an airport */
     public array $unresolved = [];
@@ -47,14 +42,15 @@ class SceneryStore
      *
      * @throws LockTimeoutException
      */
-    public function sync(array $items, array $knownIdents = [], ?array $airportIndex = null, bool $allowRemovals = true): void
+    public function sync(array $items, array $knownIdents = [], ?array $airportIndex = null): void
     {
         if (empty($items)) {
             return;
         }
         $items = array_column($items, null, 'reference');
 
-        $this->locked(function () use ($items, $knownIdents, $airportIndex, $allowRemovals) {
+        // Two visitors can be handed the same new item at once, which would be inserted twice
+        Cache::lock('scenery-store:' . $this->source, 30)->block(5, function () use ($items, $knownIdents, $airportIndex) {
             $rowsByReference = $this->loadRows(array_keys($items));
             $newRows = [];
 
@@ -62,10 +58,8 @@ class SceneryStore
                 $simulators = $item->simulators === null ? null : $this->simulatorIds->only($item->simulators)->values()->all();
 
                 if ($rowsByReference->has($reference)) {
-                    $this->syncExisting($item, $rowsByReference[$reference], $simulators, $allowRemovals);
-                } elseif (! $simulators) {
-                    $this->stats['unknown_compatibility']++;
-                } else {
+                    $this->syncExisting($item, $rowsByReference[$reference], $simulators);
+                } elseif ($simulators) {
                     $airportIndex ??= $this->indexFor($items, $knownIdents);
                     array_push($newRows, ...$this->rowsForNewItem($item, $simulators, $airportIndex));
                 }
@@ -74,6 +68,7 @@ class SceneryStore
             foreach (array_chunk($newRows, 500) as $chunk) {
                 Scenery::insert($chunk);
             }
+            $this->stats['created'] += count($newRows);
 
             Scenery::query()->toBase()->where('source', $this->source)->whereIn('source_reference_id', array_keys($items))
                 ->update(['source_checked_at' => now()]);
@@ -133,92 +128,24 @@ class SceneryStore
     }
 
     /**
-     * Give rows entered by people the provider and id their link points at, so they are rechecked with
-     * its other rows and go if the provider does. What a person entered as payware stays theirs.
-     *
-     * @throws LockTimeoutException
-     */
-    public function linkRows(): int
-    {
-        return $this->locked(fn () => DB::transaction(function () {
-            $linked = 0;
-            foreach ($this->unclaimedRows()?->where('payware', '!=', 1)->get()->groupBy($this->referenceOf(...))->forget('') ?? [] as $reference => $rows) {
-                $linked += Scenery::whereIn('id', $rows->pluck('id'))->update(['source' => $this->source, 'source_reference_id' => $reference]);
-            }
-
-            return $linked;
-        }));
-    }
-
-    /**
-     * The provider's rows, and unclaimed ones that link to it, grouped by reference.
+     * The provider's rows, grouped by reference.
      *
      * @param  list<string|int>|null  $references  only these
      * @return Collection<string, Collection<int, object>>
      */
     public function loadRows(?array $references = null): Collection
     {
-        $tracked = $this->rows()->where('source', $this->source)->whereNotNull('source_reference_id')
-            ->when($references !== null, fn ($query) => $query->whereIn('source_reference_id', $references))
-            ->get();
-        $unclaimed = $this->unclaimedRows()?->get() ?? collect();
-
-        $rows = $tracked->concat($unclaimed)->groupBy($this->referenceOf(...))->forget('');
-
-        return $references === null ? $rows : $rows->only($references);
-    }
-
-    public function isTracked(object $row): bool
-    {
-        return $row->source === $this->source && $row->source_reference_id !== null;
-    }
-
-    /**
-     * Drop the rows of an addon that is now sold, for a provider we only take free ones from. What a person
-     * entered as payware stays, and so does scenery bundled with the simulator (-1).
-     */
-    public function removePaid(Collection $rows): void
-    {
-        $stale = $rows->filter(fn ($row) => (int) $row->payware !== -1 && ($row->source === $this->source || ! $row->payware));
-        if ($stale->isNotEmpty()) {
-            $this->stats['paid_removed'] += Scenery::whereIn('id', $stale->pluck('id'))->delete();
-        }
-    }
-
-    /**
-     * Two visitors can be handed the same new item at once, which would be inserted twice.
-     */
-    private function locked(Closure $write): mixed
-    {
-        return Cache::lock('scenery-store:' . $this->source, 30)->block(5, $write);
-    }
-
-    private function rows(): Builder
-    {
         return Scenery::query()->toBase()
-            ->select('id', 'scenery_developer_id', 'simulator_id', 'link', 'payware', 'published', 'source', 'source_reference_id', 'source_checked_at')
-            ->whereIn('simulator_id', $this->simulatorIds->values());
+            ->select('id', 'scenery_developer_id', 'simulator_id', 'link', 'payware', 'published', 'source_reference_id', 'source_checked_at')
+            ->where('source', $this->source)
+            ->whereNotNull('source_reference_id')
+            ->whereIn('simulator_id', $this->simulatorIds->values())
+            ->when($references !== null, fn ($query) => $query->whereIn('source_reference_id', $references))
+            ->get()->groupBy('source_reference_id');
     }
 
     /**
-     * Rows of no provider with a link to this one, or null if its links can't be told apart.
-     */
-    private function unclaimedRows(): ?Builder
-    {
-        $pattern = $this->provider->linkPattern();
-
-        return $pattern === null ? null : $this->rows()
-            ->where(fn ($query) => $query->whereNull('source')->orWhereNotIn('source', SceneryProviders::sources()))
-            ->where('link', 'regexp', $pattern);
-    }
-
-    private function referenceOf(object $row): ?string
-    {
-        return $this->isTracked($row) ? (string) $row->source_reference_id : SceneryProviders::referenceIn($this->provider, $row->link);
-    }
-
-    /**
-     * Only the airports the items could mean: the full index is far too heavy for a visitor's request.
+     * Only the airports the items could name: the full index is far too heavy for a visitor's request.
      */
     private function indexFor(array $items, array $idents): array
     {
@@ -231,30 +158,22 @@ class SceneryStore
     }
 
     /**
-     * Adopt the item's rows, refresh their link, and match the simulator rows to the item's.
+     * Refresh the link and price of the item's rows, and match the simulator rows to the item's.
      * Duplicate rows for one simulator are collapsed, since the provider is now the source of truth for them.
      */
-    private function syncExisting(SceneryItem $item, Collection $rows, ?array $simulators, bool $allowRemovals): void
+    private function syncExisting(SceneryItem $item, Collection $rows, ?array $simulators): void
     {
         $now = now();
 
-        $untracked = $rows->reject($this->isTracked(...));
-        if ($untracked->isNotEmpty()) {
-            Scenery::whereIn('id', $untracked->pluck('id'))->update(['source' => $this->source, 'source_reference_id' => $item->reference, 'updated_at' => $now]);
-            $this->stats['adopted']++;
-        }
-
         $staleLinks = $rows->where('link', '!=', $item->link);
         if ($staleLinks->isNotEmpty()) {
-            Scenery::whereIn('id', $staleLinks->pluck('id'))->update(['link' => $item->link, 'updated_at' => $now]);
-            $this->stats['links_updated']++;
+            $this->stats['updated'] += Scenery::whereIn('id', $staleLinks->pluck('id'))->update(['link' => $item->link, 'updated_at' => $now]);
         }
 
         // -1 marks a scenery bundled with the sim, which no store flag should override
         $wrongPayware = $rows->filter(fn ($row) => (int) $row->payware !== -1 && (bool) $row->payware !== $item->payware);
         if ($wrongPayware->isNotEmpty()) {
-            Scenery::whereIn('id', $wrongPayware->pluck('id'))->update(['payware' => $item->payware, 'updated_at' => $now]);
-            $this->stats['payware_updated']++;
+            $this->stats['updated'] += Scenery::whereIn('id', $wrongPayware->pluck('id'))->update(['payware' => $item->payware, 'updated_at' => $now]);
         }
 
         if (! $simulators) {
@@ -264,16 +183,15 @@ class SceneryStore
         // Keep one row per simulator, preferring a published one, then the oldest
         $keep = $rows->sortBy(fn ($row) => [$row->published ? 0 : 1, $row->id])->unique('simulator_id');
         $surplus = $rows->whereNotIn('id', $keep->pluck('id'))->concat($keep->whereNotIn('simulator_id', $simulators));
-        if ($allowRemovals && $surplus->isNotEmpty()) {
-            Scenery::whereIn('id', $surplus->pluck('id'))->delete();
-            $this->stats['simulators_removed'] += $surplus->count();
+        if ($surplus->isNotEmpty()) {
+            $this->stats['removed'] += Scenery::whereIn('id', $surplus->pluck('id'))->delete();
         }
 
         // An item an admin hid stays hidden on its new simulator too
         $published = $rows->contains(fn ($row) => (bool) $row->published);
         foreach (array_diff($simulators, $keep->pluck('simulator_id')->all()) as $simulatorId) {
             Scenery::insert([$this->row($item, $rows->first()->scenery_developer_id, $simulatorId, $published)]);
-            $this->stats['simulators_added']++;
+            $this->stats['created']++;
         }
     }
 
@@ -284,7 +202,6 @@ class SceneryStore
     {
         $airport = AirportMatcher::resolve($item->icao, $item->title, $item->latitude, $item->longitude, $index);
         if (! $airport || $item->developer === '') {
-            $this->stats['unresolved']++;
             $this->unresolved[$item->reference] = $item->title;
 
             return [];
@@ -294,7 +211,6 @@ class SceneryStore
             ['icao' => $airport['icao'], 'developer' => $item->developer],
             ['airport_id' => $airport['id']],
         );
-        $this->stats['created']++;
 
         return array_map(fn ($simulatorId) => $this->row($item, $developer->id, $simulatorId, true), $simulators);
     }

@@ -178,6 +178,17 @@ class FlightsimApiTest extends TestCase
         $this->assertSame('EDDF', Scenery::where('source_reference_id', 3)->firstOrFail()->developer->icao);
     }
 
+    public function test_an_addon_only_its_coordinates_place_is_left_to_the_daily_update(): void
+    {
+        $this->fakeApi([1 => [$this->addon(1, ['icao' => null, 'title' => 'Munich Airport'])]]);
+
+        $this->openAirport();
+        $this->assertSame(0, Scenery::count());
+
+        $this->artisan('fetch:scenery-updates')->assertSuccessful();
+        $this->assertSame('EDDM', Scenery::where('source_reference_id', 1)->firstOrFail()->developer->icao);
+    }
+
     public function test_failed_lookup_shows_stored_data_and_is_tried_again(): void
     {
         $this->storedRow(5);
@@ -284,6 +295,7 @@ class FlightsimApiTest extends TestCase
         $erroring = $this->storedRow(14);
         $foreign404 = $this->storedRow(15);
         $contributedPaid = $this->storedRow(16, ['source' => 'user_contribution', 'source_reference_id' => null, 'payware' => true]);
+        $bundled = $this->storedRow(18, ['payware' => -1]);
         $recent = $this->storedRow(17, ['source_checked_at' => now()->subHour()]);
         $this->fakeApi(lookups: [
             11 => Http::response(['error' => 'Addon not found'], 404),
@@ -293,13 +305,14 @@ class FlightsimApiTest extends TestCase
             15 => Http::response('<html>404</html>', 404),
             16 => Http::response(['id' => 16, 'is_payware' => true]),
             17 => Http::response(['error' => 'Addon not found'], 404),
+            18 => Http::response(['error' => 'Addon not found'], 404),
         ]);
 
         $this->artisan('fetch:scenery-updates')->assertSuccessful();
 
         $this->assertModelMissing($gone);
         $this->assertModelMissing($paid);
-        foreach ([$free, $erroring, $foreign404, $contributedPaid, $recent] as $kept) {
+        foreach ([$free, $erroring, $foreign404, $contributedPaid, $bundled, $recent] as $kept) {
             $this->assertModelExists($kept);
         }
         $this->assertNotNull($free->refresh()->source_checked_at);

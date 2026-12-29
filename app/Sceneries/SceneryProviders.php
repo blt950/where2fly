@@ -31,16 +31,6 @@ class SceneryProviders
     }
 
     /**
-     * The provider's own id in a link, if it's one of its links.
-     */
-    public static function referenceIn(SceneryProvider $provider, ?string $link): ?string
-    {
-        $pattern = $provider->linkPattern();
-
-        return $pattern && $link && preg_match('~' . $pattern . '~i', $link, $match) ? $match[1] : null;
-    }
-
-    /**
      * A form in which two links to the same scenery are equal: a provider's own links differ in slug and path.
      */
     public static function comparableLink(?string $link): ?string
@@ -50,8 +40,9 @@ class SceneryProviders
         }
 
         foreach (self::all() as $provider) {
-            if ($reference = self::referenceIn($provider, $link)) {
-                return $provider->source() . '#' . $reference;
+            $pattern = $provider->linkPattern();
+            if ($pattern && preg_match('~' . $pattern . '~i', $link, $match)) {
+                return $provider->source() . '#' . $match[1];
             }
         }
 

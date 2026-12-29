@@ -53,7 +53,7 @@ class AirportMatcherTest extends TestCase
     {
         // ENSO is ~30 nm from the first point, so its token is ignored and the nearest airport wins
         $this->assertSame('ENBR', AirportMatcher::resolve('', 'Stord ENSO (fictional)', 60.29, 5.22, $this->norway())['icao']);
-        $this->assertSame('ENSO', AirportMatcher::resolve('', 'Stord ENSO', 59.85, 5.30, $this->norway(), titleRadiusNm: 5, nearestRadiusNm: 0)['icao']);
+        $this->assertSame('ENSO', AirportMatcher::resolve('', 'Stord ENSO', 59.85, 5.30, $this->norway())['icao']);
     }
 
     public function test_closest_matching_title_token_wins(): void

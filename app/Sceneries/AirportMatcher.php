@@ -9,11 +9,15 @@ use App\Models\Airport;
  */
 class AirportMatcher
 {
+    private const TITLE_RADIUS_NM = 5;
+
+    private const NEAREST_RADIUS_NM = 2;
+
     /**
      * Every airport by ident and in 1°×1° cells. The flag marks ICAO-shaped idents (4 alphanumerics),
      * which the nearest-airport fallback prefers over local idents like `09J` or `RO-0017`.
      *
-     * @param  list<string>|null  $idents  only these airports
+     * @param  list<string>|null  $idents  only these airports, and no cells: the nearest of a few isn't the nearest
      * @return array{byIcao: array<string, array{0: int, 1: float, 2: float, 3: bool}>, grid: array<string, list<string>>}
      */
     public static function index(?array $idents = null): array
@@ -30,7 +34,9 @@ class AirportMatcher
                 continue;
             }
             $index['byIcao'][$airport->icao] = [(int) $airport->id, (float) $airport->lat, (float) $airport->lon, self::isIcaoShaped($airport->icao)];
-            $index['grid'][self::gridKey(floor($airport->lat), floor($airport->lon))][] = $airport->icao;
+            if ($idents === null) {
+                $index['grid'][self::gridKey(floor($airport->lat), floor($airport->lon))][] = $airport->icao;
+            }
         }
 
         return $index;
@@ -59,7 +65,7 @@ class AirportMatcher
      *
      * @return array{id: int, icao: string}|null
      */
-    public static function resolve(?string $code, string $title, ?float $lat, ?float $lon, array $index, float $titleRadiusNm = 5, float $nearestRadiusNm = 2): ?array
+    public static function resolve(?string $code, string $title, ?float $lat, ?float $lon, array $index): ?array
     {
         $byIcao = $index['byIcao'];
 
@@ -80,7 +86,7 @@ class AirportMatcher
         }
 
         $best = null;
-        $titleRadiusNm = $namesNeighbour ? min($titleRadiusNm, $nearestRadiusNm) : $titleRadiusNm;
+        $titleRadiusNm = $namesNeighbour ? self::NEAREST_RADIUS_NM : self::TITLE_RADIUS_NM;
         foreach (self::icaoTokens(mb_strtoupper($title)) as $token) {
             if (! isset($byIcao[$token])) {
                 continue;
@@ -99,9 +105,9 @@ class AirportMatcher
             for ($dLat = -1; $dLat <= 1; $dLat++) {
                 for ($dLon = -1; $dLon <= 1; $dLon++) {
                     foreach ($index['grid'][self::gridKey($cellLat + $dLat, $cellLon + $dLon)] ?? [] as $icao) {
-                        $tier = $byIcao[$icao][3] ?? self::isIcaoShaped($icao);
+                        $tier = $byIcao[$icao][3];
                         $distance = self::distanceNm($lat, $lon, $byIcao[$icao][1], $byIcao[$icao][2]);
-                        if ($distance <= $nearestRadiusNm && ($nearest[$tier] === null || $distance < $nearest[$tier][1])) {
+                        if ($distance <= self::NEAREST_RADIUS_NM && ($nearest[$tier] === null || $distance < $nearest[$tier][1])) {
                             $nearest[$tier] = [$icao, $distance];
                         }
                     }

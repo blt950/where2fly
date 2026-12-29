@@ -156,14 +156,13 @@ class SceneryProvidersTest extends TestCase
     {
         $link = 'https://shop.test/item/7';
         $theirs = $this->row(['source' => 'flightsim.to', 'source_reference_id' => 7, 'link' => $link]);
-        $manual = $this->row(['link' => $link]);
+        $own = $this->row(['source' => 'shop.test', 'source_reference_id' => 7, 'link' => $link]);
         $otherSimulator = $this->row(['link' => $link], 'XP11');
 
         (new SceneryStore(app('shop')))->sync([$this->item('7')]);
 
         $this->assertSame('flightsim.to', $theirs->refresh()->source);
-        $this->assertSame('shop.test', $manual->refresh()->source);
-        $this->assertSame(1, (int) $manual->payware);
+        $this->assertSame(1, (int) $own->refresh()->payware);
         $this->assertSame('manual', $otherSimulator->refresh()->source);
         $this->assertSame(3, Scenery::count());
     }
@@ -186,29 +185,54 @@ class SceneryProvidersTest extends TestCase
             ->assertJsonPath('data.MSFS2020.0.link', 'https://fsaddoncompare.com/1');
     }
 
-    public function test_the_daily_update_gives_user_suggestions_the_id_in_their_link(): void
+    public function test_an_admins_edit_leaves_a_row_with_its_provider(): void
     {
-        config(['app.fsto_key' => 'secret']);
+        $row = $this->row(['link' => 'https://flightsim.to/addon/55/x', 'source' => 'flightsim.to', 'source_reference_id' => 55], 'MSFS2020');
+
+        $this->actingAs(User::factory()->admin()->create())->post(route('scenery.update', $row), [
+            'icao' => 'EDDM', 'developer' => 'Stored', 'link' => 'https://flightsim.to/addon/55/x', 'payware' => 0, 'published' => 0,
+        ])->assertSessionHasNoErrors();
+
+        $row->refresh();
+        $this->assertSame(['flightsim.to', 55, 0], [$row->source, $row->source_reference_id, (int) $row->published]);
+    }
+
+    public function test_stored_rows_with_the_same_link_are_shown_once(): void
+    {
         $this->shopEnabled = false;
-        Http::fake(['flightsim.to/*' => Http::response(['data' => [], 'meta' => ['total_pages' => 0]])]);
-        $user = User::factory()->create();
-        $suggested = $this->row(['link' => 'https://de.flightsim.to/file/55/old', 'source' => 'user_contribution', 'suggested_by_user_id' => $user->id], 'MSFS2020');
-        $payware = $this->row(['link' => 'https://flightsim.to/addon/56/x', 'payware' => true], 'MSFS2020');
-        $elsewhere = $this->row(['link' => 'https://example.com/addon/57'], 'MSFS2020');
+        $this->row(['link' => 'https://flightsim.to/addon/55/x', 'source' => 'flightsim.to', 'source_reference_id' => 55], 'MSFS2020');
+        $this->row(['link' => 'https://flightsim.to/file/55/old', 'source' => 'fsaddoncompare', 'source_reference_id' => 9001], 'MSFS2020');
+        $this->row(['link' => 'https://flightsim.to/addon/55/x'], 'MSFS2024');
+        $this->row(['link' => 'https://flightsim.to/addon/56/y'], 'MSFS2020');
 
-        $this->artisan('fetch:scenery-updates', ['--recheck' => 0])->assertSuccessful();
+        $this->openAirport()->assertOk()->assertJsonCount(2, 'data.MSFS2020')->assertJsonCount(1, 'data.MSFS2024');
+    }
 
-        $suggested->refresh();
-        $this->assertSame(['flightsim.to', 55, $user->id], [$suggested->source, (int) $suggested->source_reference_id, $suggested->suggested_by_user_id]);
-        $this->assertSame('manual', $payware->refresh()->source);
-        $this->assertSame('manual', $elsewhere->refresh()->source);
+    public function test_the_migration_links_the_rows_already_there(): void
+    {
+        $linked = $this->row(['link' => 'https://de.flightsim.to/file/55/old-2020'], 'MSFS2020');
+        $several = $this->row(['link' => "https://flightsim.to/addon/58\nhttps://flightsim.to/addon/60/x\n", 'source' => 'user_contribution'], 'MSFS2020');
+        $others = [
+            $this->row(['link' => 'https://flightsim.to/addon/56/x', 'payware' => true], 'MSFS2020'),
+            $this->row(['link' => 'https://flightsim.to/addon/57/x', 'payware' => -1], 'MSFS2020'),
+            $this->row(['link' => 'https://flightsim.to/addon/99999999999999999999999/x'], 'MSFS2020'),
+            $this->row(['link' => 'https://example.com/addon/59'], 'MSFS2020'),
+        ];
+
+        (require database_path('migrations/2026_12_29_120000_link_sceneries_to_flightsim.php'))->up();
+
+        $this->assertSame(['flightsim.to', 55], [$linked->refresh()->source, $linked->source_reference_id]);
+        $this->assertSame(['flightsim.to', 58], [$several->refresh()->source, $several->source_reference_id]);
+        foreach ($others as $row) {
+            $this->assertSame('manual', $row->refresh()->source);
+        }
     }
 
     public function test_removing_a_provider_deletes_its_sceneries_and_what_people_linked_to_it(): void
     {
         $this->shopEnabled = false;
         $fetched = $this->row(['source' => 'shop.test', 'source_reference_id' => 7, 'link' => 'https://shop.test/item/7']);
-        $suggested = $this->row(['link' => 'https://shop.test/item/8', 'source' => 'user_contribution', 'suggested_by_user_id' => User::factory()->create()->id]);
+        $suggested = $this->row(['link' => 'https://shop.test/item/8', 'source' => 'shop.test', 'source_reference_id' => 8, 'suggested_by_user_id' => User::factory()->create()->id]);
         $kept = [
             $this->row(['link' => 'https://example.com/x']),
             $this->row(['source' => 'flightsim.to', 'source_reference_id' => 7, 'link' => 'https://flightsim.to/addon/7/x']),

@@ -140,7 +140,6 @@ class SceneryController extends Controller
         $scenery->link = $request->link;
         $scenery->payware = (bool) $request->payware;
         $scenery->published = (bool) $request->published;
-        $scenery->source = 'user_contribution';
         $scenery->suggested_by_user_id = ($request->suggested_by_user_id) ? $request->suggested_by_user_id : Auth::id();
         $scenery->save();
 

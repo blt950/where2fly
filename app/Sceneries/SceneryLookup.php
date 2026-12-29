@@ -30,6 +30,7 @@ class SceneryLookup
 
     private array $seenLinks = [];
 
+    /** @var array<int, array<string, string>> by simulator and developer, the source that offers their paid scenery */
     private array $seenPaywareDevelopers = [];
 
     private function __construct(private Airport $airport) {}
@@ -177,7 +178,7 @@ class SceneryLookup
             $this->seenReferences[$provider->source()][] = $item->reference;
             $this->seenLinks[$scenery->simulator_id][] = SceneryProviders::comparableLink($item->link);
             if ($item->payware) {
-                $this->seenPaywareDevelopers[$scenery->simulator_id][] = mb_strtolower($item->developer);
+                $this->seenPaywareDevelopers[$scenery->simulator_id][mb_strtolower($item->developer)] ??= $provider->source();
             }
         }
     }
@@ -194,6 +195,7 @@ class SceneryLookup
             foreach ($developer->sceneries as $scenery) {
                 if (! $this->isListed($scenery->setRelation('developer', $developer), (int) $scenery->payware === 1)) {
                     $this->show($scenery);
+                    $this->seenLinks[$scenery->simulator_id][] = SceneryProviders::comparableLink($scenery->link);
                 }
             }
         }
@@ -201,13 +203,16 @@ class SceneryLookup
 
     /**
      * Whether it's shown already: the same product, the same link, or paid scenery by a developer whose paid one is.
+     * The last is a guess between sources: within one, the reference tells a developer's products apart.
      */
     private function isListed(Scenery $scenery, bool $payware): bool
     {
+        $offeredBy = $this->seenPaywareDevelopers[$scenery->simulator_id][mb_strtolower($scenery->developer->developer)] ?? null;
+
         // Providers' ids overlap, so a reference only counts within its source
         return in_array((string) $scenery->source_reference_id, $this->seenReferences[$scenery->source] ?? [], true)
             || in_array(SceneryProviders::comparableLink($scenery->link), $this->seenLinks[$scenery->simulator_id] ?? [], true)
-            || ($payware && in_array(mb_strtolower($scenery->developer->developer), $this->seenPaywareDevelopers[$scenery->simulator_id] ?? [], true));
+            || ($payware && $offeredBy !== null && $offeredBy !== $scenery->source);
     }
 
     private function show(Scenery $scenery, ?array $offer = null): void

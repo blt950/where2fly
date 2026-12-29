@@ -53,12 +53,9 @@ class FetchSceneryUpdates extends Command
         $store = new SceneryStore($provider);
         $complete = true;
         $fetched = 0;
-        $linked = 0;
 
         $this->info('> Fetching updates from ' . $provider->source() . '...');
         try {
-            $linked = $store->linkRows();
-
             $airportIndex = null;
             foreach ($provider->updatedSince(max(1, (int) $this->option('days'))) as $page) {
                 $store->sync($page->items, airportIndex: $airportIndex ??= AirportMatcher::index());
@@ -80,7 +77,7 @@ class FetchSceneryUpdates extends Command
         $this->info('> Rechecking stored sceneries...');
         $checked = $this->recheck($provider, $store);
 
-        $this->info("> Done, $fetched fetched, $linked linked: " . collect($store->stats + $checked)->map(fn ($count, $key) => "$key=$count")->implode(', '));
+        $this->info("> Done, $fetched fetched: " . collect($store->stats + ['unresolved' => count($store->unresolved)] + $checked)->map(fn ($count, $key) => "$key=$count")->implode(', '));
 
         return $complete;
     }
@@ -105,10 +102,9 @@ class FetchSceneryUpdates extends Command
             $ids = $rowsByReference[$reference]->pluck('id');
             if ($state === AddonState::Limited) {
                 break;
-            } elseif ($state === AddonState::Gone) {
-                Scenery::whereIn('id', $ids)->delete();
-            } elseif ($state === AddonState::Paid) {
-                $store->removePaid($rowsByReference[$reference]);
+            } elseif (in_array($state, [AddonState::Gone, AddonState::Paid])) {
+                // Scenery bundled with the simulator (-1) doesn't depend on a store
+                Scenery::whereIn('id', $ids)->where('payware', '!=', -1)->delete();
             }
             // An unclear answer counts as checked too, or a few broken ids would block the queue for good
             Scenery::query()->toBase()->whereIn('id', $ids)->update(['source_checked_at' => now()]);

@@ -71,7 +71,8 @@ class SceneryStoreTest extends TestCase
             'link' => 'https://flightsim.to/addon/' . $addonId . '/slug-' . $addonId,
             'payware' => false,
             'published' => true,
-            'source' => 'manual',
+            'source' => 'flightsim.to',
+            'source_reference_id' => $addonId,
         ], $attributes));
     }
 
@@ -123,11 +124,11 @@ class SceneryStoreTest extends TestCase
         $this->assertSame('09J', $this->icaoOf(2004));
     }
 
-    public function test_rows_entered_by_people_are_adopted_and_keep_their_developer_and_suggester(): void
+    public function test_rows_entered_by_people_keep_their_developer_and_suggester(): void
     {
         $user = User::factory()->create();
         $row = $this->existingRow($this->msfs2020, 1946, [
-            'source' => 'user_contribution', 'suggested_by_user_id' => $user->id, 'link' => 'https://de.flightsim.to/file/1946/old-slug',
+            'suggested_by_user_id' => $user->id, 'link' => 'https://de.flightsim.to/file/1946/old-slug',
         ]);
 
         $this->sync($this->bergen(1946, ['simulators' => ['MSFS2020'], 'developer' => 'SomeoneElse']));

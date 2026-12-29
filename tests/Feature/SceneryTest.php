@@ -526,6 +526,18 @@ class SceneryTest extends TestCase
         $this->assertTrue($sceneries->contains(fn ($s) => ! $s['fsac'] && str_contains($s['link'], '/778/')));
     }
 
+    public function test_a_delisted_paid_scenery_stays_when_its_developer_has_another_one_listed(): void
+    {
+        $this->cacheScenery('sim-wings', 1, 4270, 'https://contrail.shop/products/eddm-4270');
+        $this->cacheScenery('sim-wings', 1, 4271, 'https://contrail.shop/products/eddm-4271');
+        $this->fakeFsac([$this->fsacProduct(4270, 'sim-wings')]);
+
+        $sceneries = collect($this->getScenery()->json('data.MSFS2020'));
+
+        $this->assertEquals(2, $sceneries->count());
+        $this->assertTrue($sceneries->contains(fn ($s) => ! $s['fsac'] && str_contains($s['link'], 'eddm-4271')));
+    }
+
     public function test_scenery_endpoint_returns_404_when_nothing_is_cached_and_fsac_is_empty(): void
     {
         $this->fakeFsac([]);

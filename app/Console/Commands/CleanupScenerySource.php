@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Scenery;
 use App\Sceneries\SceneryProviders;
-use App\Sceneries\SceneryStore;
 use Illuminate\Console\Command;
 
 class CleanupScenerySource extends Command
@@ -41,8 +40,6 @@ class CleanupScenerySource extends Command
 
             return Command::FAILURE;
         }
-
-        (new SceneryStore($provider))->linkRows();
 
         // Scenery bundled with the simulator (-1) can't be pulled from a store
         $sceneries = Scenery::where('source', $source)->where('payware', '!=', -1);
