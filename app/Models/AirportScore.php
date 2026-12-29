@@ -153,10 +153,8 @@ class AirportScore extends Model
     {
         [$etaSql, $bindings] = $eta instanceof Carbon ? ['?', [$eta->toDateTimeString()]] : [$eta, []];
 
-        // The ETA sits on the left of each BETWEEN so a per-candidate ETA
-        // expression (forecastEtaSql's ST_DISTANCE_SPHERE arithmetic) is
-        // evaluated once per comparison, not once per bound; the overlap
-        // tolerance is moved onto the window side for the same reason.
+        // The ETA is left of each BETWEEN, and the overlap tolerance on the window's side, so a costly
+        // per-candidate ETA (forecastEtaSql) is evaluated once per comparison, not once per bound
         $query->where(function ($query) use ($etaSql, $bindings, $metarOnlyWeather) {
             // Exact containment for sources with a precise window
             $query->where(function ($query) use ($etaSql, $bindings, $metarOnlyWeather) {
@@ -268,9 +266,8 @@ class AirportScore extends Model
 
         $cacheKey = 'top-airports:' . ($continent ?? 'all') . ':' . ($exclude ?? 'none') . ':' . ($aircraft ?? 'any') . ':' . $limit;
 
-        // The payload is base64-wrapped because the loaded airports embed raw
-        // GEOMETRY binary (coordinates), which the database cache store cannot
-        // put in its text value column
+        // Base64, as the airports carry raw GEOMETRY binary, which the database cache's text
+        // column can't hold
         if ($cached = Cache::get($cacheKey)) {
             return unserialize(base64_decode($cached));
         }

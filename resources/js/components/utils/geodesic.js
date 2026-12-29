@@ -10,9 +10,8 @@ export const arcDegrees = ([lon1, lat1], [lon2, lat2]) => {
         + Math.cos(p1) * Math.cos(p2) * Math.sin((lon2 - lon1) * D2R / 2) ** 2)) * R2D;
 };
 
-// Spherical interpolation between two [lon, lat] points — the line an aircraft actually flies,
-// not the cosmetic Bézier this replaces. Emits CONTINUOUS longitudes: values may run past ±180
-// so a date-line route stays one unbroken line in both globe and mercator.
+// The great circle between two [lon, lat] points. Longitudes are CONTINUOUS, and may run past ±180,
+// so a route over the date line stays one unbroken line.
 export const greatCircle = ([lon1, lat1], [lon2, lat2], segments) => {
     const p1 = lat1 * D2R, l1 = lon1 * D2R, p2 = lat2 * D2R, l2 = lon2 * D2R;
     const d = arcDegrees([lon1, lat1], [lon2, lat2]) * D2R;
@@ -54,9 +53,8 @@ export const greatCircle = ([lon1, lat1], [lon2, lat2], segments) => {
     return points;
 };
 
-// Bounding box of [lon, lat] points that takes the short way round the planet. Pushing raw
-// longitudes into a box, as MapBound and Map.jsx used to, turns a Tokyo-San Francisco pair into
-// a 262°-wide box across the Atlantic and flies the camera the wrong way around the world.
+// Bounding box of [lon, lat] points, the short way round: with raw longitudes, Tokyo-San Francisco
+// is 262° wide across the Atlantic, and the camera flies the wrong way
 export const boundsFromCoordinates = (coordinates) => {
     const lats = coordinates.map(([, lat]) => lat);
     const lons = coordinates.map(([lon]) => lon).sort((a, b) => a - b);

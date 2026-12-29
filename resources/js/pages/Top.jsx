@@ -132,7 +132,6 @@ Top.mapScene = ({ airportMapData, continent }) => ({
     showLists: false,
 });
 
-// Hidden on /top before the shell; /top/{continent} showing it was an oversight in the route check.
 Top.showMapHint = false;
 
 export default Top;

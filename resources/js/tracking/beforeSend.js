@@ -1,6 +1,5 @@
-// Ids in URLs (a list or scenery being edited) never reach analytics: umami calls this before every send,
-// including the shell's client-side page views. It sends full URLs, and the referrer carries the id too.
-// A classic script: the website inlines this file (layouts/tracking.blade.php), as it must run before umami's.
+// umami calls this before every send: it keeps ids and tokens in URLs and referrers out of analytics.
+// A classic script, inlined by layouts/tracking.blade.php, as it must run before umami's.
 (() => {
     let lastView = null;
     const mask = (url) => url?.replace(/\/(lists|scenery)\/\d+\/edit/, '/$1/x/edit')

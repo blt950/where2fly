@@ -8,9 +8,8 @@ const el = (tag, props = {}, children = []) => {
 
 const labelOf = (items, value) => items.find((item) => item.value === value)?.label;
 
-// u-combobox rewrites its own children (selected <data> chips, the <select> it submits), so React
-// must never own them. The element is built once, detached, then inserted, exactly as the Blade
-// markup arrived parsed; React only renders the host. `items` are { value, label } or { divider }.
+// u-combobox rewrites its own children, so React must never own them: the element is built once,
+// detached, then inserted. `items` are { value, label } or { divider }.
 const Combobox = ({
     id, name, items, selected = [], placeholder, taller = false, disabled = false, hidden = false,
     exclusive = [], onChange,

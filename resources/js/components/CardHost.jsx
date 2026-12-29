@@ -20,10 +20,8 @@ const freshCards = (airportId, initialCard) => ({
     tab: initialCard === 'scenery' ? 'scenery' : 'airport',
 });
 
-// Which cards sit beside the selected airport: the airport card always; flights only on a route
-// (a primary airport); scenery on request, or straight away where the scene asks for it. The
-// card bodies are shared; only the wrapper differs: a stack beside the panel on wide screens,
-// tabs (CardTabs) portalled into the drawer's card slot on the compact layout.
+// Which cards sit beside the airport card: flights on a route, scenery on request or `initialCard`.
+// The same cards either way: a stack on wide screens, tabs in the drawer on the compact layout.
 function CardHost({ airportId }) {
 
     const { findAirport, focusAirport, primaryAirport, reverseDirection, highlightedAircrafts, initialCard, setFocusAirport, setShowAirportIdCard } = useContext(MapContext);
@@ -43,9 +41,9 @@ function CardHost({ airportId }) {
 
     // The drawer's tabs count flights and sceneries, the desktop card's button only sceneries, so
     // those load up front; the cards share the same requests
-    const scenery = useScenery(focused?.icao);
+    const { data: scenery } = useScenery(focused?.icao);
     const sceneryTotal = scenery ? sceneryCount(scenery) : null;
-    const flights = useFlights(departure?.id, arrival?.id, highlightedAircrafts, onRoute && compact);
+    const { data: flights } = useFlights(departure?.id, arrival?.id, highlightedAircrafts, onRoute && compact);
     const flightsTotal = flights ? flights.flights?.length ?? 0 : null;
 
     const update = (changes) => setCards((current) => ({ ...current, ...changes }));

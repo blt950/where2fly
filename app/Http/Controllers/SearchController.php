@@ -167,9 +167,8 @@ class SearchController extends Controller
         ! empty($data['sortByWeather']) ? $sortByScores = array_merge($sortByScores, ScoreHelper::weatherTypes()) : null;
         ! empty($data['sortByATC']) ? $sortByScores = array_merge($sortByScores, ScoreHelper::vatsimTypes()) : null;
 
-        // The anchor is whichever side the pilot supplied, the suggestions are the other.
-        // `whitelists` predates the split and only restricted suggestions in practice —
-        // keep mapping it there so bookmarked searches keep their meaning.
+        // The anchor is the side the pilot supplied, the suggestions are the other. `whitelists`
+        // predates the split and restricted suggestions: still mapped there for old bookmarks
         $suggestionSide = $direction == 'departure' ? 'arrival' : 'departure';
         $suggestionWhitelist = $this->getWhitelistedIcaos($data[$suggestionSide . 'Whitelists'] ?? $data['whitelists'] ?? null);
         $anchorWhitelist = $this->getWhitelistedIcaos($data[$direction . 'Whitelists'] ?? null);
@@ -217,15 +216,13 @@ class SearchController extends Controller
          *  Fetch the requested data
          */
 
-        // Score filters describe the suggested airports, not the anchor. With
-        // presence filters (value 1) set, draw a matching target per attempt
-        // and pick an anchor within flying range of it.
+        // Score filters describe the suggestions, not the anchor: with a required score (1), draw
+        // a matching target per attempt and pick an anchor within flying range of it
         $anchorIds = null;
         $scoreTargetIds = null;
         if (! isset($data['icao'])) {
-            // Pool is identical across whitelists and every attempt — fetch the heavy
-            // base query once, then whitelist by whereIn-ing the cheap id list instead
-            // of re-running filterRoutesAndAirlines/has('metar') per whitelist/attempt.
+            // The same for every whitelist and attempt, so the heavy query runs once and the
+            // whitelists only narrow its ids
             $basePoolIds = Airport::airportOpen()->isAirportSize($destinationAirportSize)
                 ->filterRunwayLengths($rwyLengthMin, $rwyLengthMax, $codeletter)->filterRunwayLights($destinationRunwayLights)
                 ->filterAirbases($destinationAirbases)->filterRoutesAndAirlines(null, $filterByAirlines, $filterByAircrafts, $destinationWithRoutesOnly, filterByAircraftIds: $filterByAircraftIds)
@@ -239,9 +236,8 @@ class SearchController extends Controller
             $presenceScores = array_filter($filterByScores, fn ($value) => $value == 1);
 
             if (! empty($presenceScores)) {
-                // Match targets by reason only — ETA windowing happens in the
-                // destination query, once an anchor is drawn. The target is a
-                // stand-in for a suggestion, so it takes the suggestion whitelist
+                // By reason only: the destination query applies the ETA, once an anchor is drawn. The
+                // target stands in for a suggestion, so it takes the suggestion whitelist
                 $scoreTargetIds = Airport::whereIn('airports.id', $basePoolIds)
                     ->returnOnlyWhitelistedIcao($suggestionWhitelist)
                     ->filterByScores($presenceScores)
@@ -259,11 +255,8 @@ class SearchController extends Controller
             $bearingWarning = 'Use the destination region filter instead of flight direction for longer hauls, this avoids false positives, skewed or no results.';
         }
 
-        // Lets find an result with the given criteria. Give it a few attempts before we give up.
-        // With a fixed anchor the destination query is deterministic apart from the
-        // shuffle — an empty result stays empty, so retrying would only re-run the
-        // identical query. Retries only help the random-anchor path, where each
-        // attempt draws a new anchor.
+        // Retries only help a random anchor, as each attempt draws a new one: with a fixed anchor
+        // an empty result stays empty
         $maxAttempts = isset($data['icao']) ? 1 : 20;
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
 
@@ -296,11 +289,8 @@ class SearchController extends Controller
             $eta = $candidatesAreDepartures ? $departureAt : CalculationHelper::forecastEtaSql($primaryAirport, $codeletter, $departureAt);
             $metarOnlyWeather = $candidatesAreDepartures && CalculationHelper::departsSoon($departureAt);
 
-            // Phase 1: fetch the full candidate pool as thin id (+ score_count) rows.
-            // Selecting only the id keeps the grouped/sorted temp table in memory
-            // (airports.* drags the GEOMETRY column in, forcing it to disk), while
-            // the whole pool is still fetched so a refresh can shuffle up a
-            // different subset among equally-scored airports.
+            // Phase 1: the whole pool, so a refresh can shuffle up other equally-scored airports. Ids
+            // only: airports.* has a GEOMETRY column, which forces the sorted temp table to disk.
             $airports = Airport::airportOpen()->notIcao($primaryAirport->icao)->isAirportSize($destinationAirportSize)
                 ->inContinent($destinations)->inCountry($destinations, $primaryAirport->iso_country)->inState($destinations)
                 ->notInContinent($destinationExclusions)->notInCountry($destinationExclusions, $primaryAirport->iso_country)->notInState($destinationExclusions)

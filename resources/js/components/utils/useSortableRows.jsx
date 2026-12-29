@@ -8,9 +8,7 @@ const compare = (a, b) => {
     return String(a).localeCompare(String(b));
 };
 
-// Column sorting in React state; sortable-tablesort reorders DOM nodes, which React then fights.
-// `columns` maps a column key to the value a row sorts by; the first click sorts ascending, as
-// sortable-tablesort does on a table with the `asc` class.
+// `columns` maps a column key to the value a row sorts by; the first click sorts ascending
 export const useSortableRows = (rows, columns, initial = { key: null, ascending: true }) => {
     const [sort, setSort] = useState(initial);
 

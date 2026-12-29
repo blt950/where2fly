@@ -207,15 +207,12 @@ class MapController extends Controller
      */
     public function getScenery(Request $request)
     {
-        // 1. Validate input
         $airportIcao = request()->validate([
             'airportIcao' => ['required', 'exists:airports,icao'],
         ])['airportIcao'];
 
-        // 2. Ask the providers, and add what we have ourselves
         $sceneries = SceneryLookup::at(Airport::where('icao', $airportIcao)->firstOrFail());
 
-        // 3. Return response
         $response = empty($sceneries)
             ? response()->json(['message' => 'Scenery not found'], 404)
             : response()->json(['message' => 'Success', 'data' => $sceneries], 200);

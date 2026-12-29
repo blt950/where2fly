@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 
-// A client-side visit swaps the page silently: announce the new page's title and start reading
-// from the panel, as a page load would. Keyed on the title, which each page's <Head> sets (later
-// than the visit itself), so a filter or a selection that keeps the page says nothing.
+// Announces a client-side visit and moves focus to the panel, as a page load would. Keyed on the
+// title, which <Head> sets after the visit, so a filter or a selection says nothing.
 export const usePageAnnouncement = () => {
     const [announcement, setAnnouncement] = useState('');
 

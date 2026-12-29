@@ -1,6 +1,7 @@
 import { useContext } from 'react';
 import { MapContext } from './context/MapContext';
 import fromNow from './utils/RelativeTime';
+import CardStatus from './ui/CardStatus';
 import FlightMenu from './ui/FlightMenu';
 import { useFlights } from './utils/useFlights';
 import { assetUrl } from './host/host';
@@ -10,7 +11,7 @@ import { assetUrl } from './host/host';
 function FlightsCard({ departureAirportId, arrivalAirportId, airline, onAirlineChange, onClose, inTab = false }) {
 
     const { findAirport, primaryAirport, focusAirport, reverseDirection, highlightedAircrafts } = useContext(MapContext);
-    const data = useFlights(departureAirportId, arrivalAirportId, highlightedAircrafts);
+    const { data, failed, retry } = useFlights(departureAirportId, arrivalAirportId, highlightedAircrafts);
 
     const selected = data?.airlines.find((candidate) => candidate.icao_code === airline);
     const soleAirline = data?.airlines.length === 1 ? data.airlines[0] : null;
@@ -81,7 +82,7 @@ function FlightsCard({ departureAirportId, arrivalAirportId, airline, onAirlineC
                     </table>
                 </>
             ) : (
-                <p className="mb-0"><i className="fa-sharp fa-spinner-third fa-spin"></i>&nbsp;&nbsp;Loading</p>
+                <CardStatus name="flights" failed={failed} onRetry={retry} onClose={inTab ? undefined : onClose} />
             )}
         </div>
     );

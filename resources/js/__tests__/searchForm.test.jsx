@@ -81,6 +81,17 @@ describe('formQuery', () => {
     });
 });
 
+describe('SearchForm labels', () => {
+    it.each([
+        ['departure', 'destination', 'arrival', ['Destination parameters', 'Arrival Temperature', 'Arrival Elevation', 'Arrival Runway Length']],
+        ['arrival', 'origin', 'departure', ['Origin parameters', 'Departure Temperature', 'Departure Elevation', 'Departure Runway Length']],
+    ])('names the airports a filter applies to: the suggested ones, not the %s', (anchor, area, suggestionSide, labels) => {
+        render(<SearchForm {...formProps()} {...{ anchor, area, suggestionSide }} />);
+
+        labels.forEach((label) => expect(screen.getByText(label)).toBeTruthy());
+    });
+});
+
 describe('SearchForm defaults', () => {
     it('starts from the documented defaults without old input', () => {
         render(<SearchForm {...formProps()} />);
@@ -105,7 +116,7 @@ describe('SearchForm defaults', () => {
 
         expect(checked('metcondition_ifr')).toBe(true);
         expect(checked('METAR_WINDY_include')).toBe(true);
-        // With old scores present, a reason missing from them is left unset, as before
+        // With old scores present, a reason missing from them is left unset
         expect(['exclude', 'neutral', 'include'].some((state) => checked(`VATSIM_ATC_${state}`))).toBe(false);
         expect(checked('destinationAirbases_neutral')).toBe(true);
         expect(checked('flightDirection_northeast')).toBe(true);

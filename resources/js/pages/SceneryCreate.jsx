@@ -4,10 +4,9 @@ import FieldError from '../components/form/FieldError';
 import ExistingSceneries from '../components/ui/ExistingSceneries';
 import PageTitle from '../components/ui/PageTitle';
 
-// Contributing a scenery link. `existing` is what the airport in `?icao=` already has (null
-// without a known airport).
 const EMPTY = { icao: '', developer: '', link: '', payware: '', simulators: [] };
 
+// `existing` is what the airport in `?icao=` already has (null without a known airport)
 const SceneryCreate = ({ icao, simulators, existing }) => {
     const form = useForm({ ...EMPTY, icao });
     const { data, setData, errors, processing } = form;
@@ -97,7 +96,6 @@ const SceneryCreate = ({ icao, simulators, existing }) => {
     );
 };
 
-// A form to fill in: the drawer opens fully, and the map stays as the last page left it
 SceneryCreate.keepsMap = true;
 SceneryCreate.drawer = 'full';
 

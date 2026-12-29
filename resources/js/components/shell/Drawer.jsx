@@ -7,11 +7,8 @@ const RAISING_FIELDS = 'input:not([type=checkbox]):not([type=radio]):not([type=r
 const STOP_LABELS = { peek: 'collapsed', half: 'half open', full: 'fully open' };
 const NOTHING = { bottom: 0, left: 0 };
 
-// The panel. `mode` 'panel' (wide screens) is a plain sidebar, the old <main>; 'sheet' is a sheet
-// over the map, moved by a transform between resting heights; 'side' (a phone on its side) docks
-// left at full height. Knows nothing of its content: it reports what of the map it covers through
-// `onCoverChange` ({ bottom, left }) and leaves the rest to the shell. `cards` lies over the content
-// while `cardsOpen`; the content is only invisible then, as a hidden scroll box loses its position.
+// `mode` comes from useLayoutMode; `onCoverChange` reports what of the map it covers ({ bottom, left }).
+// Under open `cards` the content is only invisible, as a hidden scroll box loses its position.
 const Drawer = ({ mode = 'panel', stop, onStopChange, onCoverChange, cards, cardsOpen = false, children }) => {
 
     const sheet = mode === 'sheet';

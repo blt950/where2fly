@@ -18,7 +18,6 @@ const Alerts = ({ notices = [] }) => {
                 <div className="alert alert-warning" role="alert">
                     Your account is awaiting email verification.
 
-                    {/* A plain form post: the verification flow is Blade and redirects back */}
                     <form method="POST" action={verification.action}>
                         <input type="hidden" name="_token" value={csrfToken} />
                         <button className="btn btn-sm btn-primary text-secondary mt-2">

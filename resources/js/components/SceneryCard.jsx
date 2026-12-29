@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
+import CardStatus from './ui/CardStatus';
 import CurrencyDropdown from './ui/CurrencyDropdown';
-import { getHost } from './host/host';
 
 import { readStored, readStoredText, writeStored } from './utils/storage';
 import { useScenery } from './utils/useScenery';
@@ -29,32 +29,25 @@ const AddScenery = ({ icao, className }) => (
     </a>
 );
 
-// efbX can't open the contribution form, so there it's only the message
 const NoScenery = ({ icao }) => (
     <div className="scenery-empty">
         <i className="fa-sharp fa-map" aria-hidden="true"></i>
         <h3>No scenery for {icao} yet</h3>
-        {getHost().name === 'web' && (
-            <>
-                <p>Know of one? Add it and help other pilots.</p>
-                <AddScenery icao={icao} className="btn-success" />
-            </>
-        )}
+        <p>Know of one? Add it and help other pilots.</p>
+        <AddScenery icao={icao} className="btn-success" />
     </div>
 );
 
 function SceneryCard({ airportId, onClose, inTab = false }) {
     const tabsRef = useRef(null);
-    const data = useScenery(airportId);
+    const { data, failed, retry } = useScenery(airportId);
     const [selectedSimulator, setSelectedSimulator] = useState(null);
     const [currency, setCurrency] = useState(readCurrency);
 
-    const currencies = CURRENCIES;
-
-    const formatPrice = (prices, currency) =>
-    `${CURRENCIES.find(({ code }) => code === currency).symbol}${parseFloat(prices[currency]).toFixed(2)}`;
-    const isDiscounted = (item, currency) =>
-    item.onSale && parseFloat(item.oldPrice?.[currency]) > parseFloat(item.cheapestPrice[currency]);
+    const formatPrice = (prices) =>
+        `${CURRENCIES.find(({ code }) => code === currency).symbol}${parseFloat(prices[currency]).toFixed(2)}`;
+    const isDiscounted = (item) =>
+        item.onSale && parseFloat(item.oldPrice?.[currency]) > parseFloat(item.cheapestPrice[currency]);
 
     // Keep the chosen simulator selected between airports.
     useEffect(() => {
@@ -91,9 +84,9 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                                 ))}
                             </u-tablist>
 
-                            <CurrencyDropdown currencies={currencies} currency={currency} setCurrency={setCurrency}/>
+                            <CurrencyDropdown currencies={CURRENCIES} currency={currency} setCurrency={setCurrency}/>
                         </div>
-                    
+
                         {Object.keys(data).map((key) => (
                             <u-tabpanel id={key} key={key}>
                                 {data[key].map((item, index) => (
@@ -108,8 +101,8 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                                             {hasPrice(item) && (
                                                <p className="mb-1" style={{marginTop: '-5px'}}>
                                                     From&nbsp;
-                                                    {isDiscounted(item, currency) && <><s>{formatPrice(item.oldPrice, currency)}</s>&nbsp;</>}
-                                                    {formatPrice(item.cheapestPrice, currency)}
+                                                    {isDiscounted(item) && <><s>{formatPrice(item.oldPrice)}</s>&nbsp;</>}
+                                                    {formatPrice(item.cheapestPrice)}
                                                 </p>
                                             )}
 
@@ -150,18 +143,17 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                             </u-tabpanel>
                         ))}
                     </u-tabs>
-                    
                 )}
 
                 {Object.keys(data).length > 0 && (
                     <div className="d-flex flex-row justify-content-between align-items-end flex-wrap">
                         {Object.values(data).flat().some(hasPrice) && <span className="pb-1">Prices are excl. tax.</span>}
-                        {getHost().name === 'web' && <AddScenery icao={airportId} className="btn-outline-success btn-sm mt-3 ms-auto" />}
+                        <AddScenery icao={airportId} className="btn-outline-success btn-sm mt-3 ms-auto" />
                     </div>
                 )}
             </>
         ) : (
-            <p className="mb-0"><i className="fa-sharp fa-spinner-third fa-spin"></i>&nbsp;&nbsp;Loading</p>
+            <CardStatus name="scenery" failed={failed} onRetry={retry} onClose={inTab ? undefined : onClose} />
         )}
         </div>
     )

@@ -16,7 +16,7 @@ For the full legal text, see the [LICENSE](LICENSE) file or visit
 [https://www.gnu.org/licenses/agpl-3.0.en.html](https://www.gnu.org/licenses/agpl-3.0.en.html).
 
 ## Tech Stack
-**Frontend:** Laravel Blade, React, JS and SCSS\
+**Frontend:** React with Inertia, MapLibre GL and SCSS\
 **Backend:** PHP/Laravel with MySQL
 
 ### MySQL Client
@@ -26,6 +26,7 @@ The container image uses the Oracle MySQL Client (8.4.x) installed from Oracle's
 
 ### Docker
 1. Setup the container by running the `docker-compose.dev.yml` from the root folder, this will bind your local folder to the container.
+   Copy `.env.example` to `.env`, and run `composer install`, `npm ci` and `npm run build`.
 2. Setup the database with `docker exec -it where2fly php artisan migrate`
 3. Create an application key with `docker exec -it where2fly php artisan key:generate`
 4. Setup the cronjob with `* * * * * docker exec --user www-data -i where2fly php artisan schedule:run >/dev/null`
@@ -39,6 +40,7 @@ The container image uses the Oracle MySQL Client (8.4.x) installed from Oracle's
 | `APP_ENV`                  | The environment of the application                       | Yes      |
 | `APP_AIRLABS_KEY`          | The API key for [Airlabs](https://airlabs.co/) API       | Yes      |
 | `APP_FSADDONCOMPARE_KEY`   | The API key for [FSAddonCompare](https://fsaddoncompare.com/) API | Yes      |
+| `APP_FSTO_KEY`             | The API key for [flightsim.to](https://flightsim.to/)    | No       |
 | `APP_DEBUG`                | Enable debug mode                                        | No       |
 | `APP_GITHUB_KEY`           | Key to fetch feedback page                               | No       |
 | `DEBUGBAR_ENABLED`         | Enable the debugbar                                      | No       |
@@ -118,9 +120,12 @@ This project uses the following data sources:
 
 - Airports & Runways: https://ourairports.com/
 - Air Traffic: https://airlabs.co/
+- VATSIM network: https://vatsim.net/
+- Map: https://carto.com/ and https://www.openstreetmap.org/
+- Terrain and precipitation: https://github.com/tilezen/joerd and https://www.rainviewer.com/
 - Flags: https://flagicons.lipis.dev/
 - METAR/TAF: https://aviationweather.gov/data/api/
-- Sceneries: https://fsaddoncompare.com/
+- Sceneries: https://fsaddoncompare.com/ and https://flightsim.to/
 
 ## API
 Read more about the [API here](API.md).

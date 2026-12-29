@@ -1,4 +1,4 @@
-// The title block of layouts/title.blade.php; `children` holds the page's actions below it.
+// `children` holds the page's actions, below the title.
 const PageTitle = ({ title, subtitle, children }) => (
     <div className="title page-title">
         <h1>{title}</h1>
