@@ -41,6 +41,10 @@ createServer(async (request, response) => {
 
     if (pathname === '/') { return html(response, 'dev/shell.html'); }
     if (pathname === `/${folder}/main.html`) { return html(response, 'main.html'); }
+    if (pathname === `/${folder}/img/logo.png`) {
+        response.writeHead(200, { 'Content-Type': 'image/png' });
+        return response.end(await readFile(resolve(root, 'img/logo.png')));
+    }
     if (pathname === `/${folder}/json/config.json`) { return json(response, { appfolder: name, appID: 'DEV', initSrc: 'main.html' }); }
     if (pathname === '/efbx/settings/get') { return json(response, { root: { loggedInUserID: 42 } }); }
     if (pathname === '/efbx/private-store' && request.method === 'POST') {

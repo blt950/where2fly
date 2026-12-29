@@ -21,10 +21,66 @@
                 justify-content: center;
                 padding: 1rem;
                 box-sizing: border-box;
-                background: #161925;
+                background: radial-gradient(circle at 50% 40%, #2a3047, #161925 65%);
                 color: #fff;
-                font: 16px/1.5 sans-serif;
+                font: 16px/1.5 Roboto, system-ui, sans-serif;
                 text-align: center;
+            }
+
+            /* The app's own styles load while this still shows, so nothing here is left to the defaults */
+            .w2f-splash p {
+                margin: 1.75rem 0 1rem;
+            }
+
+            /* Only for screen readers until there is an error to show */
+            .w2f-splash.w2f-loading p {
+                position: absolute;
+                clip-path: inset(50%);
+            }
+
+            .w2f-spinner {
+                position: relative;
+                box-sizing: border-box;
+                width: 140px;
+                height: 140px;
+                padding: 14px;
+            }
+
+            .w2f-spinner img {
+                display: block;
+                width: 112px;
+                height: 112px;
+                border-radius: 50%;
+            }
+
+            .w2f-spinner::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                border-radius: 50%;
+                background: conic-gradient(transparent 25%, #ddb81c);
+                -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+                mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+                animation: w2f-spin 1.4s linear infinite;
+            }
+
+            .w2f-splash:not(.w2f-loading) .w2f-spinner::after {
+                display: none;
+            }
+
+            @keyframes w2f-spin {
+                to { transform: rotate(1turn); }
+            }
+
+            @keyframes w2f-pulse {
+                50% { opacity: .3; }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .w2f-spinner::after {
+                    background: #ddb81c;
+                    animation: w2f-pulse 2s ease-in-out infinite;
+                }
             }
 
             .w2f-splash button {
@@ -48,8 +104,9 @@
     </head>
 
     <body>
-        <div class="w2f-splash">
-            <p id="w2f-status" role="status">Loading Where2Fly…</p>
+        <div class="w2f-splash w2f-loading">
+            <div class="w2f-spinner"><img src="img/logo.png" alt=""></div>
+            <p id="w2f-status" role="status">Loading Where2Fly</p>
             <button type="button" id="w2f-retry" hidden>Try again</button>
             <small id="w2f-detail"></small>
         </div>
@@ -73,6 +130,7 @@
                     document.getElementById('w2f-status').textContent = message;
                     document.getElementById('w2f-detail').textContent = `${site.replace(/^https?:\/\//, '')}: ${detail}`;
                     retry.hidden = false;
+                    document.querySelector('.w2f-splash').classList.remove('w2f-loading');
                 };
 
                 const timer = setTimeout(() => show(
