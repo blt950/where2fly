@@ -68,7 +68,7 @@ class AppServiceProvider extends ServiceProvider
         // The whole API shares one allowance, except the map's cards: an airport click asks two or three
         RateLimiter::for('api', $byUser(50));
         RateLimiter::for('map-cards', $byUser(120));
-        // Each one asks FSAddonCompare
+        // Each one asks the scenery providers
         RateLimiter::for('map-scenery', $byUser(40));
 
         // A random-anchor search can run up to 20 full searches, so it gets a tighter per-IP cap than the global 50/min

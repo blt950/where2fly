@@ -27,6 +27,9 @@ Schedule::command('calc:flights')->daily()->sentryMonitor();
 // Fetch Github Issues cache
 Schedule::command('fetch:github')->everyTenMinutes()->sentryMonitor();
 
+// Fetch new and updated sceneries from the providers with a catalogue
+Schedule::command('fetch:scenery-updates')->dailyAt('03:15')->sentryMonitor();
+
 // Cleanup sceneries without attached simulators
 Schedule::command('cleanup:sceneries')->daily()->sentryMonitor();
 

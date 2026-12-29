@@ -55,7 +55,7 @@ class SceneryController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'icao' => 'required|max:4|min:4|exists:airports,icao',
+            'icao' => 'required|max:10|exists:airports,icao',
             'developer' => 'required|string',
             'link' => 'required|url',
             'payware' => 'required|boolean',
@@ -123,7 +123,7 @@ class SceneryController extends Controller
         $this->authorize('update', $scenery);
 
         $request->validate([
-            'icao' => 'required|max:4|min:4|exists:airports,icao',
+            'icao' => 'required|max:10|exists:airports,icao',
             'developer' => 'required|string',
             'link' => 'required|url',
             'payware' => 'required|boolean',
@@ -140,7 +140,6 @@ class SceneryController extends Controller
         $scenery->link = $request->link;
         $scenery->payware = (bool) $request->payware;
         $scenery->published = (bool) $request->published;
-        $scenery->source = 'user_contribution';
         $scenery->suggested_by_user_id = ($request->suggested_by_user_id) ? $request->suggested_by_user_id : Auth::id();
         $scenery->save();
 
