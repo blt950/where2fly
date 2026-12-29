@@ -2,7 +2,7 @@
     <div class="text-start">
         <p>I'm <a href="https://blt950.com" target="_blank">Blt950</a>, and Where2Fly is my hobby project.</p>
         <p>"Where are we flying today?" My friends and I asked that nearly every time we were about to fly. That sparked the idea for a website that answers exactly that, and gave it its address: where2fly.today.</p>
-        <p>Tell it where you want to start or land, what you fly and how long you have, and it suggests airports worth the trip. Maybe there's a strong crosswind, low visibility, a thunderstorm, or VATSIM coverage. It even checks the forecast for when you land. You can also search for a calm evening flight, or follow the routes real airlines are flying.</p>
+        <p>Tell it where you want to start or land, what you fly and how long you have, and it suggests airports worth the trip. Maybe there's a strong crosswind, low visibility, a thunderstorm, or VATSIM coverage. It even checks the forecast for when you land. You can also search for routes done by airlines.</p>
         <p>The first beta launched in October 2022, and it has kept growing since, thanks to ideas and feedback from the community. It's free to use and funded by donations, so if you enjoy it, you can <a href="https://ko-fi.com/X7X21V3MEX" target="_blank">buy me a coffee on Ko-fi</a>.</p>
 
         <ul class="about-facts">
