@@ -40,7 +40,7 @@ The container image uses the Oracle MySQL Client (8.4.x) installed from Oracle's
 | `APP_ENV`                  | The environment of the application                       | Yes      |
 | `APP_AIRLABS_KEY`          | The API key for [Airlabs](https://airlabs.co/) API       | Yes      |
 | `APP_FSADDONCOMPARE_KEY`   | The API key for [FSAddonCompare](https://fsaddoncompare.com/) API | Yes      |
-| `APP_FSTO_KEY`             | The API key for [flightsim.to](https://flightsim.to/), without it their sceneries aren't fetched | No       |
+| `APP_FSTO_KEY`             | The API key for [flightsim.to](https://flightsim.to/)    | No       |
 | `APP_DEBUG`                | Enable debug mode                                        | No       |
 | `APP_GITHUB_KEY`           | Key to fetch feedback page                               | No       |
 | `DEBUGBAR_ENABLED`         | Enable the debugbar                                      | No       |
