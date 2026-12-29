@@ -46,8 +46,6 @@ class FetchSceneries extends Command
     // flightsim.to keeps some live addons off its map, so those are re-probed at most this often
     private const RECHECK_DAYS = 30;
 
-    private const USER_AGENT = 'Where2Fly scenery sync';
-
     private array $stats = ['probed_live' => 0, 'probed_deleted' => 0, 'probed_unknown' => 0];
 
     /**
@@ -108,7 +106,7 @@ class FetchSceneries extends Command
 
         foreach (self::CATEGORIES as $category) {
             try {
-                $response = Http::withUserAgent(self::USER_AGENT)->timeout(60)->retry(2, 5000, throw: false)
+                $response = Http::timeout(60)->retry(2, 5000, throw: false)
                     ->get(self::FEED_URL, ['category' => $category]);
             } catch (ConnectionException) {
                 $response = null;
@@ -172,7 +170,7 @@ class FetchSceneries extends Command
 
             try {
                 // Without a slug flightsim.to serves its 200 app shell for any id; with one (any one) a deleted addon 404s
-                $status = Http::withUserAgent(self::USER_AGENT)->timeout(10)->get(self::ADDON_URL . $addonId . '/addon')->status();
+                $status = Http::timeout(10)->get(self::ADDON_URL . $addonId . '/addon')->status();
             } catch (ConnectionException) {
                 $status = 0;
             }
