@@ -80,7 +80,7 @@ const MsfsImport = ({ airports, onChange }) => {
     const expander = useRef(null);
     const toggle = useRef(null);
     const summary = useRef(null);
-    // The picked file, kept to read it again when the Asobo and Microsoft box changes
+    // The file behind the result on screen, kept to read it again when the Asobo and Microsoft box changes
     const file = useRef(null);
     // What the import put in the field, so reading again (or Undo) takes exactly that back out
     const imported = useRef([]);
@@ -97,21 +97,24 @@ const MsfsImport = ({ airports, onChange }) => {
     const listed = new Set(codesOf(airports));
     const withoutImported = () => codesOf(airports).filter((code) => !imported.current.includes(code));
 
-    const read = async (includeNative) => {
-        const body = new FormData();
-        body.append('content_xml', file.current);
-        body.append('include_native', includeNative ? '1' : '0');
-
+    const read = async (source, includeNative) => {
         setLoading(true);
         setError(null);
 
         try {
+            // A copy in memory: browsers refuse to upload a file that changed on disk since it was picked
+            const copy = new File([await source.arrayBuffer()], source.name, { type: source.type });
+            const body = new FormData();
+            body.append('content_xml', copy);
+            body.append('include_native', includeNative ? '1' : '0');
+
             const response = await postForm(route('list.import.msfs'), body);
             const json = await response.json().catch(() => null);
 
             if (!response.ok || !json) {
-                // Only a refused file (422) comes with a message written for the user
+                // Only a refused file (422) comes with a message written for the user. A 413 is PHP's own limit.
                 setError({
+                    413: 'That file is too large to be a Content.xml. Check that you chose the right one.',
                     422: json?.message,
                     429: 'That was a lot of imports. Wait a minute, then try again.',
                 }[response.status] ?? 'Something went wrong while reading the file. Please try again.');
@@ -119,6 +122,7 @@ const MsfsImport = ({ airports, onChange }) => {
                 return;
             }
 
+            file.current = copy;
             const kept = withoutImported();
             imported.current = (json.suggestion ? json.suggestion.split('\n') : []).filter((code) => !kept.includes(code));
             onChange([...kept, ...imported.current].join('\n'));
@@ -140,8 +144,7 @@ const MsfsImport = ({ airports, onChange }) => {
         event.target.value = '';
 
         if (picked) {
-            file.current = picked;
-            read(result?.include_native ?? false);
+            read(picked, result?.include_native ?? false);
         }
     };
 
@@ -178,6 +181,7 @@ const MsfsImport = ({ airports, onChange }) => {
         <details className="list-import" ref={expander}>
             <summary ref={toggle}>
                 <i className="fa-sharp fa-file-import" aria-hidden="true"></i> Import from MSFS 2024
+                <span className="badge bg-primary text-black">New!</span>
                 <i className="fa-sharp fa-chevron-down" aria-hidden="true"></i>
             </summary>
             <input type="file" hidden aria-label="Content.xml" accept=".xml,text/xml,application/xml" ref={fileInput} onChange={pick} />
@@ -219,7 +223,7 @@ const MsfsImport = ({ airports, onChange }) => {
                                     <legend>Add more airports</legend>
                                     {nativeCount > 0 && (
                                         <Choice id="include_native" title="Asobo and Microsoft airports" detail={`${plural(nativeCount, 'airport')} in your file`}
-                                            aria-disabled={loading} checked={result.include_native} onChange={(e) => { if (!loading) { read(e.target.checked); } }} />
+                                            aria-disabled={loading} checked={result.include_native} onChange={(e) => { if (!loading) { read(file.current, e.target.checked); } }} />
                                     )}
                                     {guesses.map(([icao, packages]) => (
                                         <Choice key={icao} id={`guess-${icao}`} title={icao} detail={`Guessed from ${packages.join(', ')}`}

@@ -105,6 +105,21 @@ class SceneryPackageClassifierTest extends TestCase
         ], $result['needs_review']);
     }
 
+    public function test_every_airport_code_in_a_name_is_offered(): void
+    {
+        $result = $this->classify([['communityfs20-dev-lima-spjc']], known: ['LIMA', 'SPJC']);
+
+        $this->assertSame('', $result['suggestion']);
+        $this->assertSame(['LIMA', 'SPJC'], array_column($result['needs_review'], 'suggested_icao'));
+    }
+
+    public function test_an_airport_named_twice_is_offered_once(): void
+    {
+        $result = $this->classify([['communityfs20-zudc-zudcsat']]);
+
+        $this->assertSame(['ZUDC'], array_column($result['needs_review'], 'suggested_icao'));
+    }
+
     public function test_native_packages_are_never_guessed_or_listed_for_review(): void
     {
         $result = $this->classify([['fs24-asobo-kase-services'], ['fs20-microsoft-airport-voloport']]);

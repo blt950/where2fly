@@ -106,11 +106,12 @@ class SceneryPackageClassifier
                 continue;
             }
 
-            $hits = array_values(array_filter($tokens, fn ($token) => isset($known[$token])));
-            if ($hits !== []) {
-                // A guess is never trusted into the suggestion; the user confirms it
-                $guessed[] = ['package' => $name, 'suggested_icao' => $known[$hits[0]], 'reason' => 'icao_guessed_from_name', 'category' => $category];
-            } else {
+            // Guesses are never trusted into the suggestion. All are offered, as a city can be a code too ("lima-spjc")
+            $hits = array_unique(array_filter(array_map(fn ($token) => $known[$token] ?? null, $tokens)));
+            foreach ($hits as $icao) {
+                $guessed[] = ['package' => $name, 'suggested_icao' => $icao, 'reason' => 'icao_guessed_from_name', 'category' => $category];
+            }
+            if ($hits === []) {
                 $unresolved[] = ['package' => $name, 'suggested_icao' => null, 'reason' => 'no_icao_found', 'category' => $category];
             }
         }

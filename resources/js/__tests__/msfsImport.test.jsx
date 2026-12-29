@@ -46,9 +46,8 @@ const Harness = ({ initial = '' }) => {
     );
 };
 
-const chooseFile = () => fireEvent.change(screen.getByLabelText('Content.xml'), {
-    target: { files: [new File(['<Packages/>'], 'Content.xml', { type: 'text/xml' })] },
-});
+const contentXml = (contents = '<Packages/>') => new File([contents], 'Content.xml', { type: 'text/xml' });
+const chooseFile = (file = contentXml()) => fireEvent.change(screen.getByLabelText('Content.xml'), { target: { files: [file] } });
 const toggle = () => screen.getByText('Import from MSFS 2024');
 const expander = () => toggle().closest('details');
 const openSteps = () => fireEvent.click(toggle());
@@ -127,6 +126,48 @@ describe('MsfsImport', () => {
         expect(box.checked).toBe(true);
         fireEvent.click(box);
         await waitFor(() => expect(list()).toBe('ENBR\nEGKK\nENGM'));
+    });
+
+    it('keeps the file behind the result when another one is refused', async () => {
+        fetch.mockReturnValueOnce(respond(200, result()))
+            .mockReturnValueOnce(respond(422, { message: 'This is not an MSFS 2024 Content.xml.', reason: 'unexpected_root' }))
+            .mockReturnValueOnce(respond(200, WITH_NATIVE));
+        render(<Harness />);
+        chooseFile(contentXml('<Packages>good</Packages>'));
+        await screen.findByRole('status');
+
+        chooseFile(contentXml('<Priorities/>'));
+        await screen.findByText(/This is not an MSFS 2024 Content.xml/);
+        fireEvent.click(screen.getByLabelText(/173 airports in your file/));
+
+        await waitFor(() => expect(list()).toBe('EGKK\nENGM\nKJFK'));
+        expect(await fetch.mock.calls[2][1].body.get('content_xml').text()).toBe('<Packages>good</Packages>');
+        expect(screen.queryByText(/This is not an MSFS 2024 Content.xml/)).toBeNull();
+    });
+
+    it('reads again from memory, as the file on disk may have changed since', async () => {
+        fetch.mockReturnValueOnce(respond(200, result())).mockReturnValueOnce(respond(200, WITH_NATIVE));
+        render(<Harness />);
+        const picked = contentXml('<Packages>good</Packages>');
+        chooseFile(picked);
+        const box = await screen.findByLabelText(/173 airports in your file/);
+
+        // What a browser does with a file modified after it was picked
+        picked.arrayBuffer = () => Promise.reject(new DOMException('changed', 'NotReadableError'));
+        fireEvent.click(box);
+
+        await waitFor(() => expect(list()).toBe('EGKK\nENGM\nKJFK'));
+        const sent = fetch.mock.calls[1][1].body.get('content_xml');
+        expect(sent).not.toBe(picked);
+        expect(await sent.text()).toBe('<Packages>good</Packages>');
+    });
+
+    it('says a file is too large when PHP refuses it before the app does', async () => {
+        fetch.mockReturnValue(respond(413, { message: 'The POST data is too large.' }));
+        render(<Harness />);
+        chooseFile();
+
+        expect(await screen.findByText(/That file is too large to be a Content.xml/)).toBeTruthy();
     });
 
     it('undoes the import, leaving what was typed', async () => {

@@ -4,7 +4,8 @@
 // reverse-engineered from one real file, so they live here to be changed without touching code.
 return [
 
-    'max_upload_kb' => 5120,
+    // No higher than upload_max_filesize and post_max_size in container/configs/php.ini
+    'max_upload_kb' => 2048,
 
     // Exact package name (lowercase) => ICAO, for names with no usable token
     'package_overrides' => [

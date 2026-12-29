@@ -165,6 +165,15 @@ class MsfsImportTest extends TestCase
             ->assertStatus(422)->assertJson(['reason' => 'too_large']);
     }
 
+    public function test_the_size_limit_is_one_production_php_accepts(): void
+    {
+        $ini = parse_ini_string(file_get_contents(base_path('container/configs/php.ini')), false, INI_SCANNER_RAW);
+
+        foreach (['upload_max_filesize', 'post_max_size'] as $setting) {
+            $this->assertLessThanOrEqual(ini_parse_quantity($ini[$setting]), config('msfs_scenery.max_upload_kb') * 1024, $setting);
+        }
+    }
+
     public function test_a_missing_file_is_refused(): void
     {
         $this->actingAs(User::factory()->create())->post(route('list.import.msfs'), [], ['Accept' => 'application/json'])
