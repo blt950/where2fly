@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { postForm, reportError } from '../utils/http';
+import { trackInteraction } from '../utils/metrics';
 import FieldError from './FieldError';
 
 const FOLDERS = [
@@ -144,6 +145,7 @@ const MsfsImport = ({ airports, onChange }) => {
         event.target.value = '';
 
         if (picked) {
+            trackInteraction('Uploading scenery');
             read(picked, result?.include_native ?? false);
         }
     };

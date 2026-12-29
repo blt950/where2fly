@@ -170,6 +170,18 @@ describe('MsfsImport', () => {
         expect(await screen.findByText(/That file is too large to be a Content.xml/)).toBeTruthy();
     });
 
+    it('tracks each picked file, but not reading it again for the checkbox', async () => {
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
+        fetch.mockReturnValueOnce(respond(200, result())).mockReturnValueOnce(respond(200, WITH_NATIVE));
+        render(<Harness />);
+        chooseFile();
+        fireEvent.click(await screen.findByLabelText(/173 airports in your file/));
+        await waitFor(() => expect(list()).toBe('EGKK\nENGM\nKJFK'));
+
+        expect(track.mock.calls).toEqual([['Interactions', { interaction: 'Uploading scenery' }]]);
+    });
+
     it('undoes the import, leaving what was typed', async () => {
         fetch.mockReturnValue(respond(200, result()));
         render(<Harness initial="ENBR" />);
