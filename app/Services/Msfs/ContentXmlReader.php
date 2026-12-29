@@ -16,7 +16,7 @@ class ContentXmlReader
     public function read(string $path, int $maxBytes): array
     {
         if (filesize($path) > $maxBytes) {
-            throw new ContentXmlException('The file is too large to be a Content.xml.', 'too_large');
+            throw new ContentXmlException('That file is too large to be a Content.xml. Check that you chose the right one.', 'too_large');
         }
 
         $previous = libxml_use_internal_errors(true);
@@ -34,7 +34,7 @@ class ContentXmlReader
 
             while ($reader->read()) {
                 if ($reader->nodeType === XMLReader::DOC_TYPE) {
-                    throw new ContentXmlException('The file contains a DOCTYPE, which a Content.xml never has.', 'invalid_xml');
+                    throw $this->invalid();
                 }
 
                 if ($reader->nodeType !== XMLReader::ELEMENT) {
@@ -43,10 +43,7 @@ class ContentXmlReader
 
                 if ($reader->depth === 0) {
                     if ($reader->name !== 'Packages') {
-                        throw new ContentXmlException(
-                            'This is not an MSFS 2024 Content.xml: it starts with <' . mb_substr($reader->name, 0, 40) . '> instead of <Packages>. Files from MSFS 2020 are not supported.',
-                            'unexpected_root'
-                        );
+                        throw new ContentXmlException('That is not a Content.xml from MSFS 2024. Files from MSFS 2020 do not work here.', 'unexpected_root');
                     }
                     $rootSeen = true;
                 } elseif ($reader->depth === 1 && $reader->name === 'Package') {
@@ -65,7 +62,7 @@ class ContentXmlReader
             }
 
             if ($packages === []) {
-                throw new ContentXmlException('The file lists no packages.', 'empty');
+                throw new ContentXmlException('That Content.xml is empty. Start MSFS 2024 once, then choose the file again.', 'empty');
             }
 
             return $packages;
@@ -78,6 +75,6 @@ class ContentXmlReader
 
     private function invalid(): ContentXmlException
     {
-        return new ContentXmlException('The file could not be read as XML. Upload the Content.xml that MSFS 2024 writes.', 'invalid_xml');
+        return new ContentXmlException('We could not read that file. Choose the Content.xml from your MSFS 2024 folder.', 'invalid_xml');
     }
 }

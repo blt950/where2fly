@@ -26,7 +26,7 @@ class ImportContentXmlRequest extends FormRequest
     {
         return [
             'content_xml.required' => 'Choose your Content.xml file first.',
-            'content_xml.max' => 'The file is too large to be a Content.xml.',
+            'content_xml.max' => 'That file is too large to be a Content.xml. Check that you chose the right one.',
         ];
     }
 
