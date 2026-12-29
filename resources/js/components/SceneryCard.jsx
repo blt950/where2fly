@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import CardStatus from './ui/CardStatus';
 import CurrencyDropdown from './ui/CurrencyDropdown';
-import { getHost } from './host/host';
 
 import { readStored, readStoredText, writeStored } from './utils/storage';
 import { useScenery } from './utils/useScenery';
@@ -30,17 +29,12 @@ const AddScenery = ({ icao, className }) => (
     </a>
 );
 
-// efbX can't open the contribution form, so there it's only the message
 const NoScenery = ({ icao }) => (
     <div className="scenery-empty">
         <i className="fa-sharp fa-map" aria-hidden="true"></i>
         <h3>No scenery for {icao} yet</h3>
-        {getHost().name === 'web' && (
-            <>
-                <p>Know of one? Add it and help other pilots.</p>
-                <AddScenery icao={icao} className="btn-success" />
-            </>
-        )}
+        <p>Know of one? Add it and help other pilots.</p>
+        <AddScenery icao={icao} className="btn-success" />
     </div>
 );
 
@@ -154,7 +148,7 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                 {Object.keys(data).length > 0 && (
                     <div className="d-flex flex-row justify-content-between align-items-end flex-wrap">
                         {Object.values(data).flat().some(hasPrice) && <span className="pb-1">Prices are excl. tax.</span>}
-                        {getHost().name === 'web' && <AddScenery icao={airportId} className="btn-outline-success btn-sm mt-3 ms-auto" />}
+                        <AddScenery icao={airportId} className="btn-outline-success btn-sm mt-3 ms-auto" />
                     </div>
                 )}
             </>

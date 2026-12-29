@@ -519,22 +519,7 @@ describe('links to other flight tools', () => {
 
     afterEach(() => setHost({}));
 
-    it('shows them on the website', async () => {
-        renderCard(baseMapContext);
-        await screen.findByText('Oslo Gardermoen');
-
-        expect(names()).toEqual(['Windy', 'Navigraph', 'SimBrief']);
-    });
-
-    it('leaves them out in efbX', async () => {
-        setHost({ name: 'efbx' });
-        renderCard(baseMapContext);
-        await screen.findByText('Oslo Gardermoen');
-
-        expect(names()).toEqual([]);
-    });
-
-    it.each([['web', true], ['efbx', false]])('offers adding scenery and SimBrief per flight on the website only (%s)', async (name, shown) => {
+    it.each(['web', 'efbx'])('shows them on every host (%s)', async (name) => {
         setHost({ name });
         const bodies = { 'api.airport.show': { ...airportFixture, airlines: [SAS] }, 'api.airport.flights': flightsFixture, 'api.airport.scenery': sceneryFixture };
         fetch.mockImplementation((url) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data: bodies[url] }) }));
@@ -543,21 +528,10 @@ describe('links to other flight tools', () => {
         fireEvent.click(await screen.findByAltText('See all Scandinavian flights'));
         await screen.findByText('SAS1');
 
-        expect(screen.queryByText('Add missing scenery') !== null).toBe(shown);
-        expect(screen.queryAllByText('Simbrief').length > 0).toBe(shown);
+        expect(names()).toEqual(['Windy', 'Navigraph', 'SimBrief']);
+        expect(screen.getByText('Add missing scenery')).toBeTruthy();
+        expect(screen.queryAllByText('Simbrief').length).toBeGreaterThan(0);
         expect(screen.queryAllByText('Flightradar24').length).toBeGreaterThan(0);
-    });
-
-    it('only says there is no scenery in efbX, which cannot open the form', async () => {
-        setHost({ name: 'efbx' });
-        fetch.mockImplementation((url) => Promise.resolve(url === 'api.airport.scenery'
-            ? { ok: false, status: 404, json: () => Promise.resolve({}) }
-            : { ok: true, status: 200, json: () => Promise.resolve({ data: airportFixture }) }));
-        renderCard({ ...baseMapContext, initialCard: 'scenery' });
-
-        await screen.findByText('No scenery for ENGM yet');
-        expect(screen.queryByText('Add missing scenery')).toBeNull();
-        expect(screen.queryByText(/Know of one/)).toBeNull();
     });
 
     it.each([[10, true], [0, false]])('shows the tax note only beside a price (%s EUR)', async (EUR, shown) => {
