@@ -2,7 +2,7 @@
     <div class="text-start">
 
         <h2 class="mb-0">v3.3.0</h2>
-        <span class="badge ps-0 pb-2">2026-12-xx</span>
+        <span class="badge ps-0 pb-2">2026-12-30</span>
         <ul>
             <li>Added new design for phones and tablets, now with the map and all the features from the desktop version</li>
             <li>Added a faster and smoother page renderer. Content now load dynamically and map stays in place.</li>
@@ -14,6 +14,7 @@
             <li>Fixed low visibility and runway visual range (RVR) being missed in some weather reports</li>
             <li>Fixed an issue which didn't display crosswind on some runways</li>
             <li>Fixed discounted and paid scenery didn't show old and new price</li>
+            <li>Moved real route option to a more visible position</li>
             <li>Where2Fly <a href="https://efbx.io" target="_blank">efbX app</a> is now available with full functionality</li>
         </ul>
 
