@@ -26,6 +26,7 @@ vi.mock('@inertiajs/react', () => ({
     },
 }));
 
+const { setHost } = await import('../components/host/host');
 const { default: Admin } = await import('../pages/Admin');
 const { default: ListForm } = await import('../pages/ListForm');
 const { default: PasswordReset } = await import('../pages/PasswordReset');
@@ -127,6 +128,15 @@ describe('ListForm', () => {
 
         expect(window.confirm).toHaveBeenCalled();
         expect(allowed).toBe(false);
+    });
+
+    it.each([['web', 1], ['efbx', 0]])('offers the MSFS import on the website only (%s)', (name, shown) => {
+        setHost({ name });
+        render(<ListForm list={null} simulators={simulators} canMakePublic={false} old={{}} />);
+
+        expect(screen.queryAllByText('Import from MSFS 2024')).toHaveLength(shown);
+        expect(screen.queryAllByLabelText('Content.xml')).toHaveLength(shown);
+        setHost({});
     });
 });
 

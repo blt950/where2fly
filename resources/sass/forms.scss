@@ -235,3 +235,168 @@ u-datalist {
         background: $secondary;     
     }
 }
+
+/*
+* The MSFS import under the list form's Airports field
+*/
+
+.list-import{
+    margin-top: 0.5rem;
+    background: $dark;
+    color: $bluewhite;
+
+    > summary{
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        list-style: none;
+
+        &::-webkit-details-marker{
+            display: none;
+        }
+
+        .fa-chevron-down{
+            margin-left: auto;
+            transition: transform 0.2s ease;
+
+            @media (prefers-reduced-motion: reduce){
+                transition: none;
+            }
+        }
+    }
+
+    &[open] > summary .fa-chevron-down{
+        transform: rotate(180deg);
+    }
+
+    summary{
+        cursor: pointer;
+
+        &:hover{
+            color: $primary;
+        }
+    }
+
+    summary, .btn, .form-check-input{
+        &:focus-visible{
+            outline: 2px solid $primary;
+            outline-offset: 2px;
+        }
+    }
+
+    > summary:focus-visible{
+        outline-offset: -2px;
+    }
+
+    // The usual border is the fill's own color, too faint to see on this dark panel
+    .form-check-input:not(:checked){
+        border-color: rgba($offwhite, 0.5);
+    }
+
+    [aria-disabled=true]{
+        opacity: 0.65;
+        cursor: default;
+    }
+
+    [role=alert]:empty{
+        display: none;
+    }
+
+    .btn-link{
+        padding: 0;
+        color: $bluewhite;
+        font: inherit;
+        vertical-align: baseline;
+    }
+
+    p{
+        margin-bottom: 0;
+    }
+
+    &-panel{
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 0.5rem 1rem 1rem;
+        overflow-wrap: anywhere;
+
+        ol{
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 0;
+            padding-left: 1.25rem;
+
+            .btn-outline-primary{
+                margin-top: 0.5rem;
+            }
+        }
+
+        legend{
+            float: none;
+            margin-bottom: 0;
+            font-size: inherit;
+            font-weight: 700;
+        }
+
+        .form-check{
+            margin: 0.75rem 0 0;
+
+            .list-import-hint{
+                display: block;
+            }
+        }
+    }
+
+    &-folder{
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 0.25rem 0.5rem;
+        margin-top: 0.75rem;
+
+        code{
+            grid-column: 1 / -1;
+            color: rgba($offwhite, 0.7);
+        }
+    }
+
+    // Not on the fieldset itself: a legend is drawn over its fieldset's border
+    &-section{
+        padding-top: 1rem;
+        border-top: 1px solid $tertiary;
+    }
+
+    &-skipped{
+        margin-top: 1rem;
+
+        ul{
+            margin: 0.5rem 0 0;
+            padding: 0;
+            list-style: none;
+            font-size: 0.8rem;
+        }
+
+        li + li{
+            margin-top: 0.25rem;
+        }
+    }
+
+    &-summary{
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        outline: none;
+
+        .fa-check{
+            color: $primary;
+        }
+    }
+
+    &-hint{
+        color: rgba($offwhite, 0.7);
+        font-size: 0.8rem;
+    }
+}
