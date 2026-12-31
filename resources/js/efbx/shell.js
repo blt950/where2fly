@@ -107,6 +107,9 @@ export const createShell = (win = window) => {
             return { lat, lon, heading: finiteNumber(data.HeadingTrue) ?? null };
         },
 
+        // Another efbX app, by its folder. Only the first two arguments are documented; `params` is a query string
+        openApp: (folder, params) => win.top.openApp(folder, false, false, false, null, params),
+
         onActiveChange: (callback) => {
             let last = null;
             const emit = (active) => {

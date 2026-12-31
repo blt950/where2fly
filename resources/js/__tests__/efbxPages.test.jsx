@@ -18,7 +18,7 @@ const { default: Connect } = await import('../pages/Connect');
 const { default: EfbxConnect } = await import('../pages/EfbxConnect');
 const { default: EfbxContinue } = await import('../pages/EfbxContinue');
 const { default: FlightMenu } = await import('../components/ui/FlightMenu');
-const { default: SimbriefLink } = await import('../components/ui/SimbriefLink');
+const { default: RouteplannerLink } = await import('../components/ui/RouteplannerLink');
 
 const CODES = { device_code: 'd1', user_code: 'ABCD-EFGH', verification_uri: 'https://w2f.test/connect', verification_uri_complete: 'https://w2f.test/connect?code=ABCD-EFGH', interval: 5 };
 const answers = (...bodies) => bodies.forEach((body) => postJson.mockResolvedValueOnce({ ok: true, json: async () => body }));
@@ -36,14 +36,23 @@ afterEach(() => {
     vi.resetAllMocks();
 });
 
-it('opens SimBrief in efbX\'s own app', () => {
+it('opens SimBrief in efbX\'s own app, with the route', () => {
     const openApp = vi.fn();
-    vi.stubGlobal('openApp', openApp);
-    setHost({ name: 'efbx' });
-    render(<><SimbriefLink primaryIcao="ENGM" secondaryIcao="EKCH" /><FlightMenu flight={{ callsign: 'SAS1' }} departure="ENGM" arrival="EKCH" /></>);
+    setHost({ name: 'efbx', openApp });
+    render(<>
+        <RouteplannerLink direction={false} primaryIcao="ENGM" secondaryIcao="EKCH" />
+        <RouteplannerLink direction={true} primaryIcao="ENGM" secondaryIcao="EKCH" />
+        <RouteplannerLink direction={false} primaryIcao={null} secondaryIcao="EKCH" />
+        <FlightMenu flight={{ callsign: 'SAS1', airlineIata: 'SK', airlineIcao: 'SAS', flightNumber: '1' }} departure="ENGM" arrival="EKCH" />
+    </>);
     screen.getAllByRole('button', { name: /^simbrief$/i }).forEach((button) => button.click());
 
-    expect(openApp.mock.calls).toEqual([['simbrief', false], ['simbrief', false]]);
+    expect(openApp.mock.calls).toEqual([
+        ['simbrief', 'orig=ENGM&dest=EKCH'],
+        ['simbrief', 'orig=EKCH&dest=ENGM'],
+        ['simbrief', 'dest=EKCH'],
+        ['simbrief', 'orig=ENGM&dest=EKCH&airline=SAS&fltnum=1'],
+    ]);
 });
 
 describe('EfbxConnect', () => {

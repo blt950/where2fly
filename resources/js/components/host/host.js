@@ -20,6 +20,7 @@ const browser = {
     // efbX only
     signIn: null,
     getPosition: null,
+    openApp: null,
     onActiveChange: () => () => {},
 };
 

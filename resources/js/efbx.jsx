@@ -67,6 +67,7 @@ const start = async () => {
             await store.set(TOKEN_KEY, next).catch((error) => console.warn('[w2f] sign-in not saved:', error));
         },
         getPosition: shell.getPosition,
+        openApp: shell.openApp,
         onActiveChange: shell.onActiveChange,
     });
 

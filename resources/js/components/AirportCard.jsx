@@ -3,13 +3,14 @@ import { MapContext } from './context/MapContext';
 
 import CardStatus from './ui/CardStatus';
 import Flag from './ui/Flag';
-import SimbriefLink from './ui/SimbriefLink';
+import RouteplannerLink from './ui/RouteplannerLink';
 import TAF from './ui/TAF';
+import ToolLink from './ui/ToolLink';
 
 import { AIRPORT_PARAM } from './shell/selection';
 import { useCachedPost } from './utils/useCachedPost';
 import { trackInteraction } from './utils/metrics';
-import { assetUrl } from './host/host';
+import { assetUrl, getHost } from './host/host';
 
 // No number while loading, and none for no scenery: its card still has "Add missing scenery"
 const Count = ({ value }) => (value === null || value === undefined ? null : ` (${value})`);
@@ -148,15 +149,17 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
                             </>    
                         )}
 
-                        <a className="btn btn-outline-light btn-sm" href={`https://windy.com/${data.airport.icao}?utm_campaign=where2fly.today`} target="_blank">
-                            Windy <i className="fa-sharp fa-up-right-from-square"></i>
-                        </a>
+                        <ToolLink app="windyPRO" params={`icao=${data.airport.icao}`}
+                            href={`https://windy.com/${data.airport.icao}?utm_campaign=where2fly.today`}>
+                            Windy
+                        </ToolLink>
 
-                        <a className="btn btn-outline-light btn-sm" href={`https://charts.navigraph.com/airport/${data.airport.icao}?chartCategory=APP&informationSection=General&section=Charts&utm_campaign=where2fly.today`} target="_blank">
-                            Navigraph <i className="fa-sharp fa-up-right-from-square"></i>
-                        </a>
+                        <ToolLink app="routemanual" params={`icao=${data.airport.icao}`}
+                            href={`https://charts.navigraph.com/airport/${data.airport.icao}?chartCategory=APP&informationSection=General&section=Charts&utm_campaign=where2fly.today`}>
+                            {getHost().name === 'efbx' ? 'Routemanual' : 'Navigraph'}
+                        </ToolLink>
 
-                        <SimbriefLink
+                        <RouteplannerLink
                             className="btn btn-outline-primary btn-sm"
                             direction={reverseDirection}
                             primaryIcao={primaryAirport}

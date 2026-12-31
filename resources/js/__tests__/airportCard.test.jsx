@@ -515,11 +515,11 @@ describe('CardHost / AirportCard', () => {
 });
 
 describe('links to other flight tools', () => {
-    const names = () => [...document.querySelectorAll('a, button')].map((link) => link.textContent.trim()).filter((name) => /Windy|Navigraph|SimBrief/.test(name));
+    const names = () => [...document.querySelectorAll('a, button')].map((link) => link.textContent.trim()).filter((name) => /Windy|Navigraph|Routemanual|SimBrief/.test(name));
 
     afterEach(() => setHost({}));
 
-    it.each(['web', 'efbx'])('shows them on every host (%s)', async (name) => {
+    it.each([['web', 'Navigraph'], ['efbx', 'Routemanual']])('shows them on every host (%s)', async (name, charts) => {
         setHost({ name });
         const bodies = { 'api.airport.show': { ...airportFixture, airlines: [SAS] }, 'api.airport.flights': flightsFixture, 'api.airport.scenery': sceneryFixture };
         fetch.mockImplementation((url) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data: bodies[url] }) }));
@@ -528,10 +528,29 @@ describe('links to other flight tools', () => {
         fireEvent.click(await screen.findByAltText('See all Scandinavian flights'));
         await screen.findByText('SAS1');
 
-        expect(names()).toEqual(['Windy', 'Navigraph', 'SimBrief']);
+        expect(names()).toEqual(['Windy', charts, 'SimBrief']);
         expect(screen.getByText('Add missing scenery')).toBeTruthy();
         expect(screen.queryAllByText('Simbrief').length).toBeGreaterThan(0);
         expect(screen.queryAllByText('Flightradar24').length).toBeGreaterThan(0);
+    });
+
+    it('opens Windy and Navigraph on the airport in efbX\'s own apps, and as links on the website', async () => {
+        const openApp = vi.fn();
+        fetch.mockImplementation((url) => Promise.resolve({
+            ok: true, status: 200, json: () => Promise.resolve({ data: url === 'api.airport.scenery' ? sceneryFixture : airportFixture }),
+        }));
+
+        setHost({ name: 'efbx', openApp });
+        const { unmount } = renderCard(baseMapContext);
+        fireEvent.click(await screen.findByRole('button', { name: 'Windy' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Routemanual' }));
+        expect(openApp.mock.calls).toEqual([['windyPRO', 'icao=ENGM'], ['routemanual', 'icao=ENGM']]);
+        unmount();
+
+        setHost({});
+        renderCard(baseMapContext);
+        expect((await screen.findByRole('link', { name: 'Windy' })).href).toContain('https://windy.com/ENGM');
+        expect(screen.getByRole('link', { name: 'Navigraph' }).href).toContain('https://charts.navigraph.com/airport/ENGM');
     });
 
     it.each([[10, true], [0, false]])('shows the tax note only beside a price (%s EUR)', async (EUR, shown) => {

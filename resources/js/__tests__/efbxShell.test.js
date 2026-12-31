@@ -63,6 +63,13 @@ describe('efbX telling the app', () => {
     });
 });
 
+it('opens another efbX app with its parameters, in the order efbX takes them', () => {
+    const openApp = vi.fn();
+    createShell({ top: { openApp } }).openApp('windyPRO', 'icao=EGLL');
+
+    expect(openApp).toHaveBeenCalledExactlyOnceWith('windyPRO', false, false, false, null, 'icao=EGLL');
+});
+
 describe('the private store key', () => {
     it('needs the folder and the user', async () => {
         expect(await loadAppFolders('http://efbx/efbx_dev_w2f/main.html', answer({ appfolder: 'w2f' }))).toEqual(['w2f', 'efbx_dev_w2f']);
