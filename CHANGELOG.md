@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.3.1](https://github.com/blt950/where2fly/compare/v3.3.0...v3.3.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **efbX:** links ([e06fbc4](https://github.com/blt950/where2fly/commit/e06fbc42a4beb649cbacb283f0d752b8da13973d))
+* fs.to results exclusions ([8883502](https://github.com/blt950/where2fly/commit/8883502007a5e55d348a306ec2f2b3648c7328e6))
+
 ## [3.3.0](https://github.com/blt950/where2fly/compare/v3.2.0...v3.3.0) (2026-12-29)
 
 
