@@ -544,7 +544,7 @@ describe('links to other flight tools', () => {
         const { unmount } = renderCard(baseMapContext);
         fireEvent.click(await screen.findByRole('button', { name: 'Windy+' }));
         fireEvent.click(screen.getByRole('button', { name: 'RouteManual' }));
-        expect(openApp.mock.calls).toEqual([['windyPRO', 'icao=ENGM'], ['routeManual', 'icao=ENGM']]);
+        expect(openApp.mock.calls).toEqual([['windyPRO', 'icao=ENGM'], ['routemanual', 'icao=ENGM']]);
         unmount();
 
         setHost({});
