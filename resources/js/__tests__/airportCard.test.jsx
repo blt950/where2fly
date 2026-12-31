@@ -565,6 +565,21 @@ describe('links to other flight tools', () => {
     });
 
     it.each([
+        ['https://flightsim.to/addon/1946/enbr-bergen', 'https://flightsim.to/addon/1946/enbr-bergen?utm_campaign=where2fly.today'],
+        ['https://store.flightsim.to/product/efiv?a=1#b', 'https://store.flightsim.to/product/efiv?a=1&utm_campaign=where2fly.today#b'],
+        ['https://notflightsim.to/addon/1', 'https://notflightsim.to/addon/1'],
+        ['https://x.test/?url=https://flightsim.to/addon/1', 'https://x.test/?url=https://flightsim.to/addon/1'],
+    ])('tells flightsim.to, and no other site, where a visitor came from: %s', async (link, href) => {
+        const scenery = { MSFS: [{ ...sceneryFixture.MSFS[0], link }] };
+        fetch.mockImplementation((url) => Promise.resolve({
+            ok: true, status: 200, json: () => Promise.resolve({ data: url === 'api.airport.scenery' ? scenery : airportFixture }),
+        }));
+        renderCard({ ...baseMapContext, initialCard: 'scenery' });
+
+        expect((await screen.findByText('Orbx')).closest('.scenery-row').getAttribute('href')).toBe(href);
+    });
+
+    it.each([
         ['on sale', true, { EUR: 15 }, '€15.00'],
         ['not on sale', false, { EUR: 15 }, null],
         ['on sale without an old price', true, null, null],

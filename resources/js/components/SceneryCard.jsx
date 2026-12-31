@@ -21,6 +21,16 @@ const readCurrency = () => {
     return CURRENCIES.some(({ code }) => code === stored) ? stored : 'EUR';
 };
 
+// Added here and not stored, as the sync compares and overwrites the links we have
+const withCampaign = (link) => {
+    if (!/^https?:\/\/([\w-]+\.)*flightsim\.to\//i.test(link)) return link;
+
+    const url = new URL(link);
+    url.searchParams.set('utm_campaign', 'where2fly.today');
+
+    return url.href;
+};
+
 const hasPrice = (item) => item.fsac && item.cheapestPrice.EUR > 0;
 
 const AddScenery = ({ icao, className }) => (
@@ -90,7 +100,7 @@ function SceneryCard({ airportId, onClose, inTab = false }) {
                         {Object.keys(data).map((key) => (
                             <u-tabpanel id={key} key={key}>
                                 {data[key].map((item, index) => (
-                                    <a href={item.link} target="_blank" key={index} className="scenery-row" data-scenery-id={item.id}>
+                                    <a href={withCampaign(item.link)} target="_blank" key={index} className="scenery-row" data-scenery-id={item.id}>
                                         <div>
                                             <div className="title d-flex flex-row justify-content-between align-items-center">
                                                 <div className="d-flex align-items-center flex-wrap">
