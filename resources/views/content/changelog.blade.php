@@ -2,8 +2,9 @@
     <div class="text-start">
 
         <h2 class="mb-0">v3.3.2</h2>
-        <span class="badge ps-0 pb-2">2026-12-xx</span>
+        <span class="badge ps-0 pb-2">2026-12-31</span>
         <ul>
+            <li>efbX: Minor tweaks for the new app update</li>
             <li>Fixed more non-sceneries displaying as scenery results from flightsim.to</li>
         </ul>
 

@@ -151,7 +151,7 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
 
                         <ToolLink app="windyPRO" params={`icao=${data.airport.icao}`}
                             href={`https://windy.com/${data.airport.icao}?utm_campaign=where2fly.today`}>
-                            Windy
+                            {getHost().name === 'efbx' ? 'Windy+' : 'Windy'}
                         </ToolLink>
 
                         <ToolLink app="routemanual" params={`icao=${data.airport.icao}`}

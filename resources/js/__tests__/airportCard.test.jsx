@@ -519,7 +519,7 @@ describe('links to other flight tools', () => {
 
     afterEach(() => setHost({}));
 
-    it.each([['web', 'Navigraph'], ['efbx', 'Routemanual']])('shows them on every host (%s)', async (name, charts) => {
+    it.each([['web', 'Windy', 'Navigraph'], ['efbx', 'Windy+', 'Routemanual']])('shows them on every host (%s)', async (name, weather, charts) => {
         setHost({ name });
         const bodies = { 'api.airport.show': { ...airportFixture, airlines: [SAS] }, 'api.airport.flights': flightsFixture, 'api.airport.scenery': sceneryFixture };
         fetch.mockImplementation((url) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data: bodies[url] }) }));
@@ -528,7 +528,7 @@ describe('links to other flight tools', () => {
         fireEvent.click(await screen.findByAltText('See all Scandinavian flights'));
         await screen.findByText('SAS1');
 
-        expect(names()).toEqual(['Windy', charts, 'SimBrief']);
+        expect(names()).toEqual([weather, charts, 'SimBrief']);
         expect(screen.getByText('Add missing scenery')).toBeTruthy();
         expect(screen.queryAllByText('Simbrief').length).toBeGreaterThan(0);
         expect(screen.queryAllByText('Flightradar24').length).toBeGreaterThan(0);
@@ -542,7 +542,7 @@ describe('links to other flight tools', () => {
 
         setHost({ name: 'efbx', openApp });
         const { unmount } = renderCard(baseMapContext);
-        fireEvent.click(await screen.findByRole('button', { name: 'Windy' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Windy+' }));
         fireEvent.click(screen.getByRole('button', { name: 'Routemanual' }));
         expect(openApp.mock.calls).toEqual([['windyPRO', 'icao=ENGM'], ['routemanual', 'icao=ENGM']]);
         unmount();
