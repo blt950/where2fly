@@ -4,7 +4,7 @@
         <h2 class="mb-0">v3.3.1</h2>
         <span class="badge ps-0 pb-2">2026-12-31</span>
         <ul>
-            <li>Fixed some non-sceneries displaying as flightsim.to results</li>
+            <li>Fixed some non-sceneries displaying as scenery results from flightsim.to</li>
         </ul>
 
         <h2 class="mb-0">v3.3.0</h2>
