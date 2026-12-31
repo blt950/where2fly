@@ -515,11 +515,11 @@ describe('CardHost / AirportCard', () => {
 });
 
 describe('links to other flight tools', () => {
-    const names = () => [...document.querySelectorAll('a, button')].map((link) => link.textContent.trim()).filter((name) => /Windy|Navigraph|Routemanual|SimBrief/.test(name));
+    const names = () => [...document.querySelectorAll('a, button')].map((link) => link.textContent.trim()).filter((name) => /Windy|Navigraph|RouteManual|SimBrief/.test(name));
 
     afterEach(() => setHost({}));
 
-    it.each([['web', 'Windy', 'Navigraph'], ['efbx', 'Windy+', 'Routemanual']])('shows them on every host (%s)', async (name, weather, charts) => {
+    it.each([['web', 'Windy', 'Navigraph'], ['efbx', 'Windy+', 'RouteManual']])('shows them on every host (%s)', async (name, weather, charts) => {
         setHost({ name });
         const bodies = { 'api.airport.show': { ...airportFixture, airlines: [SAS] }, 'api.airport.flights': flightsFixture, 'api.airport.scenery': sceneryFixture };
         fetch.mockImplementation((url) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ data: bodies[url] }) }));
@@ -543,8 +543,8 @@ describe('links to other flight tools', () => {
         setHost({ name: 'efbx', openApp });
         const { unmount } = renderCard(baseMapContext);
         fireEvent.click(await screen.findByRole('button', { name: 'Windy+' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Routemanual' }));
-        expect(openApp.mock.calls).toEqual([['windyPRO', 'icao=ENGM'], ['routemanual', 'icao=ENGM']]);
+        fireEvent.click(screen.getByRole('button', { name: 'RouteManual' }));
+        expect(openApp.mock.calls).toEqual([['windyPRO', 'icao=ENGM'], ['routeManual', 'icao=ENGM']]);
         unmount();
 
         setHost({});
