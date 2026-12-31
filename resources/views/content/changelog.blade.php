@@ -1,6 +1,12 @@
 <div class="container">
     <div class="text-start">
 
+        <h2 class="mb-0">v3.3.2</h2>
+        <span class="badge ps-0 pb-2">2026-12-xx</span>
+        <ul>
+            <li>Fixed more non-sceneries displaying as scenery results from flightsim.to</li>
+        </ul>
+
         <h2 class="mb-0">v3.3.1</h2>
         <span class="badge ps-0 pb-2">2026-12-31</span>
         <ul>

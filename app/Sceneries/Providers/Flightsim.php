@@ -32,8 +32,13 @@ class Flightsim implements SyncsCatalogue
     ];
 
     // Titles of mods to a scenery, often a paid one, rather than sceneries of their own.
-    // Only "removal" may be part of a longer word: "LightRemoval" is one, "dispatch" isn't a patch
-    private const EXCLUDED_TITLES = '~\b(patch(es)?|workarounds?|performance|fly[\s-]?tampa)\b|removal~i';
+    // Regular expressions for whole words ("dispatch" isn't a patch), where a space also matches a hyphen
+    private const EXCLUDED_TITLES = [
+        'patch(es)?', 'workarounds?', 'performance', 'fly ?tampa', '\w*removals?',
+        'light(s|ing)? (enhancement|improvement)s?', '(lights?|lightn?ing) mods?', 'apron light(s|ing)?', 'brighter leds?',
+        'enhancements? mods?', 'parking enhancements?', 'aerosoft mods?', 'gse additions?', 'ground textures?',
+        '(temporary|trees?|taxiway building|controls?|logos?) fix(es)?', 'aircraft hangars?', 'schiphol radars?',
+    ];
 
     private const SIMULATORS = ['msfs2020' => 'MSFS2020', 'msfs2024' => 'MSFS2024'];
 
@@ -183,7 +188,9 @@ class Flightsim implements SyncsCatalogue
 
     private function isExcluded(string $title): bool
     {
-        return (bool) preg_match(self::EXCLUDED_TITLES, $title);
+        $words = str_replace([' ?', ' '], ['[\s-]*', '[\s-]+'], implode('|', self::EXCLUDED_TITLES));
+
+        return (bool) preg_match("~\b($words)\b~i", $title);
     }
 
     /**

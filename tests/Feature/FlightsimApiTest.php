@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Scenery;
 use App\Models\SceneryDeveloper;
 use App\Models\Simulator;
+use App\Sceneries\AddonState;
 use App\Sceneries\Providers\Flightsim;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class FlightsimApiTest extends TestCase
@@ -298,6 +300,34 @@ class FlightsimApiTest extends TestCase
         $this->openAirport()->assertOk()->assertJsonCount(2, 'data.MSFS2020');
 
         $this->assertEqualsCanonicalizing([8, 9], Scenery::distinct()->pluck('source_reference_id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    #[DataProvider('titles')]
+    public function test_titles_are_excluded_by_whole_words(string $title, bool $excluded): void
+    {
+        $this->fakeApi(lookups: [1 => Http::response(['id' => 1, 'title' => $title, 'is_payware' => false])]);
+
+        $this->assertSame($excluded ? AddonState::Excluded : AddonState::Listed, (new Flightsim)->state('1'));
+    }
+
+    public static function titles(): array
+    {
+        $excluded = [
+            'EDDM Workarounds', 'FLY-TAMPA EHAM', 'Fly Tampa EHAM', 'EDDM Light Enhancement', 'LHBP Lights Enhancements', 'EGNT Night Lighting Enhancements',
+            'LFBO Lights Improvements', 'EDDM Lightning Mod', 'EGLL Terminal 4 Lighting Mod', 'EHAM Lights Mod', 'OMDB Enhancement Mod',
+            'LOWW Parking Enhancements', 'EDDF Aircraft Hangar', 'EDDF Aerosoft Mod', 'LFLC temporary fix', 'EDDF Temporary Fixes', 'EDDK Tree Fix',
+            'EBAW Apron Trees Fix', 'EHAM Schiphol radars', 'Taxiway-building fix for Schiphol', 'EHAM Apron lighting', 'EDDH brighter LED',
+            'KJFK Jetway Control Fix', 'RJBB Jetway Logo Fix', 'RJTT GSE Addition', 'EPWA Ground textures',
+        ];
+        $kept = [
+            'EDDM Munich Enhanced', 'MKJP Airport Lighting and Scenery Enhancement', 'EDDM Scenery Enhancement', 'EDVK Ultralight Flight School Enhancement',
+            'Aerosoft EDDM', 'EHAM Schiphol', 'KNUQ Airship Hangar', 'EDDM Modern Terminal', 'KTPA Tampa',
+        ];
+
+        return array_merge(
+            ...array_map(fn ($title) => [$title => [$title, true]], $excluded),
+            ...array_map(fn ($title) => [$title => [$title, false]], $kept),
+        );
     }
 
     public function test_an_excluded_addon_already_stored_is_removed_when_its_airport_is_opened(): void
