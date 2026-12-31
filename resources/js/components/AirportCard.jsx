@@ -156,7 +156,7 @@ function AirportCard({ airportId, onOpenFlights, onOpenScenery, onClose, inTab =
 
                         <ToolLink app="routemanual" params={`icao=${data.airport.icao}`}
                             href={`https://charts.navigraph.com/airport/${data.airport.icao}?chartCategory=APP&informationSection=General&section=Charts&utm_campaign=where2fly.today`}>
-                            {getHost().name === 'efbx' ? 'Routemanual' : 'Navigraph'}
+                            {getHost().name === 'efbx' ? 'RouteManual' : 'Navigraph'}
                         </ToolLink>
 
                         <RouteplannerLink
