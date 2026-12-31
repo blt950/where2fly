@@ -102,7 +102,7 @@ class FetchSceneryUpdates extends Command
             $ids = $rowsByReference[$reference]->pluck('id');
             if ($state === AddonState::Limited) {
                 break;
-            } elseif (in_array($state, [AddonState::Gone, AddonState::Paid])) {
+            } elseif (in_array($state, [AddonState::Gone, AddonState::Paid, AddonState::Excluded])) {
                 // Scenery bundled with the simulator (-1) doesn't depend on a store
                 Scenery::whereIn('id', $ids)->where('payware', '!=', -1)->delete();
             }

@@ -31,6 +31,10 @@ class Flightsim implements SyncsCatalogue
         'mountain-airports', 'remote-airstrips', 'seaplane-bases', 'military-airbases',
     ];
 
+    // Titles of mods to a scenery, often a paid one, rather than sceneries of their own.
+    // Only "removal" may be part of a longer word: "LightRemoval" is one, "dispatch" isn't a patch
+    private const EXCLUDED_TITLES = '~\b(patch(es)?|workarounds?|performance|fly[\s-]?tampa)\b|removal~i';
+
     private const SIMULATORS = ['msfs2020' => 'MSFS2020', 'msfs2024' => 'MSFS2024'];
 
     // The API's maximum
@@ -146,7 +150,11 @@ class Flightsim implements SyncsCatalogue
             return AddonState::Unknown;
         }
 
-        return $response->json('is_payware') ? AddonState::Paid : AddonState::Listed;
+        if ($response->json('is_payware')) {
+            return AddonState::Paid;
+        }
+
+        return $this->isExcluded((string) $response->json('title')) ? AddonState::Excluded : AddonState::Listed;
     }
 
     private function item(array $addon): ?SceneryItem
@@ -169,7 +177,13 @@ class Flightsim implements SyncsCatalogue
             icao: (string) ($addon['icao'] ?? ''),
             latitude: $latitude,
             longitude: $longitude,
+            excluded: $this->isExcluded((string) ($addon['title'] ?? '')),
         );
+    }
+
+    private function isExcluded(string $title): bool
+    {
+        return (bool) preg_match(self::EXCLUDED_TITLES, $title);
     }
 
     /**

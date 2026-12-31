@@ -12,6 +12,7 @@ final readonly class SceneryItem
      * @param  list<string>|null  $simulators  shortened names, null if the provider didn't say
      * @param  string|null  $icao  the airport, if the provider names one
      * @param  array|null  $offer  live prices, shown instead of our stored copy: link, cheapestStore, cheapestPrice, onSale, oldPrice, ratingAverage, payware
+     * @param  bool  $excluded  not something we list: a sync skips it and removes our rows for it
      */
     public function __construct(
         public string $reference,
@@ -24,5 +25,6 @@ final readonly class SceneryItem
         public ?float $latitude = null,
         public ?float $longitude = null,
         public ?array $offer = null,
+        public bool $excluded = false,
     ) {}
 }

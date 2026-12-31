@@ -287,6 +287,47 @@ class FlightsimApiTest extends TestCase
         $this->assertSame(2, Scenery::count());
     }
 
+    public function test_mods_to_other_sceneries_are_left_out_by_their_title(): void
+    {
+        $titles = [
+            'EDDM Patch', 'EDDM Workaround', 'EDDM Performance Mod', 'EDDM Tree removal', 'EDDM LightRemoval', 'FlyTampa EDDM fix',
+            "Fly Tampa's EDDM", 'EDDM Dispatch Center', 'EDDM Tampa Bay Flyers',
+        ];
+        $this->fakeApi([1 => array_map(fn ($id, $title) => $this->addon($id, ['title' => $title]), range(1, 9), $titles)]);
+
+        $this->openAirport()->assertOk()->assertJsonCount(2, 'data.MSFS2020');
+
+        $this->assertEqualsCanonicalizing([8, 9], Scenery::distinct()->pluck('source_reference_id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    public function test_an_excluded_addon_already_stored_is_removed_when_its_airport_is_opened(): void
+    {
+        $stored = $this->storedRow(1);
+        $contributed = $this->storedRow(1, ['source' => 'user_contribution', 'source_reference_id' => null]);
+        $bundled = $this->storedRow(2, ['payware' => -1]);
+        $this->fakeApi([1 => [$this->addon(1, ['title' => 'EDDM Patch']), $this->addon(2, ['title' => 'EDDM Performance'])]]);
+
+        $this->openAirport()->assertOk()->assertJsonCount(2, 'data.MSFS2020');
+
+        $this->assertModelMissing($stored);
+        $this->assertModelExists($contributed);
+        $this->assertModelExists($bundled);
+    }
+
+    public function test_the_daily_update_removes_an_excluded_addon(): void
+    {
+        $updated = $this->storedRow(1);
+        $rechecked = $this->storedRow(2);
+        $this->fakeApi([1 => [$this->addon(1, ['title' => 'EDDM Patch'])]], [
+            2 => Http::response(['id' => 2, 'title' => 'EDDM Tree Removal', 'is_payware' => false]),
+        ]);
+
+        $this->artisan('fetch:scenery-updates')->assertSuccessful();
+
+        $this->assertModelMissing($updated);
+        $this->assertModelMissing($rechecked);
+    }
+
     public function test_recheck_removes_only_what_the_api_says_is_gone_or_paid(): void
     {
         $gone = $this->storedRow(11);

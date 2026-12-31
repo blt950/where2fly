@@ -55,6 +55,12 @@ class SceneryStore
             $newRows = [];
 
             foreach ($items as $reference => $item) {
+                if ($item->excluded) {
+                    $this->removeExcluded($rowsByReference->get($reference, collect()));
+
+                    continue;
+                }
+
                 $simulators = $item->simulators === null ? null : $this->simulatorIds->only($item->simulators)->values()->all();
 
                 if ($rowsByReference->has($reference)) {
@@ -192,6 +198,15 @@ class SceneryStore
         foreach (array_diff($simulators, $keep->pluck('simulator_id')->all()) as $simulatorId) {
             Scenery::insert([$this->row($item, $rows->first()->scenery_developer_id, $simulatorId, $published)]);
             $this->stats['created']++;
+        }
+    }
+
+    private function removeExcluded(Collection $rows): void
+    {
+        // Scenery bundled with the simulator (-1) doesn't depend on a store
+        $ids = $rows->where('payware', '!=', -1)->pluck('id');
+        if ($ids->isNotEmpty()) {
+            $this->stats['removed'] += Scenery::whereIn('id', $ids)->delete();
         }
     }
 
