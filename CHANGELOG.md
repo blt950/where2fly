@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.3.2](https://github.com/blt950/where2fly/compare/v3.3.1...v3.3.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **efbx:** routemanual label ([6882e6a](https://github.com/blt950/where2fly/commit/6882e6a94e402a7d450c001864a189a9da25a39f))
+* **efbx:** test ([88b0520](https://github.com/blt950/where2fly/commit/88b0520180275c1e3a81cc31868911b38ce9510f))
+* **efbx:** test again ([207ca06](https://github.com/blt950/where2fly/commit/207ca0674530fe2a65dc49eb962fccc977932a74))
+* **efbx:** windy button label ([322cdba](https://github.com/blt950/where2fly/commit/322cdbacd173eec92400dd1c0ae5b7001bc12e30))
+* flightsim.to sceneries blacklists ([dcd5ba0](https://github.com/blt950/where2fly/commit/dcd5ba003980226efc32ed360d7f6cf13f358e5a))
+* fs.to utm campaign ([a2ecb54](https://github.com/blt950/where2fly/commit/a2ecb549afae804b5e0ceb52d37dee0b6630666c))
+
 ## [3.3.1](https://github.com/blt950/where2fly/compare/v3.3.0...v3.3.1) (2026-12-31)
 
 
