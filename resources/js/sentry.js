@@ -1,5 +1,4 @@
 import { init, setUser } from '@sentry/react'
-
 import { getHost } from './components/host/host'
 
 const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content
