@@ -54,4 +54,14 @@ describe('crash reports', () => {
 
         expect(payloads('event')[0].request.url).toContain(origin);
     });
+
+    it('skip Inertia visits that lost their connection, and only those', async () => {
+        const { HttpNetworkError, HttpResponseError } = await import('@inertiajs/core');
+        const sentry = await start({});
+        sentry.captureException(new HttpNetworkError('Network error', `${origin}/top`));
+        sentry.captureException(new HttpResponseError('Request failed with status 500', {}, `${origin}/top`));
+        await sentry.flush(1000);
+
+        expect(payloads('event').map((event) => event.exception.values[0].type)).toEqual(['HttpResponseError']);
+    });
 });

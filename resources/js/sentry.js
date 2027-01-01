@@ -42,6 +42,7 @@ if (dsn) {
             /^Failed to fetch( \(.+\))?$/,
             /^Load failed( \(.+\))?$/,
             /^NetworkError when attempting to fetch resource\.( \(.+\))?$/,
+            /^HttpNetworkError: Network error/,
             'Script error.',
             /\[Cloudflare Turnstile\] Error: \d{5,6}/,
             /^Importing a module script failed/,

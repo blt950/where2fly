@@ -64,7 +64,6 @@ export const startApp = (page) => {
             });
         }
     });
-    router.on('networkError', (event) => captureException(event.detail.exception ?? new Error('Inertia network error')));
 
     // fetch() callers read the meta tag; keep it current after a session restart. Only server responses
     // (`success`), never a restored history entry, which carries the token of its time.
