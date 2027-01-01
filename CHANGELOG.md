@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.3.3](https://github.com/blt950/where2fly/compare/v3.3.2...v3.3.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **efbX:** added external icon on links ([f8c204f](https://github.com/blt950/where2fly/commit/f8c204f317f4abe99d4a7e81efbb0200dc06a464))
+* **efbX:** metrics on external buttons ([c3ac538](https://github.com/blt950/where2fly/commit/c3ac5385758831e5fcca00e1f4902d75850adf4f))
+* sentry logging ([874f71b](https://github.com/blt950/where2fly/commit/874f71bc8f71d74790357fd8f9ebf43880fa757c))
+* sentry spacing ([ab6c7b6](https://github.com/blt950/where2fly/commit/ab6c7b697ff1efd6f479380c3b977b27eb4cd629))
+
 ## [3.3.2](https://github.com/blt950/where2fly/compare/v3.3.1...v3.3.2) (2026-12-31)
 
 
