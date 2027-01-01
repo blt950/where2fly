@@ -3,7 +3,6 @@ import { getHost } from './components/host/host'
 
 const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content
 const dsn = meta('sentry-dsn')
-
 const EXTENSION = /^(chrome|moz|safari-web|safari)-extension:/i
 const SCRIPT_FILE = /\.[mc]?[jt]sx?([?#]|$)/i
 
