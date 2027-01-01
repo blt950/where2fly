@@ -536,6 +536,8 @@ describe('links to other flight tools', () => {
 
     it('opens Windy and Navigraph on the airport in efbX\'s own apps, and as links on the website', async () => {
         const openApp = vi.fn();
+        const track = vi.fn();
+        vi.stubGlobal('umami', { track });
         fetch.mockImplementation((url) => Promise.resolve({
             ok: true, status: 200, json: () => Promise.resolve({ data: url === 'api.airport.scenery' ? sceneryFixture : airportFixture }),
         }));
@@ -545,6 +547,7 @@ describe('links to other flight tools', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Windy+' }));
         fireEvent.click(screen.getByRole('button', { name: 'RouteManual' }));
         expect(openApp.mock.calls).toEqual([['windyPRO', 'icao=ENGM'], ['routemanual', 'icao=ENGM']]);
+        expect(track.mock.calls.map(([, data]) => data)).toEqual([{ button: 'efbX: Windy+ opened' }, { button: 'efbX: RouteManual opened' }]);
         expect(document.querySelectorAll('button .fa-up-right-from-square')).toHaveLength(3);
         unmount();
 

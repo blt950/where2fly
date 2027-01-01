@@ -1,6 +1,12 @@
 <div class="container">
     <div class="text-start">
 
+        <h2 class="mb-0">v3.3.3</h2>
+        <span class="badge ps-0 pb-2">2027-01-xx</span>
+        <ul>
+            <li>efbX: Added external link icon for buttons which takes you out of the app</li>
+        </ul>
+
         <h2 class="mb-0">v3.3.2</h2>
         <span class="badge ps-0 pb-2">2026-12-31</span>
         <ul>

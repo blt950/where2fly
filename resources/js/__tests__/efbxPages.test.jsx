@@ -38,6 +38,8 @@ afterEach(() => {
 
 it('opens SimBrief in efbX\'s own app, with the route', () => {
     const openApp = vi.fn();
+    const track = vi.fn();
+    vi.stubGlobal('umami', { track });
     setHost({ name: 'efbx', openApp });
     render(<>
         <RouteplannerLink direction={false} primaryIcao="ENGM" secondaryIcao="EKCH" />
@@ -53,6 +55,7 @@ it('opens SimBrief in efbX\'s own app, with the route', () => {
         ['simbrief', 'dest=EKCH'],
         ['simbrief', 'orig=ENGM&dest=EKCH&airline=SAS&fltnum=1'],
     ]);
+    expect(track.mock.calls).toEqual(Array(4).fill(['External Link Click', { button: 'efbX: Simbrief opened' }]));
 });
 
 describe('EfbxConnect', () => {
