@@ -545,6 +545,7 @@ describe('links to other flight tools', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Windy+' }));
         fireEvent.click(screen.getByRole('button', { name: 'RouteManual' }));
         expect(openApp.mock.calls).toEqual([['windyPRO', 'icao=ENGM'], ['routemanual', 'icao=ENGM']]);
+        expect(document.querySelectorAll('button .fa-up-right-from-square')).toHaveLength(3);
         unmount();
 
         setHost({});
